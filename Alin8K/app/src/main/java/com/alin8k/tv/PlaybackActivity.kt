@@ -1,0 +1,349 @@
+package com.alin8k.tv
+
+import android.app.PictureInPictureParams
+import android.content.pm.ActivityInfo
+import android.os.Build
+import android.view.View
+import android.view.WindowManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Rational
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
+import java.lang.ref.WeakReference
+
+class PlaybackActivity : ComponentActivity() {
+    companion object {
+        @Volatile private var currentPlayback = WeakReference<PlaybackActivity>(null)
+
+        /** Stop an older player (including one kept alive in Picture-in-Picture) before opening another. */
+        fun stopExistingPlayback() {
+            currentPlayback.get()?.stopAndFinish()
+        }
+    }
+
+    private val players = mutableListOf<ExoPlayer>()
+    private var movieMode = false
+    private val retryHandler = Handler(Looper.getMainLooper())
+    private val retryAttempts = mutableMapOf<ExoPlayer, Int>()
+    private var playbackError by mutableStateOf<String?>(null)
+    private var progressKey: String? = null
+    private var progressTitle: String = ""
+    private var restoredProgress = false
+    private val progressRunnable = object : Runnable {
+        override fun run() {
+            saveVodProgress()
+            if (!isFinishing && !isDestroyed) retryHandler.postDelayed(this, 10_000L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        currentPlayback = WeakReference(this)
+        movieMode = intent.getStringExtra("media_kind") == "movie"
+        val mediaKind = intent.getStringExtra("media_kind").orEmpty()
+        if (mediaKind.isNotBlank() && mediaKind != "live" && mediaKind != "tv") {
+            progressTitle = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
+            progressKey = VODProgressStore.key(intent.getStringExtra("stream_url").orEmpty())
+        }
+        if (movieMode) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            hideMovieSystemBars()
+        }
+        val urls = intent.getStringArrayListExtra("quad_urls")?.filter { it.isNotBlank() }.orEmpty()
+        val titles = intent.getStringArrayListExtra("quad_titles").orEmpty()
+        val queueUrls = intent.getStringArrayListExtra("queue_urls")?.filter { it.isNotBlank() }.orEmpty()
+        val queueTitles = intent.getStringArrayListExtra("queue_titles").orEmpty()
+        var queueIndex = intent.getIntExtra("queue_index", 0).coerceIn(0, (queueUrls.size - 1).coerceAtLeast(0))
+        val streams = if (urls.isNotEmpty()) urls.take(4) else listOfNotNull(intent.getStringExtra("stream_url"))
+        if (streams.isEmpty()) { finish(); return }
+        val playbackPrefs = getSharedPreferences("alin8k_ui", MODE_PRIVATE)
+        val autoStart = playbackPrefs.getBoolean("player_auto_start", true)
+        val resizeMode = when (playbackPrefs.getString("player_aspect_mode", "fit")) {
+            "fill" -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            "zoom" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+        // Movies use the whole display; zoom crops only the excess edges to avoid letterboxing.
+        val effectiveResizeMode = if (movieMode) {
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        } else resizeMode
+        streams.forEach { url ->
+            players.add(ExoPlayer.Builder(this).build().also { player ->
+                player.addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        val attempt = (retryAttempts[player] ?: 0) + 1
+                        retryAttempts[player] = attempt
+                        playbackError = if (attempt <= 2) {
+                            "تعذّر الاتصال بالبث، جارٍ إعادة المحاولة ($attempt/2)…"
+                        } else {
+                            "تعذّر تشغيل البث. تحقق من الرابط أو اتصال الإنترنت."
+                        }
+                        if (attempt <= 2) {
+                            retryHandler.postDelayed({
+                                if (!isFinishing && !isDestroyed && players.contains(player)) {
+                                    player.prepare()
+                                    player.playWhenReady = true
+                                }
+                            }, 1200L * attempt)
+                        }
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) {
+                            retryAttempts[player] = 0
+                            playbackError = null
+                            if (player === players.firstOrNull() && !restoredProgress) {
+                                restoredProgress = true
+                                progressKey?.let { key ->
+                                    val saved = VODProgressStore.get(this@PlaybackActivity, key)
+                                    if (saved.positionMs > 15_000L && saved.durationMs > 0L && saved.positionMs < saved.durationMs - 30_000L) {
+                                        player.seekTo(saved.positionMs)
+                                        android.widget.Toast.makeText(this@PlaybackActivity, "تم استئناف المشاهدة من آخر نقطة", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                })
+                player.setMediaItem(MediaItem.fromUri(url))
+                player.prepare()
+                player.playWhenReady = autoStart
+            })
+        }
+        val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
+        if (progressKey != null) retryHandler.postDelayed(progressRunnable, 10_000L)
+        setContent {
+            var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
+            var expandedTile by remember { mutableIntStateOf(-1) }
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                if (movieMode && streams.size == 1) {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        AndroidView(
+                            factory = { context ->
+                                PlayerView(context).apply {
+                                    player = players.first()
+                                    useController = true
+                                    this.resizeMode = effectiveResizeMode
+                                    setControllerShowTimeoutMs(4500)
+                                    setKeepContentOnPlayerReset(true)
+                                    findViewById<View>(androidx.media3.ui.R.id.exo_prev)?.visibility = View.GONE
+                                    findViewById<View>(androidx.media3.ui.R.id.exo_next)?.visibility = View.GONE
+                                }
+                            },
+                            update = { it.player = players.first() },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        TextButton(
+                            onClick = { finish() },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                                .padding(12.dp)
+                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                        ) {
+                            Text("رجوع", color = Color.White)
+                        }
+                        playbackError?.let { message ->
+                            Row(
+                                Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                    .fillMaxWidth().padding(16.dp)
+                                    .background(Color(0xCC171717), RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(message, color = Color(0xFFFFB4AB), modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                }) { Text("إعادة المحاولة") }
+                            }
+                        }
+                    }
+                } else Column(Modifier.fillMaxSize().background(Color.Black)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (streams.size == 4) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
+                        if (streams.size == 1 && !movieMode) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
+                        if (streams.size == 4 && expandedTile >= 0) {
+                            TextButton(onClick = { expandedTile = -1 }) { Text("Retour aux 4 écrans") }
+                        }
+                    }
+                    if (streams.size == 1) {
+                        AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = effectiveResizeMode } },
+                            modifier = Modifier.fillMaxWidth().weight(1f))
+                        playbackError?.let { message ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(message, color = Color(0xFFFFB4AB), modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                }) { Text("إعادة المحاولة") }
+                            }
+                        }
+                    } else {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Column(Modifier.fillMaxWidth(.94f).heightIn(max = 720.dp).fillMaxHeight(.92f)) {
+                                if (expandedTile >= 0) {
+                                    Box(Modifier.fillMaxSize().background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                                        .clickable { expandedTile = -1 }.focusable()) {
+                                        AndroidView(factory = { context -> PlayerView(context).apply {
+                                            player = players[expandedTile]
+                                            useController = true
+                                            this.resizeMode = effectiveResizeMode
+                                        } }, modifier = Modifier.fillMaxSize())
+                                        Text(titles.getOrNull(expandedTile) ?: "Chaîne ${expandedTile + 1}",
+                                            color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                                                .padding(10.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(7.dp))
+                                    }
+                                } else {
+                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        for (row in 0..1) {
+                                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                for (col in 0..1) {
+                                                    val index = row * 2 + col
+                                                    Box(Modifier.weight(1f).fillMaxHeight()
+                                                        .background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                                                        .clickable { expandedTile = index }.focusable()) {
+                                                        AndroidView(factory = { context -> PlayerView(context).apply {
+                                                            player = players[index]
+                                                            useController = false
+                                                            this.resizeMode = effectiveResizeMode
+                                                        } }, modifier = Modifier.fillMaxSize())
+                                                        Text(titles.getOrNull(index) ?: "Chaîne ${index + 1}",
+                                                            color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                                                                .padding(8.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(6.dp))
+                                                        TextButton(onClick = { expandedTile = index },
+                                                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(4.dp)) {
+                                                            Text("Agrandir", color = Color.White)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (streams.size == 1 && !movieMode) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly) {
+                            OutlinedButton(onClick = {
+                                if (queueUrls.isNotEmpty() && queueIndex > 0) {
+                                    queueIndex--
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
+                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                    playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne précédente"
+                                }
+                            }, enabled = queueUrls.isNotEmpty() && queueIndex > 0) { Text("⏮ السابقة") }
+                            OutlinedButton(onClick = {
+                                if (queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) {
+                                    queueIndex++
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
+                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                    playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne suivante"
+                                }
+                            }, enabled = queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) { Text("التالية ⏭") }
+                        }
+                    }
+                    if (!movieMode) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
+                            Button(onClick = { finish() }) { Text("رجوع للقائمة") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+    @Suppress("DEPRECATION")
+    private fun hideMovieSystemBars() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
+    }
+
+    private fun saveVodProgress() {
+        val key = progressKey ?: return
+        val player = players.firstOrNull() ?: return
+        val position = player.currentPosition.coerceAtLeast(0L)
+        val duration = player.duration.takeIf { it > 0L } ?: 0L
+        if (duration > 0L && position >= duration - 30_000L) {
+            VODProgressStore.clear(this, key)
+        } else if (position > 5_000L) {
+            VODProgressStore.save(this, key, progressTitle, position, duration)
+        }
+    }
+
+    private fun stopAndFinish() {
+        saveVodProgress()
+        players.forEach { player ->
+            runCatching { player.playWhenReady = false }
+            runCatching { player.stop() }
+            runCatching { player.release() }
+        }
+        players.clear()
+        finish()
+    }
+
+    private fun enterPip() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && players.size == 1) {
+            val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+            enterPictureInPictureMode(params)
+        }
+    }
+
+    // PiP is user-controlled only. Do not create a floating mini-window merely
+    // because the user presses Home or switches apps; this avoids unexpected overlays.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+    }
+
+    override fun onStop() { saveVodProgress(); super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
+    override fun onDestroy() {
+        saveVodProgress()
+        retryHandler.removeCallbacksAndMessages(null)
+        players.forEach { runCatching { it.release() } }
+        players.clear()
+        retryAttempts.clear()
+        if (currentPlayback.get() === this) currentPlayback.clear()
+        super.onDestroy()
+    }
+}
