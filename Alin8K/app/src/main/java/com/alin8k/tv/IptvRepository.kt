@@ -91,11 +91,13 @@ object IptvRepository {
         val mac = subscription.username.trim().uppercase()
         require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
         val cookie = "mac=$mac; stb_lang=en; timezone=UTC"
+        var portalToken = ""
         fun portalGet(params: String): JSONObject {
             val connection = (URL("$base/server/load.php?$params").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000; readTimeout = 25000; requestMethod = "GET"
                 setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C)")
                 setRequestProperty("Cookie", cookie); setRequestProperty("Accept", "*/*")
+                if (portalToken.isNotBlank()) setRequestProperty("Authorization", "Bearer $portalToken")
             }
             try {
                 val code = connection.responseCode
@@ -106,6 +108,7 @@ object IptvRepository {
         val handshake = portalGet("type=stb&action=handshake&token=&JsHttpRequest=1-xml")
         val token = handshake.optJSONObject("js")?.optString("token").orEmpty()
         if (token.isBlank()) throw IllegalStateException("Le portail Stalker n’a pas accepté cette adresse MAC.")
+        portalToken = token
         val response = portalGet("type=itv&action=get_all_channels&JsHttpRequest=1-xml")
         val data = response.optJSONObject("js")?.optJSONArray("data")
             ?: throw IllegalStateException("Le portail Stalker n’a retourné aucune liste de chaînes.")
