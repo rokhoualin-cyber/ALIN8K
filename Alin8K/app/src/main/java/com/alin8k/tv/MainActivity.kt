@@ -371,7 +371,13 @@ fun Alin8KApp() {
                 Spacer(Modifier.height(18.dp))
                 }
                 when (selected) {
-                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
+                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, defaultSubscriptionId = selectedSubscriptionId,
+                        onSetDefault = { item ->
+                            selectedSubscriptionId = item.id
+                            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
+                                .edit().putInt("active_subscription_id", item.id).apply()
+                        },
+                        onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
                         onAdd = { showAdd = true }, onAddFromPhone = { showPhonePairing = true },
                         onEdit = { item -> if (!item.isOfficial) editing = item },
                         onDelete = { item -> if (!item.isOfficial) subscriptions = subscriptions.filterNot { it.id == item.id } },
@@ -1141,7 +1147,8 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
 }
 
 @Composable
-fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit,
+fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defaultSubscriptionId: Int,
+    onSetDefault: (Subscription) -> Unit, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit,
     pinConfigured: Boolean, lockedSections: Set<String>, onSetPin: (String) -> Unit,
@@ -1331,6 +1338,22 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                     Text("Aucune source. Ajoutez votre abonnement pour commencer.", color = Muted)
                 }
             } else {
+                val workingCount = subscriptions.count { it.isWorking == true }
+                val failedCount = subscriptions.count { it.isWorking == false }
+                val pendingCount = subscriptions.size - workingCount - failedCount
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("ACTIFS" to workingCount, "ERREURS" to failedCount, "À TESTER" to pendingCount).forEach { (label, count) ->
+                        Column(Modifier.weight(1f).background(Color(0xFF171B30), RoundedCornerShape(12.dp)).padding(12.dp)) {
+                            Text(count.toString(), color = if (label == "ERREURS") Pink else Color(0xFFE9BE68), fontSize = 21.sp, fontWeight = FontWeight.Black)
+                            Text(label, color = Muted, fontSize = 9.sp, letterSpacing = .8.sp)
+                        }
+                    }
+                }
+                val defaultSource = subscriptions.firstOrNull { it.id == defaultSubscriptionId }
+                Text(
+                    defaultSource?.let { "Source par défaut : ${it.name}" } ?: "Aucune source par défaut • toutes les sources restent disponibles",
+                    color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     subscriptions.forEach { sub ->
                         Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
@@ -1349,6 +1372,11 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                                     if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
                                 }
                                 TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
+                                if (defaultSubscriptionId == sub.id) {
+                                    Text("PAR DÉFAUT", color = Color(0xFFE9BE68), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                } else {
+                                    TextButton(onClick = { onSetDefault(sub) }) { Text("Par défaut") }
+                                }
                                 if (!sub.isOfficial) {
                                     TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
                                     TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("Supprimer") }
