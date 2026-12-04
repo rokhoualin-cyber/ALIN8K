@@ -310,7 +310,7 @@ fun Alin8KApp() {
                         onPlayQuad = { selectedChannels -> playQuadChannels(appContext, selectedChannels) },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel)
+                            playChannel(appContext, channel, activeChannels)
                         })
                     "Films", "Séries", "Sport", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
@@ -318,9 +318,9 @@ fun Alin8KApp() {
                         loading = loadingChannels,
                         error = channelError,
                         onLoad = loadChannels,
-                        onPlay = { channel ->
+                        onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel)
+                            playChannel(appContext, channel, queue)
                         }
                     )
                     else -> if (selected.startsWith("Plateforme: ")) PlatformPage(
@@ -632,11 +632,16 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
     })
 }
 
-fun playChannel(context: android.content.Context, channel: TvChannel) {
+fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel)) {
     PlaybackActivity.stopExistingPlayback()
+    val queue = playlist.ifEmpty { listOf(channel) }
+    val startIndex = queue.indexOfFirst { it.url == channel.url }.coerceAtLeast(0)
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putExtra("stream_url", channel.url)
         putExtra("stream_title", channel.name)
+        putStringArrayListExtra("queue_urls", ArrayList(queue.map { it.url }))
+        putStringArrayListExtra("queue_titles", ArrayList(queue.map { it.name }))
+        putExtra("queue_index", startIndex)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     })
 }
@@ -1148,7 +1153,7 @@ fun MediaCategoryPage(
     loading: Boolean,
     error: String?,
     onLoad: () -> Unit,
-    onPlay: (TvChannel) -> Unit
+    onPlay: (TvChannel, List<TvChannel>) -> Unit
 ) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     val matching = remember(channels, title) { channels.filter { channelMatchesSection(it, title) } }
@@ -1192,7 +1197,7 @@ fun MediaCategoryPage(
                         Modifier.fillMaxWidth()
                             .background(Panel, RoundedCornerShape(12.dp))
                             .border(1.dp, Blue.copy(.2f), RoundedCornerShape(12.dp))
-                            .clickable { onPlay(channel) }
+                            .clickable { onPlay(channel, visible) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
