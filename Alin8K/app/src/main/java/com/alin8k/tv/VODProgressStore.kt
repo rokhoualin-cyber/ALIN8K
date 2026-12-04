@@ -12,9 +12,11 @@ data class VODProgress(
 object VODProgressStore {
     private const val PREFS = "rokhou_cinema_vod_progress"
 
-    fun key(mediaUrl: String): String {
+    fun key(mediaUrl: String, profileName: String = "Principal"): String {
+        // Keep the legacy key for the owner profile so existing resume points remain available.
+        val identity = if (profileName == "Principal") mediaUrl else "$profileName|$mediaUrl"
         val digest = MessageDigest.getInstance("SHA-256")
-            .digest(mediaUrl.toByteArray(Charsets.UTF_8))
+            .digest(identity.toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }
     }
 

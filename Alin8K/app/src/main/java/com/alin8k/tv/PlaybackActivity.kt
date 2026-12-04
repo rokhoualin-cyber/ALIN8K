@@ -62,7 +62,10 @@ class PlaybackActivity : ComponentActivity() {
         val mediaKind = intent.getStringExtra("media_kind").orEmpty()
         if (mediaKind.isNotBlank() && mediaKind != "live" && mediaKind != "tv") {
             progressTitle = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
-            progressKey = VODProgressStore.key(intent.getStringExtra("stream_url").orEmpty())
+            progressKey = VODProgressStore.key(
+                intent.getStringExtra("stream_url").orEmpty(),
+                intent.getStringExtra("active_profile") ?: "Principal"
+            )
         }
         if (movieMode) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

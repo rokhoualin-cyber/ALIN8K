@@ -443,8 +443,12 @@ fun Alin8KApp() {
                             }
                         },
                         onAddProfile = { name ->
-                            profiles = (profiles + name).distinct().sorted()
-                            profilePrefs.edit().putStringSet("profiles", profiles.toSet()).apply()
+                            if (profiles.size < 5 && profiles.none { it.equals(name, true) }) {
+                                profiles = (profiles + name).distinct().sorted()
+                                profilePrefs.edit().putStringSet("profiles", profiles.toSet()).apply()
+                            } else if (profiles.size >= 5) {
+                                android.widget.Toast.makeText(appContext, "الحد الأقصى هو 5 ملفات عائلية", android.widget.Toast.LENGTH_SHORT).show()
+                            }
                         },
                         onSetDefault = { item ->
                             selectedSubscriptionId = item.id
@@ -507,7 +511,7 @@ fun Alin8KApp() {
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                        playChannel(appContext, channel)
+                        playChannel(appContext, channel, profileName = activeProfile)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "Recherche" -> GlobalSearchPage(
@@ -519,20 +523,20 @@ fun Alin8KApp() {
                         },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, activeChannels)
+                            playChannel(appContext, channel, activeChannels, activeProfile)
                         }
                     )
                     "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel)
+                            playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
                     "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels, Icons.Default.History,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel)
+                            playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
@@ -552,7 +556,7 @@ fun Alin8KApp() {
                         onPlayQuad = { selectedChannels -> playQuadChannels(appContext, selectedChannels) },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, activeChannels)
+                            playChannel(appContext, channel, activeChannels, activeProfile)
                         })
                     "Films", "Séries", "Sport", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
@@ -574,7 +578,7 @@ fun Alin8KApp() {
                         platform = selected.removePrefix("Plateforme: "), channels = activeChannels, loading = loadingChannels,
                         error = channelError, onLoad = loadChannels, onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel)
+                            playChannel(appContext, channel, profileName = activeProfile)
                         }
                     ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "Cette rubrique sera alimentée par le catalogue de votre fournisseur.")
                 }
@@ -1180,7 +1184,7 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
     })
 }
 
-fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel)) {
+fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal") {
     PlaybackActivity.stopExistingPlayback()
     val queue = playlist.ifEmpty { listOf(channel) }
     val startIndex = queue.indexOfFirst { it.url == channel.url }.coerceAtLeast(0)
@@ -1188,6 +1192,7 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
         putExtra("stream_url", channel.url)
         putExtra("stream_title", channel.name)
         putExtra("media_kind", channel.mediaKind)
+        putExtra("active_profile", profileName)
         putStringArrayListExtra("queue_urls", ArrayList(queue.map { it.url }))
         putStringArrayListExtra("queue_titles", ArrayList(queue.map { it.name }))
         putExtra("queue_index", startIndex)
@@ -1471,7 +1476,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Profil actif : $activeProfile", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                Text("كل ملف لديه صلاحيات مستقلة. الأقسام المقفولة لا تفتح إلا برمز الوالدين، والعودة إلى الملف الرئيسي تتطلب الرمز.",
+                Text("Profils famille : ${profiles.size} / 5", color = Color(0xFFE9BE68), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد مفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة لا تفتح إلا برمز الوالدين، والعودة إلى الملف الرئيسي تتطلب الرمز.",
                     color = Muted, fontSize = 11.sp)
                 Text("قفل محتوى هذا الملف • " + activeProfile,
                     color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -1498,9 +1504,13 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                             label = { Text(profile, maxLines = 1) })
                     }
                 }
-                OutlinedButton(onClick = { profileDraft = ""; profileDialogOpen = true }) {
+                OutlinedButton(
+                    onClick = { profileDraft = ""; profileDialogOpen = true },
+                    enabled = profiles.size < 5
+                ) {
                     Icon(Icons.Default.PersonAdd, contentDescription = null)
-                    Spacer(Modifier.width(7.dp)); Text("Créer un profil")
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (profiles.size < 5) "Ajouter un profil (${5 - profiles.size} restant(s))" else "Limite de 5 profils atteinte")
                 }
             }
         }
@@ -1776,7 +1786,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                     onSwitchProfile(clean)
                     profileDialogOpen = false
                 }
-            }, enabled = profileDraft.trim().isNotBlank() && profiles.none { it.equals(profileDraft.trim(), true) }) {
+            }, enabled = profileDraft.trim().isNotBlank() && profiles.size < 5 && profiles.none { it.equals(profileDraft.trim(), true) }) {
                 Text("Créer")
             }
         },
