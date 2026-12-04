@@ -115,7 +115,7 @@ object IptvRepository {
 
     private fun loadXtreamLive(subscription: Subscription): List<TvChannel> {
         val base = xtreamBase(subscription.address)
-        val auth = xtreamAuth(source)
+        val auth = xtreamAuth(subscription)
 
         val categories = runCatching {
             val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_categories"))
@@ -144,7 +144,7 @@ object IptvRepository {
                     ?: item.optString("category_name").takeIf { it.isNotBlank() && it != "null" }
                     ?: "TV en direct"
                 val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
-                val streamUrl = "$base/live/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$extension"
+                val streamUrl = "$base/live/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$extension"
                 result.add(TvChannel(name, streamUrl, category, logo))
             }
             result
