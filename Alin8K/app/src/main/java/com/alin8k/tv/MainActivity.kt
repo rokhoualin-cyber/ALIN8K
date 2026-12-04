@@ -181,19 +181,26 @@ fun Alin8KApp() {
     }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
-    val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
+    val profilePrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_profiles", android.content.Context.MODE_PRIVATE) }
+    var profiles by remember {
+        mutableStateOf(profilePrefs.getStringSet("profiles", setOf("Principal")).orEmpty().toList().ifEmpty { listOf("Principal") }.sorted())
+    }
+    var activeProfile by rememberSaveable {
+        mutableStateOf(profilePrefs.getString("active_profile", "Principal") ?: "Principal")
+    }
+    val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
     var subscriptions by remember {
         mutableStateOf(subscriptionStore.load().map { IptvRepository.normalizeSubscription(it) })
     }
-    var favoriteChannels by remember { mutableStateOf(channelLibraryStore.loadFavorites()) }
-    var recentChannels by remember { mutableStateOf(channelLibraryStore.loadRecent()) }
+    var favoriteChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadFavorites()) }
+    var recentChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadRecent()) }
     var selectedSubscriptionId by rememberSaveable {
         mutableIntStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
             .getInt("active_subscription_id", 0))
     }
     LaunchedEffect(subscriptions) { subscriptionStore.save(subscriptions) }
-    LaunchedEffect(favoriteChannels, recentChannels) {
+    LaunchedEffect(favoriteChannels, recentChannels, activeProfile) {
         channelLibraryStore.saveFavorites(favoriteChannels)
         channelLibraryStore.saveRecent(recentChannels)
     }
@@ -372,6 +379,17 @@ fun Alin8KApp() {
                 }
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, defaultSubscriptionId = selectedSubscriptionId,
+                        profiles = profiles, activeProfile = activeProfile,
+                        onSwitchProfile = { name ->
+                            channelLibraryStore.saveFavorites(favoriteChannels)
+                            channelLibraryStore.saveRecent(recentChannels)
+                            activeProfile = name
+                            profilePrefs.edit().putString("active_profile", name).apply()
+                        },
+                        onAddProfile = { name ->
+                            profiles = (profiles + name).distinct().sorted()
+                            profilePrefs.edit().putStringSet("profiles", profiles.toSet()).apply()
+                        },
                         onSetDefault = { item ->
                             selectedSubscriptionId = item.id
                             appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
@@ -796,12 +814,12 @@ private fun sectionAccent(section: String): Color = when (section) {
     "TV en direct" -> Color(0xFF55D9F2)
     "Films" -> Color(0xFFFFC66D)
     "Séries" -> Color(0xFFC7A2FF)
-    "Sport" -> Color(0xFF5CE0A1)
+    "Sport" -> Color(0xFF63C9E8)
     "Jeunesse" -> Color(0xFFFF91C8)
     "Paramètres" -> Color(0xFF9DBBFF)
     "Favoris" -> Color(0xFFFF7E9D)
-    "Récemment vus" -> Color(0xFF80D8D0)
-    "Coran", "قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار" -> Color(0xFF9ED6A5)
+    "Récemment vus" -> Color(0xFFE9BE68)
+    "Coran", "قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار" -> Color(0xFFE9BE68)
     "Explorer" -> Color(0xFFB5C7FF)
     "Ramadan" -> Color(0xFFE7C66A)
     else -> when {
@@ -1066,7 +1084,7 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
 @Composable
 private fun SubscriptionHealthPill(isWorking: Boolean?) {
     val color = when (isWorking) {
-        true -> Color(0xFF35D07F)
+        true -> Color(0xFFE9BE68)
         false -> Color(0xFFFF5470)
         null -> Color(0xFF9DA6C8)
     }
@@ -1148,7 +1166,8 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
 
 @Composable
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defaultSubscriptionId: Int,
-    onSetDefault: (Subscription) -> Unit, onThemeChange: (String) -> Unit,
+    profiles: List<String>, activeProfile: String, onSwitchProfile: (String) -> Unit,
+    onAddProfile: (String) -> Unit, onSetDefault: (Subscription) -> Unit, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit,
     pinConfigured: Boolean, lockedSections: Set<String>, onSetPin: (String) -> Unit,
@@ -1162,6 +1181,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
     var pinDraft by rememberSaveable { mutableStateOf("") }
     var pinConfirm by rememberSaveable { mutableStateOf("") }
     var pinSetupError by remember { mutableStateOf<String?>(null) }
+    var profileDialogOpen by remember { mutableStateOf(false) }
+    var profileDraft by rememberSaveable { mutableStateOf("") }
     val installedVersion = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "غير معروف" }
             .getOrDefault("غير معروف")
@@ -1169,6 +1190,28 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("CENTRE DE CONTRÔLE ROKHOU", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         Text("Personnalisez votre expérience de divertissement depuis des rubriques simples et indépendantes.", color = Muted, fontSize = 12.sp)
+
+        SettingsSectionHeader("PROFILS UTILISATEURS", "Bibliothèques de favoris et historique séparés", expanded == "profiles") {
+            expanded = if (expanded == "profiles") "" else "profiles"
+        }
+        if (expanded == "profiles") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Profil actif : $activeProfile", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                Text("كل ملف يحتفظ بقائمة المفضلة وسجل المشاهدة الخاص به. الاشتراكات وإعدادات الحماية تبقى مشتركة على هذا الجهاز.",
+                    color = Muted, fontSize = 11.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(profiles) { profile ->
+                        FilterChip(selected = activeProfile == profile, onClick = { onSwitchProfile(profile) },
+                            label = { Text(profile, maxLines = 1) })
+                    }
+                }
+                OutlinedButton(onClick = { profileDraft = ""; profileDialogOpen = true }) {
+                    Icon(Icons.Default.PersonAdd, contentDescription = null)
+                    Spacer(Modifier.width(7.dp)); Text("Créer un profil")
+                }
+            }
+        }
 
         SettingsSectionHeader("THÈMES & ARRIÈRE-PLANS", "Six univers visuels • aperçu et application", expanded == "themes") {
             expanded = if (expanded == "themes") "" else "themes"
@@ -1247,7 +1290,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Horloge numérique et état de connexion", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("État réseau actuel : $networkLabel", color = if (capabilities == null) Pink else Color(0xFF55D6A0), fontSize = 12.sp)
+                Text("État réseau actuel : $networkLabel", color = if (capabilities == null) Pink else Color(0xFFE9BE68), fontSize = 12.sp)
                 Text("L’horloge de l’accueil utilise l’heure locale de votre appareil.", color = Muted, fontSize = 11.sp)
             }
         }
@@ -1406,6 +1449,27 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
     }
+    if (profileDialogOpen) AlertDialog(
+        onDismissRequest = { profileDialogOpen = false },
+        title = { Text("Créer un profil") },
+        text = {
+            OutlinedTextField(value = profileDraft, onValueChange = { profileDraft = it.take(24) },
+                singleLine = true, label = { Text("Nom du profil") }, placeholder = { Text("Ex. Famille") })
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val clean = profileDraft.trim()
+                if (clean.isNotBlank() && profiles.none { it.equals(clean, true) }) {
+                    onAddProfile(clean)
+                    onSwitchProfile(clean)
+                    profileDialogOpen = false
+                }
+            }, enabled = profileDraft.trim().isNotBlank() && profiles.none { it.equals(profileDraft.trim(), true) }) {
+                Text("Créer")
+            }
+        },
+        dismissButton = { TextButton(onClick = { profileDialogOpen = false }) { Text("Annuler") } }
+    )
     if (pinDialogOpen) AlertDialog(
         onDismissRequest = { pinDialogOpen = false },
         title = { Text("Configurer le code PIN") },

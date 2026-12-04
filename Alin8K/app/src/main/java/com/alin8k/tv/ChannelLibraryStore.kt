@@ -1,12 +1,18 @@
 package com.alin8k.tv
 
 import android.content.Context
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Stores channel favorites and recently played channels locally on this device. */
-class ChannelLibraryStore(context: Context) {
-    private val prefs = context.getSharedPreferences("alin8k_channel_library", Context.MODE_PRIVATE)
+/** Stores favorites and viewing history in a separate local namespace for each user profile. */
+class ChannelLibraryStore(context: Context, profileName: String = "Principal") {
+    private val profileToken = Base64.encodeToString(profileName.toByteArray(Charsets.UTF_8),
+        Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    private val prefs = context.getSharedPreferences(
+        if (profileName == "Principal") "alin8k_channel_library" else "alin8k_channel_library_$profileToken",
+        Context.MODE_PRIVATE
+    )
 
     fun loadFavorites(): List<TvChannel> = read("favorites")
     fun loadRecent(): List<TvChannel> = read("recent")
