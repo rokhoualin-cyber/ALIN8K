@@ -219,7 +219,7 @@ object IptvRepository {
                 "هذا عنوان السيرفر فقط وليس رابط قائمة M3U. اختر Xtream وأدخل اسم المستخدم وكلمة السر، أو الصق رابط القائمة الكامل."
             )
         }
-        val body = getText(address.trim()).removePrefix("\\uFEFF").trimStart()
+        val body = getText(address.trim()).removePrefix("\uFEFF").trimStart()
         if (!body.startsWith("#EXTM3U", ignoreCase = true)) {
             val responseHint = body.lineSequence().firstOrNull()?.take(120).orEmpty()
             throw IllegalStateException(
