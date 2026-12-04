@@ -1184,6 +1184,7 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
     })
 }
 
+// Pass the active family profile into playback so VOD resume history stays private per person.
 fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal") {
     PlaybackActivity.stopExistingPlayback()
     val queue = playlist.ifEmpty { listOf(channel) }
