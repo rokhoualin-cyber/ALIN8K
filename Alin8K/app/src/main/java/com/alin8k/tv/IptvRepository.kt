@@ -179,7 +179,7 @@ object IptvRepository {
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 repeat(100) {
                     val line = reader.readLine() ?: return@repeat
-                    val value = line.removePrefix("\\uFEFF").trim()
+                    val value = line.removePrefix("\uFEFF").trim()
                     if (value.startsWith("#EXTM3U", true)) headerFound = true
                     else if (headerFound && value.isNotBlank() && !value.startsWith("#")) {
                         streamFound = true
