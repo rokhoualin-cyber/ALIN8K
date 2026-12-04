@@ -18,12 +18,12 @@ android {
 
     signingConfigs {
         create("release") {
-            val storePath = System.getenv("ALIN8K_KEYSTORE_PATH")
+            val storePath = System.getenv("ROKHOU_KEYSTORE_PATH")
             if (!storePath.isNullOrBlank()) {
                 storeFile = file(storePath)
-                storePassword = System.getenv("ALIN8K_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ALIN8K_KEY_ALIAS")
-                keyPassword = System.getenv("ALIN8K_KEY_PASSWORD")
+                storePassword = System.getenv("ROKHOU_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ROKHOU_KEY_ALIAS")
+                keyPassword = System.getenv("ROKHOU_KEY_PASSWORD")
             }
         }
     }
