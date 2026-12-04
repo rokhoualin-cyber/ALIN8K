@@ -275,11 +275,18 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
 @Composable
 fun PlatformBrandCard(name: String, onClick: () -> Unit) {
     val tint = when (name) { "Netflix" -> Color(0xFFE50914); "Prime Video" -> Color(0xFF00A8E0); "Shahid" -> Color(0xFFFFC400); "Disney+" -> Color(0xFF78A7FF); else -> Color.White }
-    val logo = when (name) { "Netflix" -> "N"; "Prime Video" -> "prime video"; "Shahid" -> "شاهد"; "Disney+" -> "Disney+"; else -> " tv" }
-    Column(Modifier.fillMaxWidth().height(128.dp).background(Brush.linearGradient(listOf(Color(0xFF202846), Color(0xFF11162D))), RoundedCornerShape(18.dp))
+    val logoUrl = when (name) {
+        "Netflix" -> "https://cdn.simpleicons.org/netflix/E50914"
+        "Prime Video" -> "https://cdn.simpleicons.org/primevideo/00A8E0"
+        "Shahid" -> "https://cdn.simpleicons.org/shahid/FFC400"
+        "Disney+" -> "https://cdn.simpleicons.org/disneyplus/78A7FF"
+        else -> "https://cdn.simpleicons.org/appletv/FFFFFF"
+    }
+    Column(Modifier.fillMaxWidth().height(128.dp)
+        .background(Brush.linearGradient(listOf(Color(0xFF202846), Color(0xFF11162D))), RoundedCornerShape(18.dp))
         .border(1.dp, tint.copy(alpha = .75f), RoundedCornerShape(18.dp)).clickable { onClick() }.focusable().padding(12.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(logo, color = tint, fontSize = if (name == "Netflix") 48.sp else 25.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 112.dp, height = 58.dp), contentScale = ContentScale.Fit)
         Spacer(Modifier.height(7.dp))
         Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
