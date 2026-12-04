@@ -1713,15 +1713,29 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     val epgScope = rememberCoroutineScope()
     val context = LocalContext.current
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
-    val countryOptions = remember(channels) { listOf("Tous les pays") + channels.map(::channelCountry).distinct().sorted() }
+    // Build country groups from the exact live-channel collection used by this page.
+    // This prevents displaying a country tile that has no matching channel rows.
+    val countryGroups = remember(channels) {
+        channels.groupBy(::channelCountry).filterValues { it.isNotEmpty() }
+    }
+    val countryOptions = remember(countryGroups) {
+        listOf("Tous les pays") + countryGroups.keys.sorted()
+    }
+    val countryChannelCounts = remember(countryGroups) {
+        countryGroups.mapValues { (_, groupedChannels) -> groupedChannels.size }
+    }
     LaunchedEffect(categories) {
         if (selectedCategory !in categories) selectedCategory = "Tout"
     }
     LaunchedEffect(countryOptions) {
-        if (selectedCountry !in countryOptions) selectedCountry = "Tous les pays"
+        if (selectedCountry !in countryOptions) {
+            selectedCountry = "Tous les pays"
+        }
     }
-    val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") channels
-        else channels.filter { it.category == selectedCategory }
+    val countryChannels = if (selectedCountry == "Tous les pays") channels
+        else countryGroups[selectedCountry].orEmpty()
+    val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
+        else countryChannels.filter { it.category == selectedCategory }
     val normalizedSearch = channelSearch.trim().lowercase(Locale.ROOT)
     val visibleChannels = categoryChannels.filter { channel ->
         val matchesSearch = normalizedSearch.isBlank() ||
@@ -1805,7 +1819,22 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(countryOptions) { country ->
-                    FilterChip(selected = selectedCountry == country, onClick = { selectedCountry = country }, label = { Text(country) })
+                    val count = countryChannelCounts[country]
+                    FilterChip(
+                        selected = selectedCountry == country,
+                        onClick = {
+                            selectedCountry = country
+                            // A country change starts from the full channel set, not a stale
+                            // category/search/favorites filter that could hide every result.
+                            selectedCategory = "Tout"
+                            channelSearch = ""
+                            favoritesOnly = false
+                            quadSelection = emptyList()
+                        },
+                        label = {
+                            Text(if (count == null) country else "$country • $count", maxLines = 1)
+                        }
+                    )
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
