@@ -87,19 +87,24 @@ fun Alin8KApp() {
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val loadChannels: () -> Unit = {
-        val source = subscriptions.firstOrNull()
-        if (source == null) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
+        if (subscriptions.isEmpty()) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
         else scope.launch {
             loadingChannels = true
             channelError = null
-            try {
-                channels = IptvRepository.load(source)
-                if (channels.isEmpty()) channelError = "لم يتم العثور على قنوات في المصدر."
-            } catch (e: Exception) {
-                channelError = e.message ?: "تعذر تحميل القنوات."
-            } finally {
-                loadingChannels = false
+            val loaded = mutableListOf<TvChannel>()
+            val failures = mutableListOf<String>()
+            subscriptions.forEach { source ->
+                try { loaded.addAll(IptvRepository.loadAll(source)) }
+                catch (e: Exception) { failures.add(source.name + ": " + (e.message ?: "تعذر الاتصال")) }
             }
+            channels = loaded.distinctBy { it.url }
+            channelError = when {
+                failures.isNotEmpty() && channels.isNotEmpty() -> "تم تحميل " + channels.size + " عنصراً، وتعذر تحميل بعض المصادر: " + failures.joinToString(" • ")
+                failures.isNotEmpty() -> failures.joinToString(" • ")
+                channels.isEmpty() -> "لم يتم العثور على محتوى في الاشتراكات."
+                else -> null
+            }
+            loadingChannels = false
         }
     }
 
