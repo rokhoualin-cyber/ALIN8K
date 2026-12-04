@@ -1561,6 +1561,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
+    var previewVisible by rememberSaveable { mutableStateOf(true) }
     var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
     var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
     var epgLoading by remember { mutableStateOf(false) }
@@ -1691,7 +1692,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             )
         }
         // Compact live preview stays inside the channel browser; the list remains the primary focus.
-        if (selectedPreview != null) {
+        if (previewVisible && selectedPreview != null) {
             Row(Modifier.fillMaxWidth().height(164.dp).background(Color(0xE90A1020), RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0x55E7C66A), RoundedCornerShape(16.dp)).padding(9.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1706,7 +1707,12 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(selectedPreview!!.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(selectedPreview!!.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { previewVisible = false }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Masquer l’aperçu", tint = Muted)
+                        }
+                    }
                     Text(selectedPreview!!.category, color = Muted, fontSize = 10.sp, maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         IconButton(onClick = { if (previewIndex > 0) selectedPreview = visibleChannels[previewIndex - 1] },
@@ -1742,7 +1748,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         .background(if (isPreview) Color(0xFF26314A) else Color(0xFF18294B), RoundedCornerShape(12.dp))
                         .border(if (isPreview) 1.5.dp else if (isQuadSelected) 2.dp else 1.dp,
                             if (isPreview) Color(0xFFE7C66A) else if (isQuadSelected) Blue else Blue.copy(.18f), RoundedCornerShape(12.dp))
-                        .clickable { selectedPreview = channel }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        .clickable { selectedPreview = channel; previewVisible = true }.padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                             modifier = Modifier.size(40.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)), contentScale = ContentScale.Fit)
