@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -381,6 +382,7 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
                 val active = focused == label
                 Box(
                     Modifier.background(if (active) lilac else Color.Transparent, RoundedCornerShape(5.dp))
+                        .onFocusChanged { if (it.isFocused) focused = label }
                         .clickable { focused = label; onSelect(destination) }
                         .focusable()
                         .padding(horizontal = 23.dp, vertical = 12.dp)
@@ -426,13 +428,10 @@ fun PlatformBrandCard(name: String, onClick: () -> Unit) {
         "Disney+" -> "https://cdn.simpleicons.org/disneyplus/78A7FF"
         else -> "https://cdn.simpleicons.org/appletv/FFFFFF"
     }
-    Column(Modifier.width(156.dp).height(86.dp)
-        .background(Brush.linearGradient(listOf(Color(0xFF202846), Color(0xFF11162D))), RoundedCornerShape(18.dp))
-        .border(1.dp, tint.copy(alpha = .75f), RoundedCornerShape(18.dp)).clickable { onClick() }.focusable().padding(12.dp),
+    Column(Modifier.width(112.dp).height(66.dp).clickable { onClick() }.focusable().padding(5.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 92.dp, height = 40.dp), contentScale = ContentScale.Fit)
-        Spacer(Modifier.height(7.dp))
-        Text(name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 92.dp, height = 37.dp), contentScale = ContentScale.Fit)
+        Text(name, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
