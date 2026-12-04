@@ -927,82 +927,155 @@ fun ThemeSelectionDialog(selectedTheme: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
+private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF171A2C)).border(1.dp, Color(0x55E9BE68), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Muted, fontSize = 11.sp)
+        }
+        Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = if (expanded) "Réduire" else "Développer", tint = Color(0xFFE9BE68))
+    }
+}
+
+@Composable
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("THÈMES & ARRIÈRE-PLANS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text("Six univers visuels complets. Choisissez votre ambiance préférée : chaque thème possède sa propre palette, ses surfaces et son identité.", color = Muted, fontSize = 12.sp)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-            items(themeNames) { theme ->
-                val accent = themeAccent(theme)
-                Column(Modifier.width(205.dp).height(132.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(themeBackground(theme)))
-                    .border(if (selectedTheme == theme) 2.dp else 1.dp, if (selectedTheme == theme) accent else accent.copy(.35f), RoundedCornerShape(18.dp))
-                    .clickable { onThemeChange(theme) }.padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).background(accent, RoundedCornerShape(50)))
-                        Spacer(Modifier.width(7.dp))
-                        Text(if (selectedTheme == theme) "ACTIF" else "APERÇU", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Spacer(Modifier.weight(1f))
-                        if (selectedTheme == theme) Icon(Icons.Default.CheckCircle, contentDescription = "Sélectionné", tint = accent)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(theme, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            repeat(4) { index -> Box(Modifier.weight(1f).height(8.dp).background(if (index % 2 == 0) accent else themeSecondary(theme), RoundedCornerShape(5.dp))) }
-                        }
-                    }
-                }
-            }
+    var expanded by rememberSaveable { mutableStateOf("themes") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("CENTRE DE CONTRÔLE ROKHOU", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text("Personnalisez votre expérience de divertissement depuis des rubriques simples et indépendantes.", color = Muted, fontSize = 12.sp)
+
+        SettingsSectionHeader("THÈMES & ARRIÈRE-PLANS", "Six univers visuels • aperçu et application", expanded == "themes") {
+            expanded = if (expanded == "themes") "" else "themes"
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Gestion des abonnements", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Formats : Xtream, M3U/M3U8 et Stalker Portal", color = Muted, fontSize = 12.sp)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Ajouter une source") }
-                OutlinedButton(onClick = onAddFromPhone) {
-                    Icon(Icons.Default.QrCode2, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Ajouter avec le téléphone")
-                }
-            }
-        }
-        if (subscriptions.isEmpty()) {
-            Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
-                Text("Aucune source. Ajoutez votre abonnement pour commencer.", color = Muted)
-            }
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(subscriptions, key = { it.id }) { sub ->
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
-                        .border(1.dp, Purple.copy(.3f), RoundedCornerShape(16.dp)).padding(15.dp)) {
+        if (expanded == "themes") {
+            Text("Choisissez l’ambiance de toute l’application.", color = Muted, fontSize = 12.sp)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                items(themeNames) { theme ->
+                    val accent = themeAccent(theme)
+                    Column(Modifier.width(205.dp).height(132.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(themeBackground(theme)))
+                        .border(if (selectedTheme == theme) 2.dp else 1.dp, if (selectedTheme == theme) accent else accent.copy(.35f), RoundedCornerShape(18.dp))
+                        .clickable { onThemeChange(theme) }.padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(sub.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("${sub.type} • ${sub.channelCount} chaînes TV", color = Muted, fontSize = 11.sp)
-                                    SubscriptionHealthPill(sub.isWorking)
-                                }
-                                sub.lastTestAt?.let { testedAt ->
-                                    Text("Dernier test : " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(testedAt)), color = Muted, fontSize = 10.sp)
-                                }
-                                if (sub.isWorking == false) {
-                                    Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
-                                }
-                                if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
-                            }
-                            TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
-                            if (!sub.isOfficial) {
-                                TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
-                                TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("Supprimer") }
+                            Box(Modifier.size(10.dp).background(accent, RoundedCornerShape(50)))
+                            Spacer(Modifier.width(7.dp))
+                            Text(if (selectedTheme == theme) "ACTIF" else "APERÇU", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Spacer(Modifier.weight(1f))
+                            if (selectedTheme == theme) Icon(Icons.Default.CheckCircle, contentDescription = "Sélectionné", tint = accent)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(theme, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                repeat(4) { index -> Box(Modifier.weight(1f).height(8.dp).background(if (index % 2 == 0) accent else themeSecondary(theme), RoundedCornerShape(5.dp))) }
                             }
                         }
-                        Text(sub.address, color = Muted, fontSize = 11.sp, maxLines = 1)
                     }
                 }
+            }
+        }
+
+        SettingsSectionHeader("LECTURE & MULTIMÉDIA", "Options du lecteur pour les chaînes, films et séries", expanded == "playback") {
+            expanded = if (expanded == "playback") "" else "playback"
+        }
+        if (expanded == "playback") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Lecteur vidéo ROKHOU", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Cette rubrique accueillera les réglages de qualité, format d’image, pistes audio, sous-titres, reprise de lecture et lecture automatique. Ils seront activés progressivement avec leur intégration au lecteur.", color = Muted, fontSize = 12.sp)
+            }
+        }
+
+        SettingsSectionHeader("MÉTÉO, HEURE & AFFICHAGE", "Ville, météo et éléments visibles sur l’accueil", expanded == "weather") {
+            expanded = if (expanded == "weather") "" else "weather"
+        }
+        if (expanded == "weather") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Horloge numérique et état Wi-Fi", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("La barre supérieure affiche déjà l’heure et l’état Wi-Fi. Le choix de ville et les prévisions météo seront ajoutés dans cette rubrique.", color = Muted, fontSize = 12.sp)
+            }
+        }
+
+        SettingsSectionHeader("CONNEXION & DIAGNOSTIC", "État réseau, stabilité du streaming et cache", expanded == "network") {
+            expanded = if (expanded == "network") "" else "network"
+        }
+        if (expanded == "network") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Diagnostic de connexion", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Les outils de test de débit, stabilité du flux et gestion du tampon seront intégrés ici sans modifier vos abonnements.", color = Muted, fontSize = 12.sp)
+            }
+        }
+
+        SettingsSectionHeader("PROTECTION & CONTRÔLE PARENTAL", "Code PIN et contrôle des catégories", expanded == "security") {
+            expanded = if (expanded == "security") "" else "security"
+        }
+        if (expanded == "security") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Le verrouillage PIN et les restrictions par catégorie seront ajoutés avec une protection locale dédiée.", color = Muted, fontSize = 12.sp)
+            }
+        }
+
+        SettingsSectionHeader("ABONNEMENTS & SOURCES", "${subscriptions.size} source(s) • Xtream, M3U/M3U8 et Stalker", expanded == "subscriptions") {
+            expanded = if (expanded == "subscriptions") "" else "subscriptions"
+        }
+        if (expanded == "subscriptions") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onAdd, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Ajouter une source")
+                }
+                OutlinedButton(onClick = onAddFromPhone, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.QrCode2, contentDescription = null); Spacer(Modifier.width(6.dp)); Text("Via téléphone")
+                }
+            }
+            if (subscriptions.isEmpty()) {
+                Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
+                    Text("Aucune source. Ajoutez votre abonnement pour commencer.", color = Muted)
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    subscriptions.forEach { sub ->
+                        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                            .border(1.dp, Purple.copy(.3f), RoundedCornerShape(16.dp)).padding(15.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(sub.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("${sub.type} • ${sub.channelCount} chaînes TV", color = Muted, fontSize = 11.sp)
+                                        SubscriptionHealthPill(sub.isWorking)
+                                    }
+                                    sub.lastTestAt?.let { testedAt ->
+                                        Text("Dernier test : " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(testedAt)), color = Muted, fontSize = 10.sp)
+                                    }
+                                    if (sub.isWorking == false) Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
+                                    if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
+                                }
+                                TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
+                                if (!sub.isOfficial) {
+                                    TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
+                                    TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("Supprimer") }
+                                }
+                            }
+                            Text(sub.address, color = Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsSectionHeader("SYSTÈME & INFORMATIONS", "Version, mises à jour et maintenance", expanded == "system") {
+            expanded = if (expanded == "system") "" else "system"
+        }
+        if (expanded == "system") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("ROKHOU IPTV PREMIUM", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Gestion des mises à jour, sauvegarde/restauration et informations appareil seront regroupées ici.", color = Muted, fontSize = 12.sp)
             }
         }
     }
