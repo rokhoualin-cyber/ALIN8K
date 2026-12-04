@@ -730,7 +730,7 @@ fun QuranDetailPage(
     var selectedSurah by remember { mutableStateOf<QuranSurah?>(null) }
     var ayahs by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
     var prayerTimes by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    var city by rememberSaveable { mutableStateOf("El Khroub") }
+    var city by rememberSaveable { mutableStateOf("الخروب") }
     var azkarCount by rememberSaveable { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -823,7 +823,7 @@ fun QuranDetailPage(
                         Text(time, color = Blue, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }
                 }
-                Text("طريقة الحساب: وزارة الشؤون الإسلامية الجزائرية (طريقة 3 حسب خدمة المواقيت).", color = Muted, fontSize = 10.sp)
+                Text("المواقيت محسوبة عبر خدمة خارجية، وقد تختلف دقائقها حسب طريقة الحساب المعتمدة محلياً.", color = Muted, fontSize = 10.sp)
             }
             else -> {
                 Text("عداد التسبيح", color = Muted, fontSize = 14.sp)
