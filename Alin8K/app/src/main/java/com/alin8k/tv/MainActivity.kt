@@ -319,14 +319,18 @@ fun Alin8KApp() {
                 }
             }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().then(if (selected == "Accueil") Modifier else Modifier.background(Brush.linearGradient(colorStops = arrayOf(0.0f to themeBackground(selectedTheme)[0], 0.35f to themeSurface(selectedTheme), 0.7f to themeBackground(selectedTheme)[2], 1.0f to themeBackground(selectedTheme)[3]))).padding(horizontal = 28.dp, vertical = 22.dp))) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (selected != "Accueil") SectionBackdrop(selected)
+                Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
+                    Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
+                )).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 if (selected != "Accueil") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ROKHOU  •  IPTV PREMIUM  /  ${selected.uppercase()}", color = themeAccent(selectedTheme), fontSize = 10.sp, letterSpacing = 1.5.sp)
-                        Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("ROKHOU  •  ${sectionEyebrow(selected)}", color = sectionAccent(selected), fontSize = 10.sp, letterSpacing = 1.7.sp)
+                        Text(selected, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
                     }
-                    Text("CINEMA EXPERIENCE", color = Color(0xFFE7C66A), fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Text(sectionTagline(selected), color = sectionAccent(selected), fontSize = 10.sp, letterSpacing = 1.2.sp)
                 }
                 Spacer(Modifier.height(18.dp))
                 }
@@ -411,6 +415,7 @@ fun Alin8KApp() {
                             playChannel(appContext, channel)
                         }
                     ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "Cette rubrique sera alimentée par le catalogue de votre fournisseur.")
+                }
                 }
             }
         }
@@ -702,6 +707,75 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
     }
 }
 
+
+
+private fun sectionAccent(section: String): Color = when (section) {
+    "TV en direct" -> Color(0xFF55D9F2)
+    "Films" -> Color(0xFFFFC66D)
+    "Séries" -> Color(0xFFC7A2FF)
+    "Sport" -> Color(0xFF5CE0A1)
+    "Jeunesse" -> Color(0xFFFF91C8)
+    "Paramètres" -> Color(0xFF9DBBFF)
+    "Favoris" -> Color(0xFFFF7E9D)
+    "Récemment vus" -> Color(0xFF80D8D0)
+    "Coran" -> Color(0xFF9ED6A5)
+    "Explorer" -> Color(0xFFB5C7FF)
+    else -> Color(0xFFE7C66A)
+}
+
+private fun sectionEyebrow(section: String): String = when (section) {
+    "TV en direct" -> "LIVE BROADCAST • TV"
+    "Films" -> "CINEMA • MOVIE LIBRARY"
+    "Séries" -> "SERIES • EPISODES"
+    "Sport" -> "SPORT • LIVE ACTION"
+    "Paramètres" -> "CONTROL CENTER • SETTINGS"
+    "Favoris" -> "YOUR PERSONAL COLLECTION"
+    "Récemment vus" -> "CONTINUE WATCHING"
+    "Coran" -> "QURAN • SPIRITUAL"
+    else -> "ROKHOU • PREMIUM EXPERIENCE"
+}
+
+private fun sectionTagline(section: String): String = when (section) {
+    "TV en direct" -> "EN DIRECT • VOS CHAÎNES"
+    "Films" -> "LE GRAND ÉCRAN CHEZ VOUS"
+    "Séries" -> "VOS HISTOIRES, À VOTRE RYTHME"
+    "Sport" -> "VIVEZ CHAQUE MOMENT"
+    "Paramètres" -> "PERSONNALISEZ VOTRE EXPÉRIENCE"
+    "Favoris" -> "VOS CONTENUS PRÉFÉRÉS"
+    "Récemment vus" -> "REPRENEZ LÀ OÙ VOUS EN ÉTIEZ"
+    else -> "DÉCOUVREZ VOTRE UNIVERS"
+}
+
+@Composable
+private fun SectionBackdrop(section: String) {
+    val image = when (section) {
+        "TV en direct" -> "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2200&q=85"
+        "Films" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2200&q=85"
+        "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2200&q=85"
+        "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=2200&q=85"
+        "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=2200&q=85"
+        "Paramètres" -> "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2200&q=85"
+        "Favoris" -> "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=2200&q=85"
+        "Récemment vus" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2200&q=85"
+        "Coran" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2200&q=85"
+        else -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85"
+    }
+    val accent = sectionAccent(section)
+    Box(Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = image,
+            contentDescription = "Arrière-plan ${section}",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xDD050914), Color(0x99050914), Color(0xF2050914)))
+        ))
+        Box(Modifier.fillMaxSize().background(
+            Brush.horizontalGradient(listOf(accent.copy(alpha = .17f), Color.Transparent, Color(0x55050914)))
+        ))
+    }
+}
 
 private fun categoryIcon(name: String) = when (name) {
     "TV en direct" -> Icons.Default.LiveTv
