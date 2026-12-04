@@ -46,6 +46,8 @@ class SubscriptionStore(context: Context) {
                 put("password", item.password)
                 put("status", item.status)
                 put("isOfficial", item.isOfficial)
+                if (item.isWorking == null) put("isWorking", JSONObject.NULL) else put("isWorking", item.isWorking)
+                put("channelCount", item.channelCount)
             })
         }
         val encrypted = encrypt(array.toString())
@@ -63,7 +65,9 @@ class SubscriptionStore(context: Context) {
                 username = o.optString("username"),
                 password = o.optString("password"),
                 status = o.optString("status", "Non vérifié"),
-                isOfficial = o.optBoolean("isOfficial", false)
+                isOfficial = o.optBoolean("isOfficial", false),
+                isWorking = if (o.isNull("isWorking")) null else o.optBoolean("isWorking"),
+                channelCount = o.optInt("channelCount", 0)
             ))
         }
     }

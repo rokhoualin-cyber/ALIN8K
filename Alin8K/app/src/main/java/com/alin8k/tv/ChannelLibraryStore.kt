@@ -25,7 +25,8 @@ class ChannelLibraryStore(context: Context) {
                             name = item.optString("name", "قناة"),
                             url = item.optString("url"),
                             category = item.optString("category", "عام"),
-                            logo = item.optString("logo").takeIf { it.isNotBlank() && it != "null" }
+                            logo = item.optString("logo").takeIf { it.isNotBlank() && it != "null" },
+                            sourceId = item.optInt("sourceId", 0)
                         )
                     )
                 }
@@ -44,6 +45,7 @@ class ChannelLibraryStore(context: Context) {
                     put("url", channel.url)
                     put("category", channel.category)
                     put("logo", channel.logo)
+                    put("sourceId", channel.sourceId)
                 }
             )
         }

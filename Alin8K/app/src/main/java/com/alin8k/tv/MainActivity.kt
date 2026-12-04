@@ -58,7 +58,9 @@ data class Subscription(
     val id: Int, val name: String, val type: String, val address: String,
     val username: String = "", val password: String = "",
     val status: String = "Non vérifié",
-    val isOfficial: Boolean = false
+    val isOfficial: Boolean = false,
+    val isWorking: Boolean? = null,
+    val channelCount: Int = 0
 )
 
 private val sections = listOf(
@@ -84,6 +86,10 @@ fun Alin8KApp() {
     }
     var favoriteChannels by remember { mutableStateOf(channelLibraryStore.loadFavorites()) }
     var recentChannels by remember { mutableStateOf(channelLibraryStore.loadRecent()) }
+    var selectedSubscriptionId by rememberSaveable {
+        mutableIntStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
+            .getInt("active_subscription_id", 0))
+    }
     LaunchedEffect(subscriptions) { subscriptionStore.save(subscriptions) }
     LaunchedEffect(favoriteChannels, recentChannels) {
         channelLibraryStore.saveFavorites(favoriteChannels)
@@ -92,6 +98,10 @@ fun Alin8KApp() {
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    val activeChannels = remember(channels, selectedSubscriptionId) {
+        if (selectedSubscriptionId == 0) channels
+        else channels.filter { it.sourceId == selectedSubscriptionId }
+    }
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -100,28 +110,40 @@ fun Alin8KApp() {
         else scope.launch {
             loadingChannels = true
             channelError = null
+            channels = emptyList()
             val loaded = mutableListOf<TvChannel>()
             val failures = mutableListOf<String>()
             subscriptions.forEach { source ->
                 try {
                     // Publish live TV as soon as it is fetched; VOD/series catalogue may take longer.
                     val liveChannels = IptvRepository.load(source)
-                    loaded.addAll(liveChannels)
-                    channels = loaded.distinctBy { it.url }
+                    if (liveChannels.isEmpty()) {
+                        throw IllegalStateException("Le fournisseur n'a retourné aucune chaîne TV.")
+                    }
+                    loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
+                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                     subscriptions = subscriptions.map {
-                        if (it.id == source.id) it.copy(status = "Connexion réussie • ${liveChannels.size} chaînes TV") else it
+                        if (it.id == source.id) it.copy(
+                            status = "Connexion réussie",
+                            isWorking = true,
+                            channelCount = liveChannels.size
+                        ) else it
                     }
 
                     val extraContent = IptvRepository.loadExtras(source)
-                    loaded.addAll(extraContent)
-                    channels = loaded.distinctBy { it.url }
+                    loaded.addAll(extraContent.map { it.copy(sourceId = source.id) })
+                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                 } catch (e: Exception) {
                     val reason = (e.message ?: "تعذر الاتصال").take(160)
                     failures.add(source.name + ": " + reason)
                     subscriptions = subscriptions.map {
-                        if (it.id == source.id) it.copy(status = "Échec de connexion : $reason") else it
+                        if (it.id == source.id) it.copy(
+                            status = "Échec de connexion : $reason",
+                            isWorking = false,
+                            channelCount = 0
+                        ) else it
                     }
-                    channels = loaded.distinctBy { it.url }
+                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                 }
             }
             channelError = when {
@@ -145,6 +167,13 @@ fun Alin8KApp() {
         } else {
             channels = emptyList()
             channelError = null
+        }
+    }
+    LaunchedEffect(subscriptions.map { it.id }) {
+        if (selectedSubscriptionId != 0 && subscriptions.none { it.id == selectedSubscriptionId }) {
+            selectedSubscriptionId = 0
+            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
+                .edit().putInt("active_subscription_id", 0).apply()
         }
     }
 
@@ -209,19 +238,28 @@ fun Alin8KApp() {
                                 subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "Vérification…") else it }
                                 try {
                                     val found = IptvRepository.load(item)
+                                    if (found.isEmpty()) throw IllegalStateException("Le fournisseur n'a retourné aucune chaîne TV.")
                                     subscriptions = subscriptions.map {
-                                        if (it.id == item.id) it.copy(status = "Connexion réussie • ${found.size} chaînes") else it
+                                        if (it.id == item.id) it.copy(
+                                            status = "Connexion réussie",
+                                            isWorking = true,
+                                            channelCount = found.size
+                                        ) else it
                                     }
                                 } catch (e: Exception) {
                                     val reason = e.message ?: "خطأ غير معروف"
                                     subscriptions = subscriptions.map {
-                                        if (it.id == item.id) it.copy(status = "Échec de connexion : $reason") else it
+                                        if (it.id == item.id) it.copy(
+                                            status = "Échec de connexion : $reason",
+                                            isWorking = false,
+                                            channelCount = 0
+                                        ) else it
                                     }
                                 }
                             }
                         })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = { selected = it }, channels = channels, loading = loadingChannels, onLoad = loadChannels, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = { selected = it }, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel)
                     })
@@ -234,8 +272,14 @@ fun Alin8KApp() {
                         onPlay = { channel -> playChannel(appContext, channel) },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
-                    "TV en direct" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
+                    "TV en direct" -> ChannelsPage(activeChannels, subscriptions, loadingChannels, channelError,
                         favorites = favoriteChannels.map { it.url }.toSet(),
+                        selectedSubscriptionId = selectedSubscriptionId,
+                        onSelectSubscription = { id ->
+                            selectedSubscriptionId = id
+                            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
+                                .edit().putInt("active_subscription_id", id).apply()
+                        },
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
                                 else listOf(channel) + favoriteChannels
@@ -248,7 +292,7 @@ fun Alin8KApp() {
                         })
                     "Films", "Séries", "Sport", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
-                        channels = channels,
+                        channels = activeChannels,
                         loading = loadingChannels,
                         error = channelError,
                         onLoad = loadChannels,
@@ -258,7 +302,7 @@ fun Alin8KApp() {
                         }
                     )
                     else -> if (selected.startsWith("Plateforme: ")) PlatformPage(
-                        platform = selected.removePrefix("Plateforme: "), channels = channels, loading = loadingChannels,
+                        platform = selected.removePrefix("Plateforme: "), channels = activeChannels, loading = loadingChannels,
                         error = channelError, onLoad = loadChannels, onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel)
@@ -556,6 +600,30 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
 }
 
 @Composable
+private fun SubscriptionHealthPill(isWorking: Boolean?) {
+    val color = when (isWorking) {
+        true -> Color(0xFF35D07F)
+        false -> Color(0xFFFF5470)
+        null -> Color(0xFF9DA6C8)
+    }
+    val label = when (isWorking) {
+        true -> "شغال"
+        false -> "غير شغال"
+        null -> "لم يُختبر"
+    }
+    Surface(color = color.copy(alpha = 0.16f), shape = RoundedCornerShape(30.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(Modifier.size(7.dp).background(color, RoundedCornerShape(50)))
+            Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit, onAdd: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -587,7 +655,13 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(sub.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text("${sub.type}  •  ${sub.status}", color = Blue, fontSize = 11.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("${sub.type} • ${sub.channelCount} chaînes TV", color = Muted, fontSize = 11.sp)
+                                    SubscriptionHealthPill(sub.isWorking)
+                                }
+                                if (sub.isWorking == false) {
+                                    Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
+                                }
                                 if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
                             }
                             TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
@@ -753,8 +827,9 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 
 @Composable
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
-    error: String?, favorites: Set<String>, onToggleFavorite: (TvChannel) -> Unit,
-    onLoad: () -> Unit, onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
+    error: String?, favorites: Set<String>, selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
+    onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
+    onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by remember { mutableStateOf("Tout") }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
@@ -785,6 +860,32 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         Icon(Icons.Default.GridView, contentDescription = null)
                         Text("Quad View (${quadSelection.size}/4)")
                     }
+                }
+            }
+        }
+        Text("التنقل بين الاشتراكات", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(
+                    selected = selectedSubscriptionId == 0,
+                    onClick = { onSelectSubscription(0) },
+                    label = { Text("كل الاشتراكات") }
+                )
+            }
+            items(subscriptions, key = { it.id }) { sub ->
+                FilterChip(
+                    selected = selectedSubscriptionId == sub.id,
+                    onClick = { onSelectSubscription(sub.id) },
+                    label = { Text("${sub.name} • ${sub.channelCount}", maxLines = 1) }
+                )
+            }
+        }
+        if (selectedSubscriptionId != 0) {
+            val selectedSource = subscriptions.firstOrNull { it.id == selectedSubscriptionId }
+            if (selectedSource != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("الاشتراك المختار: ${selectedSource.name}", color = Color.White, fontSize = 12.sp)
+                    SubscriptionHealthPill(selectedSource.isWorking)
                 }
             }
         }

@@ -340,4 +340,10 @@ object IptvRepository {
     private fun String.encodeURL() = java.net.URLEncoder.encode(this, "UTF-8")
 }
 
-data class TvChannel(val name: String, val url: String, val category: String = "عام", val logo: String? = null)
+data class TvChannel(
+    val name: String,
+    val url: String,
+    val category: String = "عام",
+    val logo: String? = null,
+    val sourceId: Int = 0
+)
