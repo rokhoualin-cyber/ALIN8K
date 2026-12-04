@@ -1,6 +1,13 @@
 package com.alin8k.tv
 
 import android.os.Bundle
+import android.app.Activity
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.activity.compose.BackHandler
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import android.graphics.Bitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -126,9 +133,14 @@ private val sections = listOf(
 
 @Composable
 fun Alin8KApp() {
+    val activity = LocalContext.current as? Activity
+    var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf("Accueil") }
+    BackHandler {
+        if (selected != "Accueil") selected = "Accueil" else showExitConfirmation = true
+    }
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA") ?: "GOLDEN CINEMA") }
-    var selected by rememberSaveable { mutableStateOf("Accueil") }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
@@ -350,7 +362,7 @@ fun Alin8KApp() {
                             }
                         })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = { selected = it }, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = { selected = it }, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel)
                     })
@@ -403,6 +415,19 @@ fun Alin8KApp() {
             }
         }
     }
+    if (showExitConfirmation) AlertDialog(
+        onDismissRequest = { showExitConfirmation = false },
+        title = { Text("Quitter ROKHOU ?") },
+        text = { Text("هل أنت متأكد أنك تريد الخروج من التطبيق؟") },
+        confirmButton = {
+            TextButton(onClick = { showExitConfirmation = false; activity?.finish() }) {
+                Text("موافق", color = Color(0xFFE9BE68))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { showExitConfirmation = false }) { Text("غير موافق") }
+        }
+    )
     if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
     if (showThemePicker) ThemeSelectionDialog(selectedTheme = selectedTheme, onSelect = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply(); showThemePicker = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
@@ -456,10 +481,23 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boolean, onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
+fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boolean, onLoad: () -> Unit, onExitRequest: () -> Unit, onPlay: (TvChannel) -> Unit) {
     val lilac = Color(0xFFD5C2FF)
     val navItems = listOf("LIVE" to "TV en direct", "FILMS" to "Films", "SÉRIES" to "Séries", "SPORT" to "Sport")
     var focused by remember { mutableStateOf("LIVE") }
+    val context = LocalContext.current
+    var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
+    var wifiConnected by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            digitalTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            val connectivity = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = connectivity.activeNetwork
+            val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
+            wifiConnected = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            delay(1000)
+        }
+    }
     val cinematicBackgrounds = remember {
         listOf(
             "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90",
@@ -529,6 +567,32 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
                 }
             }
         }
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(top = 91.dp, end = 42.dp)
+                .background(Color(0x66302A45), RoundedCornerShape(14.dp))
+                .border(1.dp, lilac.copy(alpha = .35f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(digitalTime, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff,
+                    contentDescription = if (wifiConnected) "Wi-Fi connecté" else "Wi-Fi غير متصل",
+                    tint = if (wifiConnected) Color(0xFF6DE0A6) else Color(0xFFFF8A8A),
+                    modifier = Modifier.size(17.dp))
+                Text(if (wifiConnected) "Wi-Fi" else "Hors ligne",
+                    color = if (wifiConnected) Color(0xFF6DE0A6) else Color(0xFFFF8A8A),
+                    fontSize = 10.sp)
+            }
+            Box(Modifier.width(1.dp).height(20.dp).background(Color.White.copy(alpha = .25f)))
+            IconButton(onClick = onExitRequest, modifier = Modifier.size(27.dp)) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Retour / Quitter",
+                    tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+        }
+
         IconButton(
             onClick = { onSelect("Paramètres") },
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 42.dp)
