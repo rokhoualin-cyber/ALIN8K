@@ -78,7 +78,10 @@ fun Alin8KApp() {
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
-    var subscriptions by remember { mutableStateOf(subscriptionStore.load()) }
+    // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
+    var subscriptions by remember {
+        mutableStateOf(subscriptionStore.load().map { IptvRepository.normalizeSubscription(it) })
+    }
     var favoriteChannels by remember { mutableStateOf(channelLibraryStore.loadFavorites()) }
     var recentChannels by remember { mutableStateOf(channelLibraryStore.loadRecent()) }
     LaunchedEffect(subscriptions) { subscriptionStore.save(subscriptions) }
@@ -700,29 +703,30 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 val pastedUri = runCatching { Uri.parse(cleanAddress) }.getOrNull()
                 val queryUser = pastedUri?.getQueryParameter("username").orEmpty()
                 val queryPassword = pastedUri?.getQueryParameter("password").orEmpty()
-                val detectedM3u = cleanAddress.contains(".m3u", true) || cleanAddress.contains(".m3u8", true) || cleanAddress.contains("type=m3u", true)
-                val detectedXtream = queryUser.isNotBlank() && queryPassword.isNotBlank()
-                // Respect the format selected by the user. Only auto-detect M3U when the
-                // pasted URL clearly identifies a playlist; never silently turn an M3U URL
-                // without a .m3u suffix into an Xtream server.
+                val detectedM3u = cleanAddress.contains(".m3u", true) ||
+                    cleanAddress.contains(".m3u8", true) || cleanAddress.contains("type=m3u", true)
+                val hasEmbeddedXtreamCredentials = queryUser.isNotBlank() && queryPassword.isNotBlank()
+                val pathName = pastedUri?.lastPathSegment.orEmpty()
+                val isXtreamCredentialEndpoint = pathName.equals("get.php", true) ||
+                    pathName.equals("player_api.php", true)
+                val detectedXtream = hasEmbeddedXtreamCredentials && isXtreamCredentialEndpoint
+
+                // Xtream get.php links often carry type=m3u in the query string.
+                // The presence of both account credentials and the Xtream endpoint takes priority.
                 val finalType = when {
                     type == "Stalker" -> "Stalker"
-                    type == "M3U" -> "M3U"
-                    detectedM3u -> "M3U"
+                    detectedXtream -> "Xtream"
+                    type == "M3U" || detectedM3u -> "M3U"
                     else -> "Xtream"
                 }
-                // Keep the complete playlist URL (including query credentials) for M3U.
-                // Only reduce get.php/player_api.php credential URLs to the server root for Xtream.
-                val finalAddress = if (finalType == "Xtream" && detectedXtream) {
-                    "${pastedUri?.scheme}://${pastedUri?.authority}"
-                } else if (finalType == "Xtream") {
-                    cleanAddress.substringBefore("/get.php", cleanAddress)
-                        .substringBefore("/player_api.php").trimEnd('/')
-                } else {
-                    cleanAddress
+                val finalAddress = when {
+                    detectedXtream -> "${pastedUri?.scheme}://${pastedUri?.authority}"
+                    finalType == "Xtream" -> cleanAddress.substringBefore("/get.php", cleanAddress)
+                        .substringBefore("/player_api.php").substringBefore('?').trimEnd('/')
+                    else -> cleanAddress
                 }
-                val finalUser = if (finalType == "Xtream" && detectedXtream) queryUser else username.trim()
-                val finalPassword = if (finalType == "Xtream" && detectedXtream) queryPassword else password
+                val finalUser = if (detectedXtream) queryUser else username.trim()
+                val finalPassword = if (detectedXtream) queryPassword else password
                 when {
                     cleanName.isEmpty() -> validationError = "Saisissez un nom pour cette source."
                     cleanAddress.isEmpty() -> validationError = "Saisissez ou collez l’URL de la source."
