@@ -683,8 +683,8 @@ fun BrowsePage(onSelect: (String) -> Unit) {
 
 private fun playQuadChannels(context: android.content.Context, channels: List<TvChannel>) {
     PlaybackActivity.stopExistingPlayback()
-    val selected = channels.take(4)
-    if (selected.size < 2) return
+    val selected = channels.distinctBy { it.url }.take(4)
+    if (selected.size != 4) return
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putStringArrayListExtra("quad_urls", ArrayList(selected.map { it.url }))
         putStringArrayListExtra("quad_titles", ArrayList(selected.map { it.name }))
@@ -722,7 +722,7 @@ fun ChannelLibraryPage(
             Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(10.dp))
             Text("$title • ${channels.size}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (quadSelection.size >= 2) {
+            if (quadSelection.size == 4) {
                 Button(onClick = { playQuadChannels(context, quadSelection) }) {
                     Text("Lancer Quad View")
                 }
@@ -1144,7 +1144,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     Spacer(Modifier.width(6.dp)); Text(if (loading) "Chargement…" else "Charger les chaînes")
                 }
                 if (quadSelection.isNotEmpty()) {
-                    TextButton(onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) }, enabled = quadSelection.size >= 2) {
+                    TextButton(onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) }, enabled = quadSelection.size == 4) {
                         Icon(Icons.Default.GridView, contentDescription = null)
                         Text("Quad View (${quadSelection.size}/4)")
                     }
