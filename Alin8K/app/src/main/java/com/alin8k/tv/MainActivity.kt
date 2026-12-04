@@ -1415,6 +1415,18 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
     onToggleProtection: (String, Boolean) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
+    val profileAppearancePrefs = remember(context) {
+        context.getSharedPreferences("rokhou_profile_appearance", android.content.Context.MODE_PRIVATE)
+    }
+    val profileAvatars = listOf("🎬", "👨", "👩", "🧒", "👧", "🦸", "🐯", "🐼")
+    val profileColors = listOf(0xFFE9BE68.toInt(), 0xFF35C8F2.toInt(), 0xFFC19AFF.toInt(),
+        0xFF55D6A0.toInt(), 0xFFFF7185.toInt(), 0xFFD7E0EA.toInt())
+    var profileAvatar by remember(activeProfile) {
+        mutableStateOf(profileAppearancePrefs.getString("avatar:$activeProfile", "🎬") ?: "🎬")
+    }
+    var profileColor by remember(activeProfile) {
+        mutableIntStateOf(profileAppearancePrefs.getInt("color:$activeProfile", profileColors.first()))
+    }
     val diagnosticScope = rememberCoroutineScope()
     var diagnosticsRunning by remember { mutableStateOf(false) }
     var diagnosticReport by remember { mutableStateOf("لم يتم تشغيل الفحص بعد.") }
@@ -1491,9 +1503,41 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
         if (expanded == "profiles") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Profil actif : $activeProfile", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                Text("Profils famille : ${profiles.size} / 5", color = Color(0xFFE9BE68), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد مفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة لا تفتح إلا برمز الوالدين، والعودة إلى الملف الرئيسي تتطلب الرمز.",
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(50)).background(Color(profileColor)),
+                        contentAlignment = Alignment.Center) {
+                        Text(profileAvatar, fontSize = 22.sp)
+                    }
+                    Column {
+                        Text("Profil actif : $activeProfile", color = Color(profileColor), fontWeight = FontWeight.Bold)
+                        Text("Profils famille : ${profiles.size} / 5", color = Color(0xFFE9BE68), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text("صورة ورمز لون الملف الشخصي", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(profileAvatars) { avatar ->
+                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(50))
+                            .background(if (profileAvatar == avatar) Color(profileColor) else Color(0xFF25283B))
+                            .clickable {
+                                profileAvatar = avatar
+                                profileAppearancePrefs.edit().putString("avatar:$activeProfile", avatar).apply()
+                            }, contentAlignment = Alignment.Center) {
+                            Text(avatar, fontSize = 21.sp)
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    profileColors.forEach { colorValue ->
+                        Box(Modifier.size(27.dp).clip(RoundedCornerShape(50))
+                            .background(Color(colorValue))
+                            .border(if (profileColor == colorValue) 3.dp else 0.dp, Color.White, RoundedCornerShape(50))
+                            .clickable {
+                                profileColor = colorValue
+                                profileAppearancePrefs.edit().putInt("color:$activeProfile", colorValue).apply()
+                            })
+                    }
+                }
+                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة تبقى محمية برمز الوالدين.",
                     color = Muted, fontSize = 11.sp)
                 Text("قفل محتوى هذا الملف • " + activeProfile,
                     color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -1517,7 +1561,12 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profiles) { profile ->
                         FilterChip(selected = activeProfile == profile, onClick = { onSwitchProfile(profile) },
-                            label = { Text(profile, maxLines = 1) })
+                            label = {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(profileAppearancePrefs.getString("avatar:$profile", "🎬") ?: "🎬")
+                                    Text(profile, maxLines = 1)
+                                }
+                            })
                     }
                 }
                 OutlinedButton(
