@@ -986,9 +986,32 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
             expanded = if (expanded == "playback") "" else "playback"
         }
         if (expanded == "playback") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val context = LocalContext.current
+            val prefs = remember(context) { context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
+            var autoStart by rememberSaveable { mutableStateOf(prefs.getBoolean("player_auto_start", true)) }
+            var aspectMode by rememberSaveable { mutableStateOf(prefs.getString("player_aspect_mode", "fit") ?: "fit") }
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Lecteur vidéo ROKHOU", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Cette rubrique accueillera les réglages de qualité, format d’image, pistes audio, sous-titres, reprise de lecture et lecture automatique. Ils seront activés progressivement avec leur intégration au lecteur.", color = Muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Démarrage automatique", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Lancer le flux dès son ouverture", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = autoStart, onCheckedChange = {
+                        autoStart = it
+                        prefs.edit().putBoolean("player_auto_start", it).apply()
+                    })
+                }
+                Text("Format d’image", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("fit" to "Adapter", "fill" to "Étendre", "zoom" to "Zoom").forEach { (value, label) ->
+                        FilterChip(selected = aspectMode == value, onClick = {
+                            aspectMode = value
+                            prefs.edit().putString("player_aspect_mode", value).apply()
+                        }, label = { Text(label, fontSize = 11.sp) })
+                    }
+                }
+                Text("Ces réglages sont enregistrés sur cet appareil et appliqués au prochain lancement du lecteur.", color = Muted, fontSize = 11.sp)
             }
         }
 
