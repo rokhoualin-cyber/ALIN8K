@@ -20,6 +20,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import java.lang.ref.WeakReference
 
 class PlaybackActivity : ComponentActivity() {
@@ -45,11 +46,18 @@ class PlaybackActivity : ComponentActivity() {
         var queueIndex = intent.getIntExtra("queue_index", 0).coerceIn(0, (queueUrls.size - 1).coerceAtLeast(0))
         val streams = if (urls.isNotEmpty()) urls.take(4) else listOfNotNull(intent.getStringExtra("stream_url"))
         if (streams.isEmpty()) { finish(); return }
+        val playbackPrefs = getSharedPreferences("alin8k_ui", MODE_PRIVATE)
+        val autoStart = playbackPrefs.getBoolean("player_auto_start", true)
+        val resizeMode = when (playbackPrefs.getString("player_aspect_mode", "fit")) {
+            "fill" -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            "zoom" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
         streams.forEach { url ->
             players.add(ExoPlayer.Builder(this).build().also { player ->
                 player.setMediaItem(MediaItem.fromUri(url))
                 player.prepare()
-                player.playWhenReady = true
+                player.playWhenReady = autoStart
             })
         }
         val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
@@ -67,7 +75,7 @@ class PlaybackActivity : ComponentActivity() {
                         }
                     }
                     if (streams.size == 1) {
-                        AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true } },
+                        AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = resizeMode } },
                             modifier = Modifier.fillMaxWidth().weight(1f))
                     } else {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -78,6 +86,7 @@ class PlaybackActivity : ComponentActivity() {
                                         AndroidView(factory = { context -> PlayerView(context).apply {
                                             player = players[expandedTile]
                                             useController = true
+                                            this.resizeMode = resizeMode
                                         } }, modifier = Modifier.fillMaxSize())
                                         Text(titles.getOrNull(expandedTile) ?: "Chaîne ${expandedTile + 1}",
                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
@@ -95,6 +104,7 @@ class PlaybackActivity : ComponentActivity() {
                                                         AndroidView(factory = { context -> PlayerView(context).apply {
                                                             player = players[index]
                                                             useController = false
+                                                            this.resizeMode = resizeMode
                                                         } }, modifier = Modifier.fillMaxSize())
                                                         Text(titles.getOrNull(index) ?: "Chaîne ${index + 1}",
                                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
