@@ -2312,7 +2312,7 @@ private fun rokhSearchTerms(query: String): List<String> {
         listOf("news", "information", "actualite", "اخبار", "أخبار", "نشرة")
     )
     val mapped = groups.firstOrNull { group -> group.any { normalizeCountryText(it) == q } }
-        ?.flatMap { group -> group.map(::normalizeCountryText) }.orEmpty()
+        ?.map { term -> normalizeCountryText(term) }.orEmpty()
     return (listOf(q) + mapped).filter { it.isNotBlank() }.distinct()
 }
 
