@@ -458,17 +458,15 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
                 }
             }
         }
-        Column(
-            Modifier.align(Alignment.CenterStart).padding(start = 66.dp, end = 24.dp, top = 34.dp).widthIn(max = 610.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        IconButton(
+            onClick = { onSelect("Paramètres") },
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 42.dp)
+                .size(48.dp).background(Color(0x55302A45), RoundedCornerShape(14.dp))
         ) {
-            Text("VOTRE UNIVERS DE DIVERTISSEMENT", color = lilac, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
-            Text("L’expérience\\nROKHOU", color = Color.White, fontSize = 52.sp, lineHeight = 56.sp, fontWeight = FontWeight.Black)
-            Text("Télévision en direct, films, séries et sport — réunis dans un seul écran.", color = Color.White.copy(.88f), fontSize = 15.sp, lineHeight = 23.sp)
-            if (loading) CircularProgressIndicator(color = lilac, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-            else Text(if (channels.isEmpty()) "Ajoutez un abonnement pour commencer." else "${channels.size} contenus disponibles",
-                color = Color.White.copy(.78f), fontSize = 12.sp)
+            Icon(Icons.Default.Settings, contentDescription = "Paramètres",
+                tint = Color.White, modifier = Modifier.size(25.dp))
         }
+
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 44.dp, end = 44.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.Center,
