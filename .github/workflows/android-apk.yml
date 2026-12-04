@@ -16,22 +16,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Extract project source
-        run: |
-          unzip -q ALIN8K_IPTV_source.zip -d extracted
-          test -f extracted/Alin8K/settings.gradle.kts
-      - name: Build debug APK
-        uses: gradle/gradle-build-action@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-          build-root-directory: extracted/Alin8K
-          arguments: assembleDebug
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build debug APK
+        run: gradle -p Alin8K assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ALIN8K-debug-APK
-          path: extracted/Alin8K/app/build/outputs/apk/debug/*.apk
+          path: Alin8K/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
