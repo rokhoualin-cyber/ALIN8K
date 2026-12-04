@@ -2,7 +2,8 @@ package com.alin8k.tv
 
 import fi.iki.elonen.NanoHTTPD
 import java.net.NetworkInterface
-import java.util.UUID
+import java.security.SecureRandom
+import android.util.Base64
 
 data class PhoneSubscription(
     val name: String,
@@ -12,18 +13,31 @@ data class PhoneSubscription(
     val password: String
 )
 
+/** Short-lived, one-use pairing session for local Wi-Fi subscription transfer. */
 class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
-    private val token = UUID.randomUUID().toString().replace("-", "")
     private val pending = ArrayDeque<PhoneSubscription>()
     private val lock = Any()
+    private val random = SecureRandom()
+    private var activeToken: String? = null
+    private var expiresAt: Long = 0L
+    private var consumed = false
 
-    fun pairingUrl(): String? {
+    fun newPairingUrl(): String? {
         val ip = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
                 .flatMap { it.inetAddresses.toList() }
                 .firstOrNull { !it.isLoopbackAddress && it is java.net.Inet4Address && it.isSiteLocalAddress }
                 ?.hostAddress
         }.getOrNull() ?: return null
+        val token = synchronized(lock) {
+            val bytes = ByteArray(32).also(random::nextBytes)
+            Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                .also {
+                    activeToken = it
+                    expiresAt = System.currentTimeMillis() + 10 * 60 * 1000L
+                    consumed = false
+                }
+        }
         return "http://$ip:8765/?token=$token"
     }
 
@@ -31,11 +45,26 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
         if (pending.isEmpty()) null else pending.removeFirst()
     }
 
-    override fun serve(session: IHTTPSession): Response {
-        val params = session.parameters
-        if (params["token"]?.firstOrNull() != token) {
-            return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Invalid pairing code")
+    private fun tokenIsValid(candidate: String?): Boolean = synchronized(lock) {
+        candidate != null && candidate == activeToken && !consumed && System.currentTimeMillis() < expiresAt
+    }
+
+    private fun consumeToken(candidate: String?): Boolean = synchronized(lock) {
+        if (candidate == null || candidate != activeToken || consumed || System.currentTimeMillis() >= expiresAt) {
+            false
+        } else {
+            consumed = true
+            activeToken = null
+            true
         }
+    }
+
+    override fun serve(session: IHTTPSession): Response {
+        val token = session.parameters["token"]?.firstOrNull()
+        if (!tokenIsValid(token)) {
+            return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Pairing code expired or invalid")
+        }
+
         if (session.method == Method.GET && session.uri == "/") {
             val page = """
                 <!doctype html><html lang="fr"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -48,34 +77,43 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
                 button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:10px;background:#e7c66a;color:#17130a;font-weight:bold;font-size:16px}
                 small{color:#aab4d0;line-height:1.5}
                 </style><main><h2>ROKHOU — Ajouter un abonnement</h2>
-                <small>Entrez les informations de votre fournisseur IPTV. Elles seront envoyées directement à votre téléviseur sur le réseau Wi-Fi local.</small>
+                <small>Entrez les informations de votre fournisseur IPTV. Elles seront envoyées directement à votre téléviseur sur le réseau Wi-Fi local. Ce code expire après 10 minutes et ne peut servir qu'une seule fois.</small>
                 <form method="post" action="/submit?token=$token">
-                <label>Nom de l’abonnement</label><input name="name" required placeholder="Mon abonnement">
+                <label>Nom de l’abonnement</label><input name="name" required maxlength="80" placeholder="Mon abonnement">
                 <label>Format</label><select name="type"><option>Xtream</option><option>M3U</option><option>Stalker</option></select>
-                <label>Adresse du serveur / URL M3U / portail</label><input name="address" required placeholder="http://serveur:port">
-                <label>Nom d’utilisateur / MAC (si nécessaire)</label><input name="username">
-                <label>Mot de passe</label><input name="password" type="password">
+                <label>Adresse du serveur / URL M3U / portail</label><input name="address" required maxlength="2048" placeholder="http://serveur:port">
+                <label>Nom d’utilisateur / MAC (si nécessaire)</label><input name="username" maxlength="256">
+                <label>Mot de passe</label><input name="password" type="password" maxlength="256">
                 <button type="submit">Envoyer vers le téléviseur</button></form></main></html>
             """.trimIndent()
             return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", page)
         }
+
         if (session.method == Method.POST && session.uri == "/submit") {
             return try {
+                val contentLength = session.headers["content-length"]?.toLongOrNull() ?: 0L
+                if (contentLength > 16_384L) {
+                    return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Request too large")
+                }
                 val files = HashMap<String, String>()
                 session.parseBody(files)
                 val post = session.parameters
-                fun value(key: String) = post[key]?.firstOrNull()?.trim().orEmpty()
-                val name = value("name")
-                val type = value("type")
-                val address = value("address")
-                val username = value("username")
-                val password = value("password")
+                fun value(key: String, max: Int) = post[key]?.firstOrNull()?.trim().orEmpty().take(max)
+                val name = value("name", 80)
+                val type = value("type", 16)
+                val address = value("address", 2048)
+                val username = value("username", 256)
+                val password = value("password", 256)
                 if (name.isBlank() || address.isBlank()) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Name and address are required")
+                } else if (type !in setOf("Xtream", "M3U", "Stalker")) {
+                    newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Unsupported subscription type")
                 } else if (type == "Xtream" && (username.isBlank() || password.isBlank())) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Xtream username and password are required")
                 } else if (type == "Stalker" && username.isBlank()) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Stalker MAC is required")
+                } else if (!consumeToken(token)) {
+                    newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Pairing code expired or already used")
                 } else {
                     synchronized(lock) { pending.addLast(PhoneSubscription(name, type, address, username, password)) }
                     newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",

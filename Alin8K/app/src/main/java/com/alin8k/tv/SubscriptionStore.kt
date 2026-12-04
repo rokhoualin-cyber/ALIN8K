@@ -17,24 +17,31 @@ import javax.crypto.spec.GCMParameterSpec
  * Existing plaintext preferences are migrated to encrypted storage on first successful read.
  */
 class SubscriptionStore(context: Context) {
+    // Never overwrite an unreadable encrypted payload with an empty list.
+    private var readFailed = false
     private val prefs = context.getSharedPreferences("alin8k_sources", Context.MODE_PRIVATE)
     private val alias = "alin8k_subscription_v1"
 
     fun load(): List<Subscription> {
         val raw = prefs.getString("items", "[]") ?: "[]"
-        val json = try {
-            if (raw.startsWith("enc:")) decrypt(raw.removePrefix("enc:"))
-            else raw.also { legacy ->
-                // Migrate legacy plaintext data immediately after parsing succeeds.
-                runCatching { JSONArray(legacy) }.onSuccess { save(parse(it)) }
+        return try {
+            if (raw.startsWith("enc:")) {
+                parse(JSONArray(decrypt(raw.removePrefix("enc:"))))
+            } else {
+                // Migrate legacy plaintext data only after a complete successful parse.
+                val legacyItems = parse(JSONArray(raw))
+                runCatching { save(legacyItems) }.onFailure { readFailed = true }
+                legacyItems
             }
         } catch (_: Exception) {
-            "[]"
+            // Keep the original encrypted value intact if the key is unavailable or data is damaged.
+            readFailed = true
+            emptyList()
         }
-        return try { parse(JSONArray(json)) } catch (_: Exception) { emptyList() }
     }
 
     fun save(items: List<Subscription>) {
+        if (readFailed) return
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
@@ -51,7 +58,10 @@ class SubscriptionStore(context: Context) {
                 if (item.lastTestAt == null) put("lastTestAt", JSONObject.NULL) else put("lastTestAt", item.lastTestAt)
             })
         }
-        val encrypted = encrypt(array.toString())
+        val encrypted = runCatching { encrypt(array.toString()) }.getOrElse {
+            readFailed = true
+            return
+        }
         prefs.edit().putString("items", "enc:$encrypted").apply()
     }
 

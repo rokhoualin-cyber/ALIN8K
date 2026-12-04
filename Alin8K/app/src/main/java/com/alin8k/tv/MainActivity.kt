@@ -59,7 +59,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import java.security.MessageDigest
 
 private val Background = Color(0xFF070817)
 private val Panel = Color(0xFF11132A)
@@ -67,10 +66,6 @@ private val Blue = Color(0xFF16C8FF)
 private val Purple = Color(0xFF9A4DFF)
 private val Pink = Color(0xFFFF3D9A)
 private val Muted = Color(0xFF9DA6C8)
-
-private fun hashParentalPin(pin: String): String =
-    MessageDigest.getInstance("SHA-256").digest(pin.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
 private fun channelCountry(channel: TvChannel): String {
     val value = "${channel.category} ${channel.name}".lowercase(Locale.ROOT)
@@ -210,7 +205,7 @@ fun Alin8KApp() {
     val phonePairingServer = remember(appContext) { PhoneSubscriptionServer() }
     DisposableEffect(phonePairingServer) {
         runCatching { phonePairingServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
-        phonePairingUrl = phonePairingServer.pairingUrl()
+        
         onDispose { phonePairingServer.stop() }
     }
     LaunchedEffect(phonePairingServer) {
@@ -396,7 +391,10 @@ fun Alin8KApp() {
                                 .edit().putInt("active_subscription_id", item.id).apply()
                         },
                         onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
-                        onAdd = { showAdd = true }, onAddFromPhone = { showPhonePairing = true },
+                        onAdd = { showAdd = true }, onAddFromPhone = {
+                            phonePairingUrl = phonePairingServer.newPairingUrl()
+                            showPhonePairing = true
+                        },
                         onEdit = { item -> if (!item.isOfficial) editing = item },
                         onDelete = { item -> if (!item.isOfficial) subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item ->
@@ -527,7 +525,13 @@ fun Alin8KApp() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (parentalPinHash != null && parentalPinHash == hashParentalPin(pinInput)) {
+                    if (parentalPinHash?.let { PinSecurity.verify(pinInput, it) } == true) {
+                        val storedPin = parentalPinHash
+                        if (storedPin != null && PinSecurity.needsUpgrade(storedPin)) {
+                            val upgradedPin = PinSecurity.hash(pinInput)
+                            parentalPinHash = upgradedPin
+                            parentalPrefs.edit().putString("pin_hash", upgradedPin).apply()
+                        }
                         selected = destination
                         pendingProtectedSection = null
                         pinInput = ""
@@ -1487,7 +1491,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                 when {
                     pinDraft.length != 4 -> pinSetupError = "Le code doit contenir exactement quatre chiffres."
                     pinDraft != pinConfirm -> pinSetupError = "Les deux codes ne correspondent pas."
-                    else -> { onSetPin(hashParentalPin(pinDraft)); pinDialogOpen = false }
+                    else -> { onSetPin(PinSecurity.hash(pinDraft)); pinDialogOpen = false }
                 }
             }) { Text("Enregistrer") }
         },
