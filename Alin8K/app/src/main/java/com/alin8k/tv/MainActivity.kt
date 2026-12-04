@@ -1822,11 +1822,36 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     else Icon(Icons.Default.Refresh, contentDescription = null)
                     Spacer(Modifier.width(6.dp)); Text(if (loading) "Chargement…" else "Charger les chaînes")
                 }
-                if (quadSelection.isNotEmpty()) {
-                    TextButton(onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) }, enabled = quadSelection.size == 4) {
-                        Icon(Icons.Default.GridView, contentDescription = null)
-                        Text("Quad View (${quadSelection.size}/4)")
-                    }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xE9111830), RoundedCornerShape(14.dp))
+                .border(1.dp, Blue.copy(alpha = .35f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(Icons.Default.GridView, contentDescription = null, tint = Blue, modifier = Modifier.size(27.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("تقسيم الشاشة إلى 4", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (quadSelection.size == 4) "أربع قنوات جاهزة للتشغيل"
+                    else "اختر رمز الشبكة بجانب كل قناة • ${quadSelection.size}/4",
+                    color = Muted, fontSize = 10.sp
+                )
+            }
+            Button(
+                onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                enabled = quadSelection.size == 4 && !loading,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("تشغيل", fontSize = 11.sp)
+            }
+            if (quadSelection.isNotEmpty()) {
+                IconButton(onClick = { quadSelection = emptyList() }, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "إلغاء اختيار القنوات", tint = Muted)
                 }
             }
         }
@@ -1974,6 +1999,25 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
                         if (isPreview) Text("معاينة", color = Color(0xFFE7C66A), fontSize = 10.sp)
+                        IconButton(
+                            onClick = {
+                                quadSelection = if (isQuadSelected) {
+                                    quadSelection.filterNot { it.url == channel.url }
+                                } else if (quadSelection.size < 4) {
+                                    quadSelection + channel
+                                } else {
+                                    quadSelection
+                                }
+                            },
+                            enabled = isQuadSelected || quadSelection.size < 4,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                if (isQuadSelected) Icons.Default.CheckCircle else Icons.Default.GridView,
+                                contentDescription = if (isQuadSelected) "إزالة من تقسيم الشاشة" else "إضافة إلى تقسيم الشاشة",
+                                tint = if (isQuadSelected) Color(0xFFE9BE68) else Blue
+                            )
+                        }
                         IconButton(onClick = { epgChannel = channel; epgPrograms = emptyList(); epgError = null; epgLoading = true; epgScope.launch { val source = subscriptions.firstOrNull { it.id == channel.sourceId }; if (source == null || !source.type.equals("Xtream", true)) { epgError = "دليل البرامج متاح حالياً لمصادر Xtream التي توفر بيانات EPG."; epgLoading = false } else { runCatching { EpgRepository.shortPrograms(source, channel) }.onSuccess { epgPrograms = it }.onFailure { epgError = it.message ?: "تعذر تحميل دليل البرامج" }; epgLoading = false } } }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.CalendarMonth, contentDescription = "دليل البرامج EPG", tint = Color(0xFFE7C66A)) }
                         IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(36.dp)) {
                             Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
