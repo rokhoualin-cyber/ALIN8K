@@ -59,6 +59,7 @@ private val sections = listOf(
 @Composable
 fun Alin8KApp() {
     var selected by remember { mutableStateOf("الرئيسية") }
+    var quranSection by remember { mutableStateOf<String?>(null) }
     val appContext = LocalContext.current.applicationContext
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     var subscriptions by remember { mutableStateOf(subscriptionStore.load()) }
@@ -113,7 +114,7 @@ fun Alin8KApp() {
                         onAdd = { showAdd = true }, onEdit = { editing = it },
                         onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item -> subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جاهز للفحص عند ربط المزود") else it } })
-                    "القرآن الكريم" -> FeaturePage("القرآن الكريم", listOf("قارئ القرآن", "المصحف الشريف", "مواقيت الصلاة", "الأذكار"), "واجهة القسم جاهزة؛ يلزم ربط مصادر المحتوى قبل التشغيل الفعلي.")
+                    "القرآن الكريم" -> QuranHubPage(openSection = { quranSection = it })
                     "الرئيسية" -> HomePage(onSelect = { selected = it })
                     "Live TV" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
                         onLoad = {
