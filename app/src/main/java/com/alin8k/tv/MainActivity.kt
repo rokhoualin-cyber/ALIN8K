@@ -362,7 +362,7 @@ fun Alin8KApp() {
     }
 
     // Credentials are part of the source identity: changing only a password must reload the playlist.
-    val sourceSignature = subscriptions.joinToString("|") {
+    val sourceSignature = activeProfile + "|" + subscriptions.joinToString("|") {
         "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}"
     }
     LaunchedEffect(sourceSignature) {
