@@ -67,23 +67,63 @@ private val Purple = Color(0xFF9A4DFF)
 private val Pink = Color(0xFFFF3D9A)
 private val Muted = Color(0xFF9DA6C8)
 
+private fun normalizeCountryText(value: String): String =
+    java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
+
 private fun channelCountry(channel: TvChannel): String {
-    val value = "${channel.category} ${channel.name}".lowercase(Locale.ROOT)
+    // Xtream providers usually put the country in category_name; M3U providers
+    // often put it in group-title. Include the group name as a further clue.
+    val value = " ${normalizeCountryText(
+        "${channel.category} ${channel.groupName.orEmpty()} ${channel.name}"
+    )} "
     val countries = listOf(
-        "🇩🇿 Algérie" to listOf("algérie", "algeria", "algerian"),
-        "🇫🇷 France" to listOf("france", "french", "français"),
-        "🇹🇳 Tunisie" to listOf("tunisie", "tunisia", "tunis"),
-        "🇲🇦 Maroc" to listOf("maroc", "morocco", "moroccan"),
-        "🇪🇬 Égypte" to listOf("égypte", "egypt", "egyptian"),
-        "🇸🇦 Arabie saoudite" to listOf("saudi", "arabie saoudite", "ksa"),
-        "🇦🇪 Émirats" to listOf("uae", "emirates", "émirats"),
-        "🇬🇧 Royaume-Uni" to listOf("united kingdom", "british", "royaume-uni"),
-        "🇺🇸 États-Unis" to listOf("usa", "united states", "american", "états-unis"),
-        "🇩🇪 Allemagne" to listOf("germany", "allemagne", "german"),
-        "🇮🇹 Italie" to listOf("italy", "italie", "italian"),
-        "🇪🇸 Espagne" to listOf("spain", "espagne", "spanish")
+        "🇩🇿 Algérie" to listOf("algerie", "algeria", "algerian", "dza", "alg", "dz"),
+        "🇫🇷 France" to listOf("france", "french", "francais", "fra", "fr"),
+        "🇹🇳 Tunisie" to listOf("tunisie", "tunisia", "tunisian", "tun"),
+        "🇲🇦 Maroc" to listOf("maroc", "morocco", "moroccan", "mar"),
+        "🇪🇬 Égypte" to listOf("egypte", "egypt", "egyptian", "egy"),
+        "🇸🇦 Arabie saoudite" to listOf("arabie saoudite", "saudi arabia", "saudi", "ksa", "sau"),
+        "🇦🇪 Émirats" to listOf("emirats", "emirates", "uae", "are"),
+        "🇬🇧 Royaume-Uni" to listOf("royaume uni", "united kingdom", "british", "uk", "gbr"),
+        "🇺🇸 États-Unis" to listOf("etats unis", "united states", "usa", "american", "us"),
+        "🇩🇪 Allemagne" to listOf("allemagne", "germany", "german", "deu", "ger"),
+        "🇮🇹 Italie" to listOf("italie", "italy", "italian", "ita"),
+        "🇪🇸 Espagne" to listOf("espagne", "spain", "spanish", "esp"),
+        "🇵🇹 Portugal" to listOf("portugal", "portuguese", "prt"),
+        "🇨🇦 Canada" to listOf("canada", "canadian", "can"),
+        "🇧🇪 Belgique" to listOf("belgique", "belgium", "belgian", "bel"),
+        "🇳🇱 Pays-Bas" to listOf("pays bas", "netherlands", "dutch", "nld", "holland"),
+        "🇨🇭 Suisse" to listOf("suisse", "switzerland", "swiss", "che"),
+        "🇹🇷 Turquie" to listOf("turquie", "turkey", "turkish", "tur"),
+        "🇶🇦 Qatar" to listOf("qatar", "qatari", "qat"),
+        "🇰🇼 Koweït" to listOf("koweit", "kuwait", "kwt"),
+        "🇮🇶 Irak" to listOf("irak", "iraq", "iraqi", "irq"),
+        "🇯🇴 Jordanie" to listOf("jordanie", "jordan", "jor"),
+        "🇱🇧 Liban" to listOf("liban", "lebanon", "lebanese", "lbn"),
+        "🇱🇾 Libye" to listOf("libye", "libya", "libyan", "lby"),
+        "🇸🇩 Soudan" to listOf("soudan", "sudan", "sudanese", "sdn"),
+        "🇸🇾 Syrie" to listOf("syrie", "syria", "syrian", "syr"),
+        "🇵🇸 Palestine" to listOf("palestine", "palestinian", "pse"),
+        "🇸🇳 Sénégal" to listOf("senegal", "senegalese", "sen"),
+        "🇳🇬 Nigeria" to listOf("nigeria", "nigerian", "nga"),
+        "🇿🇦 Afrique du Sud" to listOf("afrique du sud", "south africa", "zaf"),
+        "🇮🇳 Inde" to listOf("inde", "india", "indian", "ind"),
+        "🇵🇰 Pakistan" to listOf("pakistan", "pakistani", "pak"),
+        "🇧🇩 Bangladesh" to listOf("bangladesh", "bgd"),
+        "🇨🇳 Chine" to listOf("chine", "china", "chinese", "chn"),
+        "🇯🇵 Japon" to listOf("japon", "japan", "japanese", "jpn"),
+        "🇷🇺 Russie" to listOf("russie", "russia", "russian", "rus"),
+        "🇧🇷 Brésil" to listOf("bresil", "brazil", "brazilian", "bra"),
+        "🇦🇷 Argentine" to listOf("argentine", "argentina", "argentinian", "arg"),
+        "🇲🇽 Mexique" to listOf("mexique", "mexico", "mexican", "mex")
     )
-    return countries.firstOrNull { (_, aliases) -> aliases.any { value.contains(it) } }?.first ?: "🌍 Autres"
+    return countries.firstOrNull { (_, aliases) ->
+        aliases.any { alias -> value.contains(" ${normalizeCountryText(alias)} ") }
+    }?.first ?: "🌍 Autres"
 }
 
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED", "PLATINUM")
