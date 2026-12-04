@@ -1,6 +1,11 @@
 package com.alin8k.tv
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -104,50 +109,24 @@ object IptvRepository {
 
         val seriesEpisodes = runCatching {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
-            val result = mutableListOf<TvChannel>()
-            // Fetch a bounded first batch of series details; live TV has already been displayed.
-            for (i in 0 until minOf(seriesJson.length(), 100)) {
-                val series = seriesJson.optJSONObject(i) ?: continue
-                val seriesId = series.optString("series_id").takeUnless { it.isBlank() || it == "null" } ?: continue
-                val seriesName = series.optString("name").ifBlank { "مسلسل" }
-                val cover = series.optString("cover").takeIf { it.startsWith("http", true) }
-                val category = series.optString("category_name").ifBlank { "مسلسلات" }
-                val info = runCatching {
-                    JSONObject(getText("$base/player_api.php?$auth&action=get_series_info&series_id=${seriesId.encodeURL()}"))
-                }.getOrNull() ?: continue
-                val episodes = info.optJSONObject("episodes") ?: continue
-                val seasonKeys = episodes.keys()
-                while (seasonKeys.hasNext()) {
-                    val seasonKey = seasonKeys.next()
-                    val season = episodes.optJSONArray(seasonKey) ?: continue
-                    for (episodeIndex in 0 until season.length()) {
-                        val episode = season.optJSONObject(episodeIndex) ?: continue
-                        val episodeId = episode.optString("id").ifBlank { episode.optString("stream_id") }
-                        if (episodeId.isBlank() || episodeId == "null") continue
-                        val ext = safeExtension(episode.optString("container_extension"), "mp4")
-                        val episodeTitle = episode.optString("title").ifBlank { "الحلقة ${episodeIndex + 1}" }
-                        val url = "$base/series/${pathSegment(source.username)}/${pathSegment(source.password)}/$episodeId.$ext"
-                        val seriesInfo = info.optJSONObject("info")
-                        result.add(TvChannel(
-                            name = "$seriesName • $episodeTitle",
-                            url = url,
-                            category = "مسلسلات • $category • موسم $seasonKey",
-                            logo = cover,
-                            mediaKind = "series_episode",
-                            contentId = episodeId,
-                            groupId = seriesId,
-                            groupName = seriesName,
-                            synopsis = seriesInfo?.optString("plot").orEmpty().takeIf { it != "null" }.orEmpty(),
-                            rating = series.optString("rating").takeIf { it.isNotBlank() && it != "null" }
-                                ?: seriesInfo?.optString("rating")?.takeIf { it.isNotBlank() && it != "null" },
-                            releaseYear = seriesInfo?.optString("releaseDate")?.takeIf { it.isNotBlank() && it != "null" && it.length >= 4 }?.take(4),
-                            seasonNumber = seasonKey,
-                            episodeTitle = episodeTitle
-                        ))
+            // Keep the initial catalogue bounded, but fetch each series detail with a small
+            // concurrency limit so slow providers do not force 100 sequential network waits.
+            coroutineScope {
+                val semaphore = Semaphore(4)
+                (0 until minOf(seriesJson.length(), 100)).map { index ->
+                    async {
+                        semaphore.withPermit {
+                            val series = seriesJson.optJSONObject(index)
+                            if (series == null) {
+                                emptyList<TvChannel>()
+                            } else {
+                                runCatching { loadSeriesEpisodes(base, auth, source, series) }
+                                    .getOrDefault(emptyList())
+                            }
+                        }
                     }
-                }
+                }.awaitAll().flatten()
             }
-            result
         }.getOrDefault(emptyList())
 
         movies + seriesEpisodes
@@ -155,6 +134,57 @@ object IptvRepository {
 
     suspend fun loadAll(subscription: Subscription): List<TvChannel> =
         load(subscription) + loadExtras(subscription)
+
+    private fun loadSeriesEpisodes(
+        base: String,
+        auth: String,
+        source: Subscription,
+        series: JSONObject
+    ): List<TvChannel> {
+        val seriesId = series.optString("series_id")
+            .takeUnless { it.isBlank() || it == "null" } ?: return emptyList()
+        val seriesName = series.optString("name").ifBlank { "مسلسل" }
+        val cover = series.optString("cover").takeIf { it.startsWith("http", true) }
+        val category = series.optString("category_name").ifBlank { "مسلسلات" }
+        val info = JSONObject(
+            getText("$base/player_api.php?$auth&action=get_series_info&series_id=${seriesId.encodeURL()}")
+        )
+        val episodes = info.optJSONObject("episodes") ?: return emptyList()
+        val seriesInfo = info.optJSONObject("info")
+        val result = mutableListOf<TvChannel>()
+        val seasonKeys = episodes.keys()
+        while (seasonKeys.hasNext()) {
+            val seasonKey = seasonKeys.next()
+            val season = episodes.optJSONArray(seasonKey) ?: continue
+            for (episodeIndex in 0 until season.length()) {
+                val episode = season.optJSONObject(episodeIndex) ?: continue
+                val episodeId = episode.optString("id").ifBlank { episode.optString("stream_id") }
+                if (episodeId.isBlank() || episodeId == "null") continue
+                val ext = safeExtension(episode.optString("container_extension"), "mp4")
+                val episodeTitle = episode.optString("title").ifBlank { "الحلقة ${episodeIndex + 1}" }
+                val url = "$base/series/${pathSegment(source.username)}/${pathSegment(source.password)}/$episodeId.$ext"
+                result.add(TvChannel(
+                    name = "$seriesName • $episodeTitle",
+                    url = url,
+                    category = "مسلسلات • $category • موسم $seasonKey",
+                    logo = cover,
+                    mediaKind = "series_episode",
+                    contentId = episodeId,
+                    groupId = seriesId,
+                    groupName = seriesName,
+                    synopsis = seriesInfo?.optString("plot").orEmpty().takeIf { it != "null" }.orEmpty(),
+                    rating = series.optString("rating").takeIf { it.isNotBlank() && it != "null" }
+                        ?: seriesInfo?.optString("rating")?.takeIf { it.isNotBlank() && it != "null" },
+                    releaseYear = seriesInfo?.optString("releaseDate")
+                        ?.takeIf { it.isNotBlank() && it != "null" && it.length >= 4 }?.take(4),
+                    seasonNumber = seasonKey,
+                    episodeTitle = episodeTitle
+                ))
+            }
+        }
+        return result
+    }
+
 
     private fun loadXtreamLive(subscription: Subscription): List<TvChannel> {
         val base = xtreamBase(subscription.address)
