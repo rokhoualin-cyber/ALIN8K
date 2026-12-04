@@ -11,24 +11,55 @@ import java.net.URL
 object IptvRepository {
 
     /**
+     * Converts legacy Xtream get.php links saved as M3U back to a normal Xtream source.
+     * This also keeps credentials out of the displayed server address after migration.
+     */
+    fun normalizeSubscription(subscription: Subscription): Subscription {
+        val address = subscription.address.trim()
+        val uri = runCatching { android.net.Uri.parse(address) }.getOrNull() ?: return subscription
+        val queryUser = uri.getQueryParameter("username").orEmpty()
+        val queryPassword = uri.getQueryParameter("password").orEmpty()
+        val isXtreamPlaylistEndpoint = uri.path.orEmpty().substringAfterLast('/').equals("get.php", true) ||
+            uri.path.orEmpty().substringAfterLast('/').equals("player_api.php", true)
+
+        if (subscription.type.equals("Stalker", true)) return subscription
+        if (queryUser.isNotBlank() && queryPassword.isNotBlank() && isXtreamPlaylistEndpoint) {
+            val server = buildString {
+                append(uri.scheme ?: "http")
+                append("://")
+                append(uri.encodedAuthority.orEmpty())
+            }.trimEnd('/')
+            return subscription.copy(
+                type = "Xtream",
+                address = server,
+                username = queryUser,
+                password = queryPassword
+            )
+        }
+        return subscription
+    }
+
+    /**
      * Loads live TV channels. Xtream sources are read from the provider API first;
      * the M3U endpoint is a compatibility fallback for providers with a limited API.
      */
     suspend fun load(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
-        when (subscription.type) {
-            "Xtream" -> loadXtreamLive(subscription)
-            "M3U" -> loadM3uUrl(subscription.address)
-            "Stalker" -> loadStalker(subscription)
+        val source = normalizeSubscription(subscription)
+        when (source.type) {
+            "Xtream" -> loadXtreamLive(source)
+            "M3U" -> loadM3uUrl(source.address)
+            "Stalker" -> loadStalker(source)
             else -> throw IllegalArgumentException("نوع المصدر غير معروف.")
         }
     }
 
     /** Loads VOD and series content separately so live channels can appear immediately. */
     suspend fun loadExtras(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
-        if (subscription.type != "Xtream") return@withContext emptyList()
+        val source = normalizeSubscription(subscription)
+        if (source.type != "Xtream") return@withContext emptyList()
 
-        val base = xtreamBase(subscription.address)
-        val auth = xtreamAuth(subscription)
+        val base = xtreamBase(source.address);
+        val auth = xtreamAuth(source)
         val movies = runCatching {
             val array = JSONArray(getText("$base/player_api.php?$auth&action=get_vod_streams"))
             val result = mutableListOf<TvChannel>()
@@ -39,7 +70,7 @@ object IptvRepository {
                 val name = item.optString("name").ifBlank { "فيلم" }
                 val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
                 val group = item.optString("category_name").ifBlank { "أفلام" }
-                result.add(TvChannel(name, "$base/movie/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$ext", "أفلام • $group", logo))
+                result.add(TvChannel(name, "$base/movie/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$ext", "أفلام • $group", logo))
             }
             result
         }.getOrDefault(emptyList())
@@ -68,7 +99,7 @@ object IptvRepository {
                         if (episodeId.isBlank() || episodeId == "null") continue
                         val ext = safeExtension(episode.optString("container_extension"), "mp4")
                         val episodeTitle = episode.optString("title").ifBlank { "الحلقة ${episodeIndex + 1}" }
-                        val url = "$base/series/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$episodeId.$ext"
+                        val url = "$base/series/${pathSegment(source.username)}/${pathSegment(source.password)}/$episodeId.$ext"
                         result.add(TvChannel("$seriesName • $episodeTitle", url, "مسلسلات • $category • موسم $seasonKey", cover))
                     }
                 }
@@ -84,7 +115,7 @@ object IptvRepository {
 
     private fun loadXtreamLive(subscription: Subscription): List<TvChannel> {
         val base = xtreamBase(subscription.address)
-        val auth = xtreamAuth(subscription)
+        val auth = xtreamAuth(source)
 
         val categories = runCatching {
             val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_categories"))
@@ -113,7 +144,7 @@ object IptvRepository {
                     ?: item.optString("category_name").takeIf { it.isNotBlank() && it != "null" }
                     ?: "TV en direct"
                 val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
-                val streamUrl = "$base/live/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$extension"
+                val streamUrl = "$base/live/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$extension"
                 result.add(TvChannel(name, streamUrl, category, logo))
             }
             result
@@ -139,8 +170,22 @@ object IptvRepository {
 
     private fun loadM3uUrl(address: String): List<TvChannel> {
         if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
-        val channels = parseM3u(getText(address.trim()))
-        if (channels.isEmpty()) throw IllegalStateException("قائمة M3U وصلت، لكن لم يتم العثور على عناصر EXTINF وروابط تشغيل.")
+        val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()
+        if (uri?.path.isNullOrBlank() && uri?.getQueryParameter("username").isNullOrBlank()) {
+            throw IllegalArgumentException(
+                "هذا عنوان السيرفر فقط وليس رابط قائمة M3U. اختر Xtream وأدخل اسم المستخدم وكلمة السر، أو الصق رابط القائمة الكامل."
+            )
+        }
+        val body = getText(address.trim()).removePrefix("\\uFEFF").trimStart()
+        if (!body.startsWith("#EXTM3U", ignoreCase = true)) {
+            val responseHint = body.lineSequence().firstOrNull()?.take(120).orEmpty()
+            throw IllegalStateException(
+                "المصدر لم يُرجع قائمة M3U صالحة. قد تكون بيانات Xtream أو رابط القائمة غير صحيح." +
+                    if (responseHint.isNotBlank()) " ردّ الخادم: $responseHint" else ""
+            )
+        }
+        val channels = parseM3u(body)
+        if (channels.isEmpty()) throw IllegalStateException("وصلت قائمة M3U لكنها لا تحتوي قنوات قابلة للقراءة.")
         return channels
     }
 
