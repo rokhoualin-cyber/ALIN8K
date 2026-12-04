@@ -57,17 +57,17 @@ data class Subscription(
 )
 
 private val sections = listOf(
-    "الرئيسية" to Icons.Default.Home, "Live TV" to Icons.Default.LiveTv,
-    "أفلام" to Icons.Default.Movie, "مسلسلات" to Icons.Default.Theaters,
-    "Sport" to Icons.Default.SportsSoccer, "Kids" to Icons.Default.ChildCare,
-    "رمضان" to Icons.Default.Mosque, "القرآن الكريم" to Icons.Default.MenuBook,
-    "استعراض المحتوى" to Icons.Default.Explore, "المفضلة" to Icons.Default.Favorite,
-    "آخر المشاهدة" to Icons.Default.History, "الإعدادات" to Icons.Default.Settings
+     "Accueil" to Icons.Default.Home, "TV en direct" to Icons.Default.LiveTv,
+    "Films" to Icons.Default.Movie, "Séries" to Icons.Default.Theaters,
+    "Sport" to Icons.Default.SportsSoccer, "Jeunesse" to Icons.Default.ChildCare,
+    "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
+    "Explorer" to Icons.Default.Explore, "Favoris" to Icons.Default.Favorite,
+    "Récemment vus" to Icons.Default.History, "Paramètres" to Icons.Default.Settings
 )
 
 @Composable
 fun Alin8KApp() {
-    var selected by rememberSaveable { mutableStateOf("الرئيسية") }
+    var selected by rememberSaveable { mutableStateOf("Accueil") }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val appContext = LocalContext.current.applicationContext
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
@@ -137,10 +137,10 @@ fun Alin8KApp() {
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                Button(onClick = { selected = "الإعدادات"; showAdd = true }, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { selected = "Paramètres"; showAdd = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(5.dp))
-                    Text("إضافة اشتراك", fontSize = 12.sp)
+                    Text("Ajouter une source", fontSize = 12.sp)
                 }
                 Text("واجهة تلفزيونية • إصدار 1.0", color = Muted, fontSize = 10.sp)
             }
@@ -154,7 +154,7 @@ fun Alin8KApp() {
                 }
                 Spacer(Modifier.height(18.dp))
                 when (selected) {
-                    "الإعدادات" -> SettingsPage(subscriptions,
+                    "Paramètres" -> SettingsPage(subscriptions,
                         onAdd = { showAdd = true }, onEdit = { editing = it },
                         onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item ->
@@ -173,21 +173,21 @@ fun Alin8KApp() {
                                 }
                             }
                         })
-                    "القرآن الكريم" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("تلاوة سورة " + surah.name, QuranRepository.audioUrl(surah.number), "القرآن الكريم")) }) }
-                    "الرئيسية" -> HomePage(onSelect = { selected = it }, channels = channels, loading = loadingChannels, onLoad = loadChannels, onPlay = { channel ->
+                    "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("تلاوة سورة " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
+                    "Accueil" -> HomePage(onSelect = { selected = it }, channels = channels, loading = loadingChannels, onLoad = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel)
                     })
-                    "استعراض المحتوى" -> BrowsePage(onSelect = { selected = it })
-                    "المفضلة" -> ChannelLibraryPage("المفضلة", favoriteChannels, Icons.Default.Favorite,
+                    "Explorer" -> BrowsePage(onSelect = { selected = it })
+                    "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
                         onPlay = { channel -> playChannel(appContext, channel) },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
-                        onBrowse = { selected = "Live TV" })
-                    "آخر المشاهدة" -> ChannelLibraryPage("آخر المشاهدة", recentChannels, Icons.Default.History,
+                        onBrowse = { selected = "TV en direct" })
+                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels, Icons.Default.History,
                         onPlay = { channel -> playChannel(appContext, channel) },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
-                        onBrowse = { selected = "Live TV" })
-                    "Live TV" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
+                        onBrowse = { selected = "TV en direct" })
+                    "TV en direct" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
                         favorites = favoriteChannels.map { it.url }.toSet(),
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
@@ -198,7 +198,7 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel)
                         })
-                    "أفلام", "مسلسلات", "Sport", "Kids", "رمضان" -> MediaCategoryPage(
+                    "Films", "Séries", "Sport", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
                         channels = channels,
                         loading = loadingChannels,
@@ -209,13 +209,13 @@ fun Alin8KApp() {
                             playChannel(appContext, channel)
                         }
                     )
-                    else -> if (selected.startsWith("منصة: ")) PlatformPage(
-                        platform = selected.removePrefix("منصة: "), channels = channels, loading = loadingChannels,
+                    else -> if (selected.startsWith("Plateforme: ")) PlatformPage(
+                        platform = selected.removePrefix("Plateforme: "), channels = channels, loading = loadingChannels,
                         error = channelError, onLoad = loadChannels, onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel)
                         }
-                    ) else FeaturePage(selected, listOf("استعراض المحتوى", "المفضلة", "آخر المشاهدة"), "هذا القسم سيُربط بمكتبة مزودك في مراحل التطوير التالية.")
+                    ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "هذا القسم سيُربط بمكتبة مزودك في مراحل التطوير التالية.")
                 }
             }
         }
@@ -243,18 +243,18 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
             .background(Brush.linearGradient(listOf(Color(0xFF06466A), Color(0xFF30205F), Color(0xFF100F2D))), RoundedCornerShape(24.dp))
             .border(1.dp, Brush.linearGradient(listOf(Blue, Purple, Pink)), RoundedCornerShape(24.dp)).padding(26.dp)) {
             Column(Modifier.align(Alignment.CenterStart)) {
-                Text("عالم الترفيه يبدأ هنا", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("منصات المشاهدة المتوفرة في اشتراكك", color = Muted, fontSize = 14.sp)
+                Text("Votre univers de divertissement", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("Vos plateformes et contenus disponibles", color = Muted, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
                 Text("ALIN8K • PREMIUM ENTERTAINMENT", color = Blue, fontSize = 10.sp, letterSpacing = 2.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("منصات المشاهدة", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("اختر منصة لعرض محتواها الموجود في اشتراكك", color = Muted, fontSize = 12.sp)
+                Text("Plateformes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Choisissez une plateforme pour explorer votre contenu", color = Muted, fontSize = 12.sp)
             }
-            TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "جار التحميل…" else "تحديث الاشتراك") }
+            TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "جار التحميل…" else "Actualiser") }
         }
         val brands = listOf("Netflix", "Prime Video", "Shahid", "Disney+", "Apple TV")
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
@@ -264,11 +264,11 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
             verticalArrangement = Arrangement.spacedBy(14.dp),
             userScrollEnabled = false
         ) { items(brands.size) { index -> PlatformBrandCard(brands[index]) { onSelect("منصة: " + brands[index]) } } }
-        Text("أقسام أخرى", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Explorer les catégories", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(listOf("Live TV", "Sport", "Kids", "القرآن الكريم", "المفضلة", "آخر المشاهدة", "الإعدادات")) { name -> CategoryCard(name) { onSelect(name) } }
+            items(listOf("TV en direct", "Sport", "Jeunesse", "Coran", "Favoris", "Récemment vus", "Paramètres")) { name -> CategoryCard(name) { onSelect(name) } }
         }
-        if (channels.isEmpty()) Text("أضف اشتراكاً ثم حدّث المحتوى لعرض المتاح.", color = Muted, fontSize = 12.sp)
+        if (channels.isEmpty()) Text("Ajoutez une source puis actualisez le contenu.", color = Muted, fontSize = 12.sp)
     }
 }
 
@@ -315,10 +315,10 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
                 Text(platform, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("${matching.size} عنصر متاح في اشتراكك", color = Muted, fontSize = 12.sp)
             }
-            Button(onClick = onLoad, enabled = !loading) { Icon(Icons.Default.Refresh, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(if (loading) "جار التحميل" else "تحديث") }
+            Button(onClick = onLoad, enabled = !loading) { Icon(Icons.Default.Refresh, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(if (loading) "Chargement…" else "تحديث") }
         }
         OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("ابحث في $platform") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
+            label = { Text("Rechercher dans $platform") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         when {
             channels.isEmpty() && !loading -> Text("أضف اشتراكاً ثم حدّث المحتوى لعرض العناصر المتاحة.", color = Muted)
@@ -342,7 +342,7 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
 @Composable
 fun CategoryCard(name: String, onClick: () -> Unit) {
     val color = when (name) {
-        "Live TV" -> Blue; "أفلام" -> Purple; "مسلسلات" -> Pink
+        "TV en direct" -> Blue; "Films" -> Purple; "Séries" -> Pink
         "Sport" -> Color(0xFF36D6A0); else -> Blue.copy(.8f)
     }
     Column(
@@ -363,16 +363,16 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
 
 
 private fun categoryIcon(name: String) = when (name) {
-    "Live TV" -> Icons.Default.LiveTv
-    "أفلام" -> Icons.Default.Movie
-    "مسلسلات" -> Icons.Default.Theaters
+    "TV en direct" -> Icons.Default.LiveTv
+    "Films" -> Icons.Default.Movie
+    "Séries" -> Icons.Default.Theaters
     "Sport" -> Icons.Default.SportsSoccer
-    "Kids" -> Icons.Default.ChildCare
-    "رمضان" -> Icons.Default.Mosque
-    "القرآن الكريم" -> Icons.Default.MenuBook
-    "المفضلة" -> Icons.Default.Favorite
-    "آخر المشاهدة" -> Icons.Default.History
-    "الإعدادات" -> Icons.Default.Settings
+    "Jeunesse" -> Icons.Default.ChildCare
+    "Ramadan" -> Icons.Default.Mosque
+    "Coran" -> Icons.Default.MenuBook
+    "Favoris" -> Icons.Default.Favorite
+    "Récemment vus" -> Icons.Default.History
+    "Paramètres" -> Icons.Default.Settings
     else -> Icons.Default.Explore
 }
 
@@ -382,11 +382,11 @@ fun BrowsePage(onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("استعرض أقسام المحتوى", color = Muted, fontSize = 13.sp)
         listOf(
-            Triple("Live TV", "القنوات التلفزيونية المباشرة", Icons.Default.LiveTv),
-            Triple("أفلام", "مكتبة الأفلام", Icons.Default.Movie),
-            Triple("مسلسلات", "الحلقات والمسلسلات", Icons.Default.Theaters),
+            Triple("TV en direct", "القنوات التلفزيونية المباشرة", Icons.Default.LiveTv),
+            Triple("Films", "مكتبة الأفلام", Icons.Default.Movie),
+            Triple("Séries", "الحلقات والمسلسلات", Icons.Default.Theaters),
             Triple("Sport", "القنوات والبرامج الرياضية", Icons.Default.SportsSoccer),
-            Triple("Kids", "محتوى الأطفال", Icons.Default.ChildCare)
+            Triple("Jeunesse", "محتوى الأطفال", Icons.Default.ChildCare)
         ).forEach { (name, description, icon) ->
             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
                 .border(1.dp, Blue.copy(.25f), RoundedCornerShape(15.dp))
@@ -430,7 +430,7 @@ fun ChannelLibraryPage(
         if (channels.isEmpty()) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(26.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (title == "المفضلة") "لم تحفظ قنوات في المفضلة بعد." else "لم تشاهد أي قناة بعد.", color = Muted)
+                    Text(if (title == "Favoris") "لم تحفظ قنوات في المفضلة بعد." else "لم تشاهد أي قناة بعد.", color = Muted)
                     Button(onClick = onBrowse) { Text("استعراض القنوات") }
                 }
             }
@@ -446,7 +446,7 @@ fun ChannelLibraryPage(
                             Text(channel.category, color = Muted, fontSize = 11.sp)
                         }
                         IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue) }
-                        IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", tint = Pink) }
+                        IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer", tint = Pink) }
                     }
                 }
             }
@@ -465,7 +465,7 @@ fun SimpleLibraryPage(title: String, message: String, icon: androidx.compose.ui.
         Button(onClick = onBrowse) {
             Icon(Icons.Default.Explore, contentDescription = null)
             Spacer(Modifier.width(7.dp))
-            Text("استعراض المحتوى")
+            Text("Explorer")
         }
     }
 }
@@ -494,14 +494,14 @@ fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("إدارة الاشتراكات", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("الصيغ المدعومة: Xtream و M3U / M3U8", color = Muted, fontSize = 12.sp)
+                Text("Gestion des abonnements", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Formats : Xtream, M3U et M3U8", color = Muted, fontSize = 12.sp)
             }
-            Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("إضافة اشتراك") }
+            Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Ajouter une source") }
         }
         if (subscriptions.isEmpty()) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
-                Text("لا توجد اشتراكات بعد. أضف مصدرك للبدء.", color = Muted)
+                Text("Aucune source. Ajoutez votre abonnement pour commencer.", color = Muted)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -513,9 +513,9 @@ fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (
                                 Text(sub.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text("${sub.type}  •  ${sub.status}", color = Blue, fontSize = 11.sp)
                             }
-                            TextButton(onClick = { onCheck(sub) }) { Text("فحص") }
-                            TextButton(onClick = { onEdit(sub) }) { Text("تعديل") }
-                            TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("حذف") }
+                            TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
+                            TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
+                            TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("Supprimer") }
                         }
                         Text(sub.address, color = Muted, fontSize = 11.sp, maxLines = 1)
                     }
@@ -537,7 +537,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "إضافة اشتراك" else "تعديل الاشتراك") },
+        title = { Text(if (existing == null) "Ajouter une source" else "تعديل الاشتراك") },
         text = {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
@@ -618,19 +618,19 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
     error: String?, favorites: Set<String>, onToggleFavorite: (TvChannel) -> Unit,
     onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
-    var selectedCategory by remember { mutableStateOf("الكل") }
-    val categories = remember(channels) { listOf("الكل") + channels.map { it.category }.distinct().sorted() }
-    val visibleChannels = if (selectedCategory == "الكل") channels else channels.filter { it.category == selectedCategory }
+    var selectedCategory by remember { mutableStateOf("Tout") }
+    val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
+    val visibleChannels = if (selectedCategory == "Tout") channels else channels.filter { it.category == selectedCategory }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("القنوات المباشرة", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(if (channels.isEmpty()) "اربط مصدرك لتحميل قائمة القنوات" else "${channels.size} قناة محمّلة", color = Muted, fontSize = 12.sp)
+                Text("Télévision en direct", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(if (channels.isEmpty()) "Connectez une source pour charger les chaînes" else "${channels.size} قناة محمّلة", color = Muted, fontSize = 12.sp)
             }
             Button(onClick = onLoad, enabled = !loading && subscriptions.isNotEmpty()) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Refresh, contentDescription = null)
-                Spacer(Modifier.width(6.dp)); Text(if (loading) "جار التحميل" else "تحميل القنوات")
+                Spacer(Modifier.width(6.dp)); Text(if (loading) "Chargement…" else "Charger les chaînes")
             }
         }
         if (error != null) Text(error, color = Pink, fontSize = 13.sp)
@@ -647,7 +647,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         }
         if (channels.isEmpty() && !loading) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
-                Text("لا توجد قنوات معروضة حالياً. أضف اشتراكاً ثم اضغط تحميل القنوات.", color = Muted)
+                Text("Aucune chaîne. Ajoutez une source puis chargez la liste.", color = Muted)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -689,11 +689,11 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 private fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
     val value = "${channel.category} ${channel.name}".lowercase()
     val terms = when (section) {
-        "أفلام" -> listOf("movie", "movies", "film", "films", "vod", "أفلام", "فيلم", "سينما")
-        "مسلسلات" -> listOf("series", "serial", "season", "مسلسل", "مسلسلات", "دراما")
+        "Films" -> listOf("movie", "movies", "film", "films", "vod", "Films", "فيلم", "سينما")
+        "Séries" -> listOf("series", "serial", "season", "مسلسل", "Séries", "دراما")
         "Sport" -> listOf("sport", "sports", "bein", "ssc", "football", "soccer", "رياضة", "رياضى", "كرة")
-        "Kids" -> listOf("kids", "children", "cartoon", "animation", "أطفال", "طفل", "كرتون")
-        "رمضان" -> listOf("ramadan", "رمضان", "قرآن", "quran", "islam", "اسلام")
+        "Jeunesse" -> listOf("kids", "children", "cartoon", "animation", "أطفال", "طفل", "كرتون")
+        "Ramadan" -> listOf("ramadan", "Ramadan", "قرآن", "quran", "islam", "اسلام")
         else -> emptyList()
     }
     return terms.any { value.contains(it) }
@@ -725,7 +725,7 @@ fun MediaCategoryPage(
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text(if (loading) "جار التحميل" else "تحديث المحتوى")
+                Text(if (loading) "Chargement…" else "Actualiser le contenu")
             }
         }
         OutlinedTextField(
@@ -733,7 +733,7 @@ fun MediaCategoryPage(
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("ابحث في $title") },
+            label = { Text("Rechercher dans $title") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
         )
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
