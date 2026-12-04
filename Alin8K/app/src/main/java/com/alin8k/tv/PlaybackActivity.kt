@@ -1,10 +1,14 @@
 package com.alin8k.tv
 
+import android.app.PictureInPictureParams
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -16,27 +20,73 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
 class PlaybackActivity : ComponentActivity() {
-    private var player: ExoPlayer? = null
+    private val players = mutableListOf<ExoPlayer>()
+    private var pipRequested = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val streamUrl = intent.getStringExtra("stream_url")
-        val title = intent.getStringExtra("stream_title") ?: "ALIN8K Player"
-        if (streamUrl.isNullOrBlank()) { finish(); return }
-        player = ExoPlayer.Builder(this).build().also { exo ->
-            exo.setMediaItem(MediaItem.fromUri(streamUrl)); exo.prepare(); exo.playWhenReady = true
+        val urls = intent.getStringArrayListExtra("quad_urls")?.filter { it.isNotBlank() }.orEmpty()
+        val titles = intent.getStringArrayListExtra("quad_titles").orEmpty()
+        val streams = if (urls.isNotEmpty()) urls.take(4) else listOfNotNull(intent.getStringExtra("stream_url"))
+        if (streams.isEmpty()) { finish(); return }
+        streams.forEach { url ->
+            players.add(ExoPlayer.Builder(this).build().also { player ->
+                player.setMediaItem(MediaItem.fromUri(url))
+                player.prepare()
+                player.playWhenReady = true
+            })
         }
+        val title = intent.getStringExtra("stream_title") ?: "ALIN8K Player"
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Column(Modifier.fillMaxSize().background(Color.Black)) {
-                    Text(title, color = Color.White, modifier = Modifier.padding(12.dp))
-                    AndroidView(factory = { context -> PlayerView(context).apply { player = this@PlaybackActivity.player; useController = true } }, modifier = Modifier.fillMaxWidth().weight(1f))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (streams.size > 1) "ALIN8K • QUAD VIEW" else title, color = Color.White)
+                        if (streams.size == 1) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
+                    }
+                    if (streams.size == 1) {
+                        AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true } },
+                            modifier = Modifier.fillMaxWidth().weight(1f))
+                    } else {
+                        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for (row in 0..1) {
+                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    for (col in 0..1) {
+                                        val index = row * 2 + col
+                                        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF111827), RoundedCornerShape(4.dp))) {
+                                            if (index < players.size) {
+                                                AndroidView(factory = { context -> PlayerView(context).apply {
+                                                    player = players[index]
+                                                    useController = true
+                                                } }, modifier = Modifier.fillMaxSize())
+                                                if (index < titles.size) Text(titles[index], color = Color.White, modifier = Modifier.padding(6.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
-                        Button(onClick = { finish() }) { Text("رجوع") }
+                        Button(onClick = { finish() }) { Text("Retour") }
                     }
                 }
             }
         }
     }
-    override fun onStop() { super.onStop(); player?.pause() }
-    override fun onDestroy() { player?.release(); player = null; super.onDestroy() }
+
+    private fun enterPip() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && players.size == 1) {
+            val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+            enterPictureInPictureMode(params)
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && players.size == 1) enterPip()
+        super.onUserLeaveHint()
+    }
+
+    override fun onStop() { super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
+    override fun onDestroy() { players.forEach { it.release() }; players.clear(); super.onDestroy() }
 }
