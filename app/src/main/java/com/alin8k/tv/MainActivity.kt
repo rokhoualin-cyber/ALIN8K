@@ -544,8 +544,7 @@ fun Alin8KApp() {
                         selectedSubscriptionId = selectedSubscriptionId,
                         onSelectSubscription = { id ->
                             selectedSubscriptionId = id
-                            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
-                                .edit().putInt("active_subscription_id", id).apply()
+                            profilePrefs.edit().putInt("active_subscription_id:$activeProfile", id).apply()
                         },
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }

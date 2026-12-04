@@ -27,7 +27,7 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
         if (isPrincipal) "alin8k_sources" else "alin8k_sources_$profileToken",
         Context.MODE_PRIVATE
     )
-    private val alias = "alin8k_subscription_v1_$profileToken"
+    private val alias = if (isPrincipal) "alin8k_subscription_v1" else "alin8k_subscription_v1_$profileToken"
 
     fun load(): List<Subscription> {
         val raw = prefs.getString("items", "[]") ?: "[]"
