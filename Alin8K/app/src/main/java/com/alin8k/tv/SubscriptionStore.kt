@@ -1,47 +1,101 @@
 package com.alin8k.tv
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Local persistence for user-managed IPTV sources.
- * Credentials are stored in app-private preferences; production builds should
- * replace this with encrypted storage before release.
+ * Stores user IPTV source details encrypted with an AES-256 key held by Android Keystore.
+ * Existing plaintext preferences are migrated to encrypted storage on first successful read.
  */
 class SubscriptionStore(context: Context) {
     private val prefs = context.getSharedPreferences("alin8k_sources", Context.MODE_PRIVATE)
+    private val alias = "alin8k_subscription_v1"
 
     fun load(): List<Subscription> {
         val raw = prefs.getString("items", "[]") ?: "[]"
-        return try {
-            val array = JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val o = array.getJSONObject(i)
-                    add(Subscription(
-                        id = o.optInt("id"),
-                        name = o.optString("name"),
-                        type = o.optString("type", "M3U"),
-                        address = o.optString("address"),
-                        username = o.optString("username"),
-                        password = o.optString("password"),
-                        status = o.optString("status", "لم يتم الفحص")
-                    ))
-                }
+        val json = try {
+            if (raw.startsWith("enc:")) decrypt(raw.removePrefix("enc:"))
+            else raw.also { legacy ->
+                // Migrate legacy plaintext data immediately after parsing succeeds.
+                runCatching { JSONArray(legacy) }.onSuccess { save(parse(it)) }
             }
-        } catch (_: Exception) { emptyList() }
+        } catch (_: Exception) {
+            "[]"
+        }
+        return try { parse(JSONArray(json)) } catch (_: Exception) { emptyList() }
     }
 
     fun save(items: List<Subscription>) {
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
-                put("id", item.id); put("name", item.name); put("type", item.type)
-                put("address", item.address); put("username", item.username)
-                put("password", item.password); put("status", item.status)
+                put("id", item.id)
+                put("name", item.name)
+                put("type", item.type)
+                put("address", item.address)
+                put("username", item.username)
+                put("password", item.password)
+                put("status", item.status)
             })
         }
-        prefs.edit().putString("items", array.toString()).apply()
+        val encrypted = encrypt(array.toString())
+        prefs.edit().putString("items", "enc:$encrypted").apply()
+    }
+
+    private fun parse(array: JSONArray): List<Subscription> = buildList {
+        for (i in 0 until array.length()) {
+            val o = array.getJSONObject(i)
+            add(Subscription(
+                id = o.optInt("id"),
+                name = o.optString("name"),
+                type = o.optString("type", "M3U"),
+                address = o.optString("address"),
+                username = o.optString("username"),
+                password = o.optString("password"),
+                status = o.optString("status", "Non vérifié")
+            ))
+        }
+    }
+
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(alias, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(
+            alias,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setRandomizedEncryptionRequired(true)
+            .build())
+        return generator.generateKey()
+    }
+
+    private fun encrypt(value: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val payload = cipher.iv + encrypted
+        return Base64.encodeToString(payload, Base64.NO_WRAP)
+    }
+
+    private fun decrypt(value: String): String {
+        val payload = Base64.decode(value, Base64.NO_WRAP)
+        require(payload.size > 12) { "Encrypted subscription data is invalid." }
+        val iv = payload.copyOfRange(0, 12)
+        val encrypted = payload.copyOfRange(12, payload.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        return String(cipher.doFinal(encrypted), Charsets.UTF_8)
     }
 }
