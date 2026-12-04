@@ -1,4 +1,4 @@
-name: Build ALIN8K Release APK
+name: Build ROKHOU Release APK
 
 on:
   push:
@@ -39,23 +39,23 @@ jobs:
               exit 1
             fi
           done
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/alin8k-release.jks"
-          test -s "$RUNNER_TEMP/alin8k-release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/alin8k-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          echo "Permanent ALIN8K signing key verified."
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rokhou-release.jks"
+          test -s "$RUNNER_TEMP/rokhou-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/rokhou-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "Permanent ROKHOU signing key verified."
 
       - name: Build signed release APK
         env:
-          ALIN8K_KEYSTORE_PATH: ${{ runner.temp }}/alin8k-release.jks
-          ALIN8K_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          ALIN8K_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          ALIN8K_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ROKHOU_KEYSTORE_PATH: ${{ runner.temp }}/rokhou-release.jks
+          ROKHOU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ROKHOU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ROKHOU_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle -p Alin8K assembleRelease
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN8K-release-APK
+          name: ROKHOU-release-APK
           path: Alin8K/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
