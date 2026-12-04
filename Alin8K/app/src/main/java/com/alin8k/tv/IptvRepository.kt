@@ -115,7 +115,8 @@ object IptvRepository {
         return buildList {
             for (i in 0 until data.length()) {
                 val item = data.optJSONObject(i) ?: continue
-                val name = item.optString("name").ifBlank { continue }
+                val name = item.optString("name")
+                if (name.isBlank()) continue
                 val cmd = item.optString("cmd").removePrefix("ffmpeg ").trim()
                 if (cmd.isBlank()) continue
                 val logo = item.optString("logo").takeIf { it.startsWith("http") }
