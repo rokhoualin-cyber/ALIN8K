@@ -2,6 +2,8 @@ package com.alin8k.tv
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -28,6 +30,46 @@ object IptvRepository {
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             parseM3u(body)
         } finally { connection.disconnect() }
+    }
+
+    suspend fun loadAll(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
+        val live = load(subscription)
+        if (subscription.type != "Xtream") return@withContext live
+        val base = subscription.address.trimEnd('/')
+        val auth = "username=${subscription.username.encodeURL()}&password=${subscription.password.encodeURL()}"
+        val movies = runCatching {
+            val json = getText("$base/player_api.php?$auth&action=get_vod_streams")
+            val array = JSONArray(json)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val id = item.optString("stream_id")
+                    if (id.isBlank() || id == "null") continue
+                    val ext = item.optString("container_extension").ifBlank { "mp4" }
+                    val name = item.optString("name").ifBlank { "فيلم" }
+                    val logo = item.optString("stream_icon").takeIf { it.startsWith("http") }
+                    val group = item.optString("category_name").ifBlank { "أفلام" }
+                    add(TvChannel(name, "$base/movie/${subscription.username}/${subscription.password}/$id.$ext", "أفلام • $group", logo))
+                }
+            }
+        }.getOrDefault(emptyList())
+        live + movies
+    }
+
+    private fun getText(address: String): String {
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 30000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "ALIN8K IPTV/1.0")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     fun parseM3u(text: String): List<TvChannel> {
