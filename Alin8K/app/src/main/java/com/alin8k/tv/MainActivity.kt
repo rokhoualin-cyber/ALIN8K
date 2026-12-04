@@ -78,9 +78,9 @@ fun Alin8KApp() {
         background = Background, surface = Panel, primary = Blue,
         secondary = Purple, onBackground = Color.White, onSurface = Color.White
     )) {
-        Row(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF050713), Color(0xFF101B36), Color(0xFF170D2B), Color(0xFF050713))))) {
+        Row(Modifier.fillMaxSize().background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF030817), 0.28f to Color(0xFF102B50), 0.58f to Color(0xFF241344), 0.82f to Color(0xFF101A39), 1.0f to Color(0xFF030817))))) {
             Column(
-                Modifier.width(205.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFF090D20), Color(0xFF10152D), Color(0xFF090B1B)))).verticalScroll(rememberScrollState()).padding(14.dp),
+                Modifier.width(205.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xF20A1630), Color(0xF21B2145), Color(0xF20B1028)))).verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("ALIN", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
@@ -95,7 +95,7 @@ fun Alin8KApp() {
                             .clickable { selected = name }.focusable().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(icon, contentDescription = name, tint = if (active) Blue else Muted, modifier = Modifier.size(22.dp))
+                        Box(Modifier.size(38.dp).background(if (active) Brush.linearGradient(listOf(Color(0xFF0B9ED0), Color(0xFF713BD0))) else Brush.linearGradient(listOf(Color(0xFF1C3158), Color(0xFF302047))), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {\n                            Icon(icon, contentDescription = name, tint = Color.White, modifier = Modifier.size(22.dp))\n                        }
                         Spacer(Modifier.width(10.dp))
                         Text(name, color = if (active) Color.White else Muted, fontSize = 13.sp, maxLines = 1, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
                     }
@@ -108,7 +108,7 @@ fun Alin8KApp() {
                 }
                 Text("واجهة تلفزيونية • إصدار 1.0", color = Muted, fontSize = 10.sp)
             }
-            Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF080B1B), Color(0xFF0C1530), Color(0xFF120D25), Color(0xFF070817)))).padding(horizontal = 28.dp, vertical = 22.dp)) {
+            Column(Modifier.fillMaxSize().background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF08162D), 0.35f to Color(0xFF111D3D), 0.7f to Color(0xFF1C1235), 1.0f to Color(0xFF070D20)))).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ALIN8K  /  ${selected.uppercase()}", color = Blue, fontSize = 11.sp, letterSpacing = 2.sp)
@@ -166,7 +166,7 @@ fun HomePage(onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Box(
             Modifier.fillMaxWidth().height(190.dp).shadow(16.dp, RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF071C42), Color(0xFF32104A), Color(0xFF090B20))), RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF06466A), 0.48f to Color(0xFF30205F), 1.0f to Color(0xFF100F2D))), RoundedCornerShape(24.dp))
                 .border(1.dp, Brush.linearGradient(listOf(Blue, Purple, Pink)), RoundedCornerShape(24.dp)).padding(26.dp)
         ) {
             Column(Modifier.align(Alignment.CenterStart)) {
@@ -195,12 +195,12 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
     }
     Column(
         Modifier.width(145.dp).height(112.dp)
-            .background(Brush.linearGradient(listOf(color.copy(.34f), Color(0xFF11152D), Color(0xFF090B1B))), RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(color.copy(.52f), Color(0xFF17264A), Color(0xFF0A1026))), RoundedCornerShape(18.dp))
             .border(1.dp, color.copy(.65f), RoundedCornerShape(18.dp))
             .clickable { onClick() }.focusable().padding(14.dp),
         verticalArrangement = Arrangement.Bottom
     ) {
-        Icon(categoryIcon(name), contentDescription = name, tint = color, modifier = Modifier.size(27.dp))
+        Box(Modifier.size(44.dp).background(Brush.radialGradient(listOf(color.copy(.48f), color.copy(.08f))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {\n            Icon(categoryIcon(name), contentDescription = name, tint = Color.White, modifier = Modifier.size(29.dp))\n        }
         Spacer(Modifier.height(8.dp))
         Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("OPEN SECTION  ›", color = color, fontSize = 9.sp, letterSpacing = 1.sp)
@@ -402,7 +402,7 @@ fun QuranHubPage(openSection: (String) -> Unit) {
         ).forEach { (name, description, icon) ->
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF142447), Color(0xFF17132D))), RoundedCornerShape(16.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF123B61), Color(0xFF28204F), Color(0xFF17152F))), RoundedCornerShape(16.dp))
                     .border(1.dp, Blue.copy(.3f), RoundedCornerShape(16.dp))
                     .clickable { openSection(name) }.padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically
