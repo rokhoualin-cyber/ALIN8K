@@ -397,8 +397,7 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("VOTRE UNIVERS DE DIVERTISSEMENT", color = lilac, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
-            Text("L’expérience
-ROKHOU", color = Color.White, fontSize = 52.sp, lineHeight = 56.sp, fontWeight = FontWeight.Black)
+            Text("L’expérience\\nROKHOU", color = Color.White, fontSize = 52.sp, lineHeight = 56.sp, fontWeight = FontWeight.Black)
             Text("Télévision en direct, films, séries et sport — réunis dans un seul écran.", color = Color.White.copy(.88f), fontSize = 15.sp, lineHeight = 23.sp)
             if (loading) CircularProgressIndicator(color = lilac, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
             else Text(if (channels.isEmpty()) "Ajoutez un abonnement pour commencer." else "${channels.size} contenus disponibles",
