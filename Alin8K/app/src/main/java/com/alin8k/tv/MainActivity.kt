@@ -426,13 +426,50 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
     val lilac = Color(0xFFD5C2FF)
     val navItems = listOf("LIVE" to "TV en direct", "FILMS" to "Films", "SÉRIES" to "Séries", "SPORT" to "Sport")
     var focused by remember { mutableStateOf("LIVE") }
-    Box(Modifier.fillMaxSize()) {
-        AsyncImage(
-            model = "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90",
-            contentDescription = "Fond cinéma panoramique",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+    val cinematicBackgrounds = remember {
+        listOf(
+            "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=2400&q=90"
         )
+    }
+    var backgroundIndex by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            backgroundIndex = (backgroundIndex + 1) % cinematicBackgrounds.size
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.animation.Crossfade(
+            targetState = backgroundIndex,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 1400),
+            label = "cinematic-background"
+        ) { index ->
+            AsyncImage(
+                model = cinematicBackgrounds[index],
+                contentDescription = "Fond cinéma panoramique",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66030A18), Color(0x22030A18), Color(0xE8030714)))))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0x99040A18), Color(0x22040A18), Color(0x55040A18)))))
         Column(Modifier.align(Alignment.TopStart).padding(start = 54.dp, top = 34.dp)) {
