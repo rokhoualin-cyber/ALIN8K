@@ -2397,6 +2397,7 @@ fun GlobalSearchPage(
     onToggleFavorite: (TvChannel) -> Unit,
     onPlay: (TvChannel) -> Unit
 ) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
