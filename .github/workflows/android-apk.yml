@@ -31,10 +31,9 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for secret_name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for secret_name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
             if [ -z "${!secret_name}" ]; then
               echo "::error::Missing GitHub Actions secret: $secret_name"
               exit 1
@@ -50,7 +49,7 @@ jobs:
           ALIN8K_KEYSTORE_PATH: ${{ runner.temp }}/alin8k-release.jks
           ALIN8K_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ALIN8K_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          ALIN8K_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ALIN8K_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle -p Alin8K assembleRelease
 
       - name: Upload signed APK
