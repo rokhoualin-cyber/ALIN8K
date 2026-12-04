@@ -45,6 +45,7 @@ class SubscriptionStore(context: Context) {
                 put("username", item.username)
                 put("password", item.password)
                 put("status", item.status)
+                put("isOfficial", item.isOfficial)
             })
         }
         val encrypted = encrypt(array.toString())
@@ -61,7 +62,8 @@ class SubscriptionStore(context: Context) {
                 address = o.optString("address"),
                 username = o.optString("username"),
                 password = o.optString("password"),
-                status = o.optString("status", "Non vérifié")
+                status = o.optString("status", "Non vérifié"),
+                isOfficial = o.optBoolean("isOfficial", false)
             ))
         }
     }
