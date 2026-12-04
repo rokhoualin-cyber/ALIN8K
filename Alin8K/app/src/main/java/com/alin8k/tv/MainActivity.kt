@@ -146,7 +146,7 @@ private val sections = listOf(
     "Films" to Icons.Default.Movie, "Séries" to Icons.Default.Theaters,
     "Sport" to Icons.Default.SportsSoccer, "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
-    "Explorer" to Icons.Default.Explore, "Favoris" to Icons.Default.Favorite,
+    "Explorer" to Icons.Default.Explore, "Recherche" to Icons.Default.Search, "Favoris" to Icons.Default.Favorite,
     "Récemment vus" to Icons.Default.History, "Paramètres" to Icons.Default.Settings
 )
 
@@ -443,6 +443,18 @@ fun Alin8KApp() {
                         playChannel(appContext, channel)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
+                    "Recherche" -> GlobalSearchPage(
+                        channels = activeChannels,
+                        favorites = favoriteChannels.map { it.url }.toSet(),
+                        onToggleFavorite = { channel ->
+                            favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
+                                else listOf(channel) + favoriteChannels
+                        },
+                        onPlay = { channel ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, activeChannels)
+                        }
+                    )
                     "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
@@ -480,6 +492,11 @@ fun Alin8KApp() {
                         channels = activeChannels,
                         loading = loadingChannels,
                         error = channelError,
+                        favorites = favoriteChannels.map { it.url }.toSet(),
+                        onToggleFavorite = { channel ->
+                            favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
+                                else listOf(channel) + favoriteChannels
+                        },
                         onLoad = loadChannels,
                         onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
@@ -1915,8 +1932,88 @@ private fun channelMatchesSection(channel: TvChannel, section: String): Boolean 
     return terms.any { value.contains(it) }
 }
 
+
+@Composable
+fun GlobalSearchPage(
+    channels: List<TvChannel>,
+    favorites: Set<String>,
+    onToggleFavorite: (TvChannel) -> Unit,
+    onPlay: (TvChannel) -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val normalized = query.trim()
+    val results = remember(channels, normalized) {
+        if (normalized.isBlank()) emptyList() else channels.filter { channel ->
+            listOf(channel.name, channel.category, channel.groupName.orEmpty(),
+                channel.synopsis, channel.releaseYear.orEmpty(), channel.episodeTitle.orEmpty())
+                .any { it.contains(normalized, ignoreCase = true) }
+        }.take(250)
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("RECHERCHE • TOUT LE CATALOGUE", color = Color(0xFFE9BE68),
+            fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+        Text("Trouvez votre programme", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        OutlinedTextField(
+            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, placeholder = { Text("Nom, catégorie, film, série ou chaîne…") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                Icon(Icons.Default.Close, contentDescription = "Effacer")
+            } }
+        )
+        Text(when {
+            normalized.isBlank() -> "ابحث في القنوات والأفلام والمسلسلات المتوفرة في اشتراكاتك."
+            results.isEmpty() -> "ما لقينا حتى نتيجة مطابقة."
+            else -> results.size.toString() + " نتيجة"
+        }, color = Muted, fontSize = 12.sp)
+        if (results.isNotEmpty()) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(results, key = { it.url }) { channel ->
+                    Row(
+                        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                            .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(12.dp))
+                            .clickable { onPlay(channel) }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!channel.logo.isNullOrBlank()) AsyncImage(
+                            model = channel.logo, contentDescription = channel.name,
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop
+                        ) else Icon(
+                            when (channel.mediaKind) {
+                                "movie" -> Icons.Default.Movie
+                                "series_episode" -> Icons.Default.Theaters
+                                else -> Icons.Default.LiveTv
+                            }, contentDescription = null, tint = Color(0xFFE9BE68),
+                            modifier = Modifier.size(42.dp)
+                        )
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(channel.groupName ?: channel.name, color = Color.White,
+                                fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            if (channel.releaseYear != null || channel.rating != null)
+                                Text(listOfNotNull(channel.releaseYear, channel.rating?.let { "★ $it" }).joinToString(" • "),
+                                    color = Color(0xFFE9BE68), fontSize = 10.sp)
+                        }
+                        IconButton(onClick = { onToggleFavorite(channel) }) {
+                            Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "المفضلة",
+                                tint = if (channel.url in favorites) Pink else Muted)
+                        }
+                        IconButton(onClick = { onPlay(channel) }) {
+                            Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Color(0xFFE9BE68))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean, error: String?,
+    favorites: Set<String>, onToggleFavorite: (TvChannel) -> Unit,
     onLoad: () -> Unit, onPlay: (TvChannel, List<TvChannel>) -> Unit) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
@@ -2131,8 +2228,15 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 },
                 confirmButton = {
-                    if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
-                    else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { onToggleFavorite(item) }) {
+                            Icon(if (item.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = null, tint = if (item.url in favorites) Pink else accent)
+                            Text(if (item.url in favorites) "إزالة من المفضلة" else "إضافة للمفضلة")
+                        }
+                        if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
+                        else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
+                    }
                 },
                 dismissButton = { if (!isSeries) TextButton(onClick = { selectedItem = null }) { Text("Fermer") } }
             )
