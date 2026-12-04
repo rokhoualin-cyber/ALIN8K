@@ -135,6 +135,96 @@ object IptvRepository {
     suspend fun loadAll(subscription: Subscription): List<TvChannel> =
         load(subscription) + loadExtras(subscription)
 
+    /**
+     * Lightweight connection check for Settings and subscription management.
+     * It validates credentials or the first part of a playlist without downloading
+     * the provider's complete live/VOD/series catalogue.
+     */
+    suspend fun checkConnection(subscription: Subscription): String = withContext(Dispatchers.IO) {
+        val source = normalizeSubscription(subscription)
+        when (source.type) {
+            "Xtream" -> {
+                val response = JSONObject(
+                    getText("${xtreamBase(source.address)}/player_api.php?${xtreamAuth(source)}")
+                )
+                val userInfo = response.optJSONObject("user_info")
+                    ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
+                val auth = userInfo.opt("auth")?.toString()?.lowercase().orEmpty()
+                if (auth == "0" || auth == "false") {
+                    throw IllegalStateException("Identifiants Xtream refusés par le serveur.")
+                }
+                "API Xtream accessible • authentification acceptée"
+            }
+            "M3U" -> checkM3uConnection(source.address)
+            "Stalker" -> checkStalkerConnection(source)
+            else -> throw IllegalArgumentException("نوع المصدر غير معروف.")
+        }
+    }
+
+    private fun checkM3uConnection(address: String): String {
+        if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
+        val connection = (URL(address.trim()).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 20000
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "ROKHOU CINEMA/1.0")
+            setRequestProperty("Accept", "application/x-mpegURL, audio/x-mpegurl, */*")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("M3U HTTP $code")
+            var headerFound = false
+            var streamFound = false
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                repeat(100) {
+                    val line = reader.readLine() ?: return@repeat
+                    val value = line.removePrefix("\\uFEFF").trim()
+                    if (value.startsWith("#EXTM3U", true)) headerFound = true
+                    else if (headerFound && value.isNotBlank() && !value.startsWith("#")) {
+                        streamFound = true
+                        return@use
+                    }
+                }
+            }
+            if (!headerFound) throw IllegalStateException("Le serveur n'a pas retourné un en-tête #EXTM3U valide.")
+            if (!streamFound) throw IllegalStateException("La liste M3U ne contient pas de lien de flux dans son début.")
+            return "Liste M3U accessible • premier flux détecté"
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun checkStalkerConnection(subscription: Subscription): String {
+        val base = subscription.address.trimEnd('/')
+        val mac = subscription.username.trim().uppercase()
+        require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) {
+            "Adresse MAC Stalker invalide."
+        }
+        val connection = (URL("$base/server/load.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml")
+            .openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 20000
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C)")
+            setRequestProperty("Cookie", "mac=$mac; stb_lang=en; timezone=UTC")
+            setRequestProperty("Accept", "*/*")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Stalker HTTP $code")
+            val response = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val token = response.optJSONObject("js")?.optString("token").orEmpty()
+            if (token.isBlank()) {
+                throw IllegalStateException("Le portail Stalker n'a pas accepté cette adresse MAC.")
+            }
+            "Portail Stalker accessible • MAC acceptée"
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun loadSeriesEpisodes(
         base: String,
         auth: String,
