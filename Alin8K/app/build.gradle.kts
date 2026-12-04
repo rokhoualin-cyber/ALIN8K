@@ -3,16 +3,38 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
 android {
     namespace = "com.alin8k.tv"
     compileSdk = 35
+
     defaultConfig {
         applicationId = "com.alin8k.tv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 6).coerceAtLeast(6)
+        versionName = "1.2.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
+
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("ALIN8K_KEYSTORE_PATH")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("ALIN8K_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ALIN8K_KEY_ALIAS")
+                keyPassword = System.getenv("ALIN8K_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -22,6 +44,7 @@ android {
     }
     buildFeatures { compose = true }
 }
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
