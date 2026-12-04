@@ -108,12 +108,19 @@ fun Alin8KApp() {
                     val liveChannels = IptvRepository.load(source)
                     loaded.addAll(liveChannels)
                     channels = loaded.distinctBy { it.url }
+                    subscriptions = subscriptions.map {
+                        if (it.id == source.id) it.copy(status = "Connexion réussie • ${liveChannels.size} chaînes TV") else it
+                    }
 
                     val extraContent = IptvRepository.loadExtras(source)
                     loaded.addAll(extraContent)
                     channels = loaded.distinctBy { it.url }
                 } catch (e: Exception) {
-                    failures.add(source.name + ": " + (e.message ?: "تعذر الاتصال"))
+                    val reason = (e.message ?: "تعذر الاتصال").take(160)
+                    failures.add(source.name + ": " + reason)
+                    subscriptions = subscriptions.map {
+                        if (it.id == source.id) it.copy(status = "Échec de connexion : $reason") else it
+                    }
                     channels = loaded.distinctBy { it.url }
                 }
             }
