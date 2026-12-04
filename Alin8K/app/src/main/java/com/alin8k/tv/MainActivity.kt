@@ -221,12 +221,12 @@ fun Alin8KApp() {
                     Spacer(Modifier.width(5.dp))
                     Text("Ajouter une source", fontSize = 12.sp)
                 }
-                Text("EXPÉRIENCE TV PREMIUM • ALIN8K", color = Muted, fontSize = 10.sp)
+                Text("EXPÉRIENCE TV PREMIUM • ROKHOU", color = Muted, fontSize = 10.sp)
             }
             Column(Modifier.fillMaxSize().background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF08162D), 0.35f to Color(0xFF111D3D), 0.7f to Color(0xFF1C1235), 1.0f to Color(0xFF070D20)))).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ALIN8K  /  ${selected.uppercase()}", color = Blue, fontSize = 11.sp, letterSpacing = 2.sp)
+                        Text("ROKHOU  /  ${selected.uppercase()}", color = Blue, fontSize = 11.sp, letterSpacing = 2.sp)
                         Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     }
                     Text("NEON PREMIUM", color = Pink, fontSize = 11.sp, letterSpacing = 2.sp)
@@ -342,7 +342,7 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
                 Text("Votre univers de divertissement", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Text("Vos plateformes et contenus disponibles", color = Muted, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
-                Text("ALIN8K • PREMIUM ENTERTAINMENT", color = Blue, fontSize = 10.sp, letterSpacing = 2.sp)
+                Text("ROKHOU • PREMIUM ENTERTAINMENT", color = Blue, fontSize = 10.sp, letterSpacing = 2.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
