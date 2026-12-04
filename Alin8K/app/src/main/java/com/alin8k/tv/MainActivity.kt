@@ -60,7 +60,8 @@ data class Subscription(
     val status: String = "Non vérifié",
     val isOfficial: Boolean = false,
     val isWorking: Boolean? = null,
-    val channelCount: Int = 0
+    val channelCount: Int = 0,
+    val lastTestAt: Long? = null
 )
 
 private val sections = listOf(
@@ -126,7 +127,8 @@ fun Alin8KApp() {
                         if (it.id == source.id) it.copy(
                             status = "Connexion réussie",
                             isWorking = true,
-                            channelCount = liveChannels.size
+                            channelCount = liveChannels.size,
+                            lastTestAt = System.currentTimeMillis()
                         ) else it
                     }
 
@@ -140,7 +142,8 @@ fun Alin8KApp() {
                         if (it.id == source.id) it.copy(
                             status = "Échec de connexion : $reason",
                             isWorking = false,
-                            channelCount = 0
+                            channelCount = 0,
+                                            lastTestAt = System.currentTimeMillis()
                         ) else it
                     }
                     channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
@@ -243,7 +246,8 @@ fun Alin8KApp() {
                                         if (it.id == item.id) it.copy(
                                             status = "Connexion réussie",
                                             isWorking = true,
-                                            channelCount = found.size
+                                            channelCount = found.size,
+                                            lastTestAt = System.currentTimeMillis()
                                         ) else it
                                     }
                                 } catch (e: Exception) {
@@ -658,6 +662,9 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("${sub.type} • ${sub.channelCount} chaînes TV", color = Muted, fontSize = 11.sp)
                                     SubscriptionHealthPill(sub.isWorking)
+                                }
+                                sub.lastTestAt?.let { testedAt ->
+                                    Text("Dernier test : " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(testedAt)), color = Muted, fontSize = 10.sp)
                                 }
                                 if (sub.isWorking == false) {
                                     Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
