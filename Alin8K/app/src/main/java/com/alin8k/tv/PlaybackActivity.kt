@@ -45,11 +45,25 @@ class PlaybackActivity : ComponentActivity() {
     private val retryHandler = Handler(Looper.getMainLooper())
     private val retryAttempts = mutableMapOf<ExoPlayer, Int>()
     private var playbackError by mutableStateOf<String?>(null)
+    private var progressKey: String? = null
+    private var progressTitle: String = ""
+    private var restoredProgress = false
+    private val progressRunnable = object : Runnable {
+        override fun run() {
+            saveVodProgress()
+            if (!isFinishing && !isDestroyed) retryHandler.postDelayed(this, 10_000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentPlayback = WeakReference(this)
         movieMode = intent.getStringExtra("media_kind") == "movie"
+        val mediaKind = intent.getStringExtra("media_kind").orEmpty()
+        if (mediaKind.isNotBlank() && mediaKind != "live" && mediaKind != "tv") {
+            progressTitle = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
+            progressKey = VODProgressStore.key(intent.getStringExtra("stream_url").orEmpty())
+        }
         if (movieMode) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -98,6 +112,16 @@ class PlaybackActivity : ComponentActivity() {
                         if (playbackState == Player.STATE_READY) {
                             retryAttempts[player] = 0
                             playbackError = null
+                            if (player === players.firstOrNull() && !restoredProgress) {
+                                restoredProgress = true
+                                progressKey?.let { key ->
+                                    val saved = VODProgressStore.get(this@PlaybackActivity, key)
+                                    if (saved.positionMs > 15_000L && saved.durationMs > 0L && saved.positionMs < saved.durationMs - 30_000L) {
+                                        player.seekTo(saved.positionMs)
+                                        android.widget.Toast.makeText(this@PlaybackActivity, "تم استئناف المشاهدة من آخر نقطة", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
                         }
                     }
                 })
@@ -107,6 +131,7 @@ class PlaybackActivity : ComponentActivity() {
             })
         }
         val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
+        if (progressKey != null) retryHandler.postDelayed(progressRunnable, 10_000L)
         setContent {
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             var expandedTile by remember { mutableIntStateOf(-1) }
@@ -275,7 +300,20 @@ class PlaybackActivity : ComponentActivity() {
             )
     }
 
+    private fun saveVodProgress() {
+        val key = progressKey ?: return
+        val player = players.firstOrNull() ?: return
+        val position = player.currentPosition.coerceAtLeast(0L)
+        val duration = player.duration.takeIf { it > 0L } ?: 0L
+        if (duration > 0L && position >= duration - 30_000L) {
+            VODProgressStore.clear(this, key)
+        } else if (position > 5_000L) {
+            VODProgressStore.save(this, key, progressTitle, position, duration)
+        }
+    }
+
     private fun stopAndFinish() {
+        saveVodProgress()
         players.forEach { player ->
             runCatching { player.playWhenReady = false }
             runCatching { player.stop() }
@@ -298,8 +336,9 @@ class PlaybackActivity : ComponentActivity() {
         super.onUserLeaveHint()
     }
 
-    override fun onStop() { super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
+    override fun onStop() { saveVodProgress(); super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
     override fun onDestroy() {
+        saveVodProgress()
         retryHandler.removeCallbacksAndMessages(null)
         players.forEach { runCatching { it.release() } }
         players.clear()
