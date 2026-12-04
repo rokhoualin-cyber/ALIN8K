@@ -1303,6 +1303,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
     var pinDialogOpen by remember { mutableStateOf(false) }
     var pinDraft by rememberSaveable { mutableStateOf("") }
     var pinConfirm by rememberSaveable { mutableStateOf("") }
+    var pinCurrent by rememberSaveable { mutableStateOf("") }
     var pinSetupError by remember { mutableStateOf<String?>(null) }
     var profileDialogOpen by remember { mutableStateOf(false) }
     var profileDraft by rememberSaveable { mutableStateOf("") }
@@ -1387,7 +1388,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                         Switch(
                             checked = section in profileLockedSections,
                             onCheckedChange = { enabled ->
-                                profilePinTarget = section to enabled
+                                profilePinTarget = ("PROFILE:" + section) to enabled
                                 profilePinInput = ""
                                 profilePinError = null
                             }
@@ -1527,7 +1528,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
                 Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour verrouiller les rubriques choisies.", color = Muted, fontSize = 11.sp)
-                Button(onClick = { pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
+                Button(onClick = { pinCurrent = ""; pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
                     Icon(Icons.Default.Lock, contentDescription = null); Spacer(Modifier.width(7.dp))
                     Text(if (pinConfigured) "Changer le code PIN" else "Configurer le code PIN")
                 }
@@ -1538,8 +1539,11 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                         Switch(
                             checked = section in lockedSections,
                             onCheckedChange = { enabled ->
-                                if (pinConfigured) onToggleProtection(section, enabled)
-                                else pinSetupError = "Configurez le code PIN avant d’activer un verrou."
+                                if (pinConfigured) {
+                                    profilePinTarget = ("GLOBAL:" + section) to enabled
+                                    profilePinInput = ""
+                                    profilePinError = null
+                                } else pinSetupError = "Configurez le code PIN avant d’activer un verrou."
                             }
                         )
                     }
@@ -1634,7 +1638,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
         title = { Text("تأكيد صلاحيات الوالدين") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("أدخل رمز الوالدين لتغيير قفل هذا الملف.")
+                Text("أدخل رمز الوالدين لتغيير قفل المحتوى.")
                 OutlinedTextField(
                     value = profilePinInput,
                     onValueChange = { profilePinInput = it.filter(Char::isDigit).take(4); profilePinError = null },
@@ -1647,7 +1651,11 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             TextButton(onClick = {
                 val target = profilePinTarget
                 if (target != null && onVerifyPin(profilePinInput)) {
-                    onToggleProfileProtection(target.first, target.second)
+                    if (target.first.startsWith("GLOBAL:")) {
+                        onToggleProtection(target.first.removePrefix("GLOBAL:"), target.second)
+                    } else {
+                        onToggleProfileProtection(target.first.removePrefix("PROFILE:"), target.second)
+                    }
                     profilePinTarget = null
                     profilePinInput = ""
                     profilePinError = null
@@ -1682,6 +1690,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
         title = { Text("Configurer le code PIN") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (pinConfigured) {
+                    OutlinedTextField(value = pinCurrent, onValueChange = { pinCurrent = it.filter(Char::isDigit).take(4) },
+                        label = { Text("Code PIN actuel") }, singleLine = true)
+                }
                 OutlinedTextField(value = pinDraft, onValueChange = { pinDraft = it.filter(Char::isDigit).take(4) },
                     label = { Text("Nouveau PIN (4 chiffres)") }, singleLine = true)
                 OutlinedTextField(value = pinConfirm, onValueChange = { pinConfirm = it.filter(Char::isDigit).take(4) },
@@ -1692,9 +1704,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
         confirmButton = {
             TextButton(onClick = {
                 when {
+                    pinConfigured && (pinCurrent.length != 4 || !onVerifyPin(pinCurrent)) -> pinSetupError = "Le code PIN actuel est incorrect."
                     pinDraft.length != 4 -> pinSetupError = "Le code doit contenir exactement quatre chiffres."
                     pinDraft != pinConfirm -> pinSetupError = "Les deux codes ne correspondent pas."
-                    else -> { onSetPin(PinSecurity.hash(pinDraft)); pinDialogOpen = false }
+                    else -> { onSetPin(PinSecurity.hash(pinDraft)); pinDialogOpen = false; pinCurrent = "" }
                 }
             }) { Text("Enregistrer") }
         },
