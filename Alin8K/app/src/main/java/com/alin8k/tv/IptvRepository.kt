@@ -328,7 +328,23 @@ object IptvRepository {
                 line.isNotBlank() && !line.startsWith("#") -> {
                     val streamUrl = line.removeSurrounding("\"")
                     if (streamUrl.isNotBlank()) {
-                        result.add(TvChannel(title, streamUrl, group, logo))
+                        val classification = "$group $title".lowercase()
+                        val mediaKind = when {
+                            listOf("series", "serial", "season", "episode", "مسلسل", "مسلسلات", "séries", "دراما")
+                                .any { classification.contains(it) } -> "series_episode"
+                            listOf("movie", "movies", "film", "films", "vod", "cinema", "cinéma", "فيلم", "أفلام", "سينما")
+                                .any { classification.contains(it) } -> "movie"
+                            else -> "live"
+                        }
+                        result.add(TvChannel(
+                            name = title,
+                            url = streamUrl,
+                            category = group,
+                            logo = logo,
+                            mediaKind = mediaKind,
+                            groupName = if (mediaKind == "series_episode") title.substringBefore(" • ") else title,
+                            episodeTitle = if (mediaKind == "series_episode") title.substringAfter(" • ", title) else null
+                        ))
                     }
                     title = "قناة"
                     logo = null

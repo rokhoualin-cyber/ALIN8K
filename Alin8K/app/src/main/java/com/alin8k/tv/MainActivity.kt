@@ -379,13 +379,16 @@ fun Alin8KApp() {
                             scope.launch {
                                 subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "Vérification…") else it }
                                 try {
-                                    val found = IptvRepository.load(item)
-                                    if (found.isEmpty()) throw IllegalStateException("Le fournisseur n'a retourné aucune chaîne TV.")
+                                    val liveFound = IptvRepository.load(item)
+                                    val extraFound = IptvRepository.loadExtras(item)
+                                    if (liveFound.isEmpty() && extraFound.isEmpty()) {
+                                        throw IllegalStateException("Le fournisseur n'a retourné aucun contenu TV, film ou série.")
+                                    }
                                     subscriptions = subscriptions.map {
                                         if (it.id == item.id) it.copy(
                                             status = "Connexion réussie",
                                             isWorking = true,
-                                            channelCount = found.size,
+                                            channelCount = liveFound.count { channel -> channel.mediaKind == "live" },
                                             lastTestAt = System.currentTimeMillis()
                                         ) else it
                                     }
