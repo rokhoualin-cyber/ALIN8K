@@ -1331,6 +1331,8 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by remember { mutableStateOf("Tout") }
+    var channelSearch by rememberSaveable { mutableStateOf("") }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
     var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
@@ -1343,8 +1345,16 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     LaunchedEffect(categories) {
         if (selectedCategory !in categories) selectedCategory = "Tout"
     }
-    val visibleChannels = if (selectedCategory !in categories || selectedCategory == "Tout") channels
+    val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") channels
         else channels.filter { it.category == selectedCategory }
+    val normalizedSearch = channelSearch.trim().lowercase(Locale.ROOT)
+    val visibleChannels = categoryChannels.filter { channel ->
+        val matchesSearch = normalizedSearch.isBlank() ||
+            channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
+            channel.category.lowercase(Locale.ROOT).contains(normalizedSearch)
+        val matchesFavorite = !favoritesOnly || channel.url in favorites
+        matchesSearch && matchesFavorite
+    }
 
     LaunchedEffect(visibleChannels) {
         if (selectedPreview == null || visibleChannels.none { it.url == selectedPreview?.url }) {
@@ -1417,6 +1427,32 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category) })
                 }
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = channelSearch,
+                    onValueChange = { channelSearch = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("Rechercher une chaîne, catégorie ou pays…", fontSize = 12.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (channelSearch.isNotEmpty()) IconButton(onClick = { channelSearch = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Effacer la recherche")
+                        }
+                    }
+                )
+                FilterChip(
+                    selected = favoritesOnly,
+                    onClick = { favoritesOnly = !favoritesOnly },
+                    label = { Text("Favoris") },
+                    leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                )
+            }
+            Text(
+                "${visibleChannels.size} / ${channels.size} chaînes",
+                color = Muted, fontSize = 11.sp
+            )
         }
         // Compact live preview stays inside the channel browser; the list remains the primary focus.
         if (selectedPreview != null) {
