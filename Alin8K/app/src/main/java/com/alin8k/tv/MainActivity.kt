@@ -618,6 +618,7 @@ fun BrowsePage(onSelect: (String) -> Unit) {
 }
 
 private fun playQuadChannels(context: android.content.Context, channels: List<TvChannel>) {
+    PlaybackActivity.stopExistingPlayback()
     val selected = channels.take(4)
     if (selected.size < 2) return
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
@@ -628,6 +629,7 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
 }
 
 fun playChannel(context: android.content.Context, channel: TvChannel) {
+    PlaybackActivity.stopExistingPlayback()
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putExtra("stream_url", channel.url)
         putExtra("stream_title", channel.name)
