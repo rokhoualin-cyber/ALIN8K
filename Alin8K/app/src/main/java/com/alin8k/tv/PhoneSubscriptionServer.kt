@@ -85,7 +85,7 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
                 newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", "Could not receive subscription")
             }
         } else {
-            newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found")
+            return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found")
         }
     }
 }
