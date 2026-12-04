@@ -219,7 +219,7 @@ object IptvRepository {
             if (token.isBlank()) {
                 throw IllegalStateException("Le portail Stalker n'a pas accepté cette adresse MAC.")
             }
-            "Portail Stalker accessible • MAC acceptée"
+            return "Portail Stalker accessible • MAC acceptée"
         } finally {
             connection.disconnect()
         }
