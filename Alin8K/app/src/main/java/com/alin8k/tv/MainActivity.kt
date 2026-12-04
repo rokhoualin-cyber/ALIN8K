@@ -124,9 +124,18 @@ fun Alin8KApp() {
         }
     }
 
-    val sourceSignature = subscriptions.joinToString("|") { "${it.id}:${it.type}:${it.address}:${it.username}" }
+    // Credentials are part of the source identity: changing only a password must reload the playlist.
+    val sourceSignature = subscriptions.joinToString("|") {
+        "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}"
+    }
     LaunchedEffect(sourceSignature) {
-        if (subscriptions.isNotEmpty() && channels.isEmpty() && !loadingChannels) loadChannels()
+        if (subscriptions.isNotEmpty()) {
+            // Rebuild the complete channel catalogue whenever a source is added, edited, or removed.
+            loadChannels()
+        } else {
+            channels = emptyList()
+            channelError = null
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -725,7 +734,16 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     var selectedCategory by remember { mutableStateOf("Tout") }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
-    val visibleChannels = if (selectedCategory == "Tout") channels else channels.filter { it.category == selectedCategory }
+    // A subscription refresh can replace the provider's group names; never leave the UI
+    // pinned to a category that no longer exists, otherwise the channel list looks empty.
+    LaunchedEffect(categories) {
+        if (selectedCategory !in categories) selectedCategory = "Tout"
+    }
+    val visibleChannels = if (selectedCategory !in categories || selectedCategory == "Tout") {
+        channels
+    } else {
+        channels.filter { it.category == selectedCategory }
+    }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
