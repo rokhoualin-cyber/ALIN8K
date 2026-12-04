@@ -100,10 +100,20 @@ fun Alin8KApp() {
             val loaded = mutableListOf<TvChannel>()
             val failures = mutableListOf<String>()
             subscriptions.forEach { source ->
-                try { loaded.addAll(IptvRepository.loadAll(source)) }
-                catch (e: Exception) { failures.add(source.name + ": " + (e.message ?: "تعذر الاتصال")) }
+                try {
+                    // Publish live TV as soon as it is fetched; VOD/series catalogue may take longer.
+                    val liveChannels = IptvRepository.load(source)
+                    loaded.addAll(liveChannels)
+                    channels = loaded.distinctBy { it.url }
+
+                    val extraContent = IptvRepository.loadExtras(source)
+                    loaded.addAll(extraContent)
+                    channels = loaded.distinctBy { it.url }
+                } catch (e: Exception) {
+                    failures.add(source.name + ": " + (e.message ?: "تعذر الاتصال"))
+                    channels = loaded.distinctBy { it.url }
+                }
             }
-            channels = loaded.distinctBy { it.url }
             channelError = when {
                 failures.isNotEmpty() && channels.isNotEmpty() -> "تم تحميل " + channels.size + " عنصراً، وتعذر تحميل بعض المصادر: " + failures.joinToString(" • ")
                 failures.isNotEmpty() -> failures.joinToString(" • ")
