@@ -9,6 +9,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -53,7 +55,8 @@ private val sections = listOf(
     "أفلام" to Icons.Default.Movie, "مسلسلات" to Icons.Default.Theaters,
     "Sport" to Icons.Default.SportsSoccer, "Kids" to Icons.Default.ChildCare,
     "رمضان" to Icons.Default.Mosque, "القرآن الكريم" to Icons.Default.MenuBook,
-    "الإعدادات" to Icons.Default.Settings
+    "استعراض المحتوى" to Icons.Default.Explore, "المفضلة" to Icons.Default.Favorite,
+    "آخر المشاهدة" to Icons.Default.History, "الإعدادات" to Icons.Default.Settings
 )
 
 @Composable
@@ -77,7 +80,7 @@ fun Alin8KApp() {
     )) {
         Row(Modifier.fillMaxSize().background(Background)) {
             Column(
-                Modifier.width(190.dp).fillMaxHeight().background(Color(0xFF090B1B)).padding(14.dp),
+                Modifier.width(190.dp).fillMaxHeight().background(Color(0xFF090B1B)).verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("ALIN", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
@@ -97,7 +100,12 @@ fun Alin8KApp() {
                         Text(name, color = if (active) Color.White else Muted, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(18.dp))
+                Button(onClick = { selected = "الإعدادات"; showAdd = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("إضافة اشتراك", fontSize = 12.sp)
+                }
                 Text("واجهة تلفزيونية • إصدار 1.0", color = Muted, fontSize = 10.sp)
             }
             Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 22.dp)) {
@@ -116,6 +124,9 @@ fun Alin8KApp() {
                         onCheck = { item -> subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جاهز للفحص عند ربط المزود") else it } })
                     "القرآن الكريم" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }) }
                     "الرئيسية" -> HomePage(onSelect = { selected = it })
+                    "استعراض المحتوى" -> BrowsePage(onSelect = { selected = it })
+                    "المفضلة" -> SimpleLibraryPage("المفضلة", "لم تضف أي عنصر إلى المفضلة بعد.", Icons.Default.Favorite, onBrowse = { selected = "استعراض المحتوى" })
+                    "آخر المشاهدة" -> SimpleLibraryPage("آخر المشاهدة", "سيظهر هنا المحتوى الذي تشاهده بعد تشغيله.", Icons.Default.History, onBrowse = { selected = "استعراض المحتوى" })
                     "Live TV" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
                         onLoad = {
                             val source = subscriptions.firstOrNull()
@@ -169,7 +180,7 @@ fun HomePage(onSelect: (String) -> Unit) {
         }
         Text("استكشف الأقسام", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(listOf("Live TV", "أفلام", "مسلسلات", "Sport", "Kids", "رمضان", "القرآن الكريم", "الإعدادات")) { name ->
+            items(listOf("Live TV", "أفلام", "مسلسلات", "Sport", "Kids", "رمضان", "القرآن الكريم", "استعراض المحتوى", "المفضلة", "آخر المشاهدة", "الإعدادات")) { name ->
                 CategoryCard(name) { onSelect(name) }
             }
         }
@@ -191,6 +202,50 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
     ) {
         Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("OPEN SECTION  ›", color = color, fontSize = 9.sp, letterSpacing = 1.sp)
+    }
+}
+
+
+@Composable
+fun BrowsePage(onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("استعرض أقسام المحتوى", color = Muted, fontSize = 13.sp)
+        listOf(
+            Triple("Live TV", "القنوات التلفزيونية المباشرة", Icons.Default.LiveTv),
+            Triple("أفلام", "مكتبة الأفلام", Icons.Default.Movie),
+            Triple("مسلسلات", "الحلقات والمسلسلات", Icons.Default.Theaters),
+            Triple("Sport", "القنوات والبرامج الرياضية", Icons.Default.SportsSoccer),
+            Triple("Kids", "محتوى الأطفال", Icons.Default.ChildCare)
+        ).forEach { (name, description, icon) ->
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
+                .border(1.dp, Blue.copy(.25f), RoundedCornerShape(15.dp))
+                .clickable { onSelect(name) }.focusable().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(description, color = Muted, fontSize = 12.sp)
+                }
+                Icon(Icons.Default.ChevronRight, contentDescription = "فتح", tint = Blue)
+            }
+        }
+    }
+}
+
+@Composable
+fun SimpleLibraryPage(title: String, message: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onBrowse: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(52.dp))
+        Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(message, color = Muted, fontSize = 13.sp)
+        Button(onClick = onBrowse) {
+            Icon(Icons.Default.Explore, contentDescription = null)
+            Spacer(Modifier.width(7.dp))
+            Text("استعراض المحتوى")
+        }
     }
 }
 
