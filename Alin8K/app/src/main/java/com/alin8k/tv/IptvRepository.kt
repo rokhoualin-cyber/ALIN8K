@@ -7,64 +7,56 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Network access for user-provided IPTV sources the user is authorized to access. */
+/** Network access for IPTV sources the user is authorized to access. */
 object IptvRepository {
+
+    /**
+     * Loads live TV channels. Xtream sources are read from the provider API first;
+     * the M3U endpoint is a compatibility fallback for providers with a limited API.
+     */
     suspend fun load(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
-        val sourceUrl = when (subscription.type) {
-            "Xtream" -> buildString {
-                append(subscription.address.trimEnd('/'))
-                append("/get.php?username=").append(subscription.username.encodeURL())
-                append("&password=").append(subscription.password.encodeURL())
-                append("&type=m3u_plus&output=ts")
-            }
-            "M3U" -> subscription.address
-            "Stalker" -> return@withContext loadStalker(subscription)
+        when (subscription.type) {
+            "Xtream" -> loadXtreamLive(subscription)
+            "M3U" -> loadM3uUrl(subscription.address)
+            "Stalker" -> loadStalker(subscription)
             else -> throw IllegalArgumentException("نوع المصدر غير معروف.")
         }
-        val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000; readTimeout = 25000; requestMethod = "GET"
-            setRequestProperty("User-Agent", "ALIN8K IPTV/1.0")
-        }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("فشل الاتصال بالمصدر (HTTP $code)")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            parseM3u(body)
-        } finally { connection.disconnect() }
     }
 
-    suspend fun loadAll(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
-        val live = load(subscription)
-        if (subscription.type != "Xtream") return@withContext live
-        val base = subscription.address.trimEnd('/')
-        val auth = "username=${subscription.username.encodeURL()}&password=${subscription.password.encodeURL()}"
+    /** Loads VOD and series content separately so live channels can appear immediately. */
+    suspend fun loadExtras(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
+        if (subscription.type != "Xtream") return@withContext emptyList()
+
+        val base = xtreamBase(subscription.address)
+        val auth = xtreamAuth(subscription)
         val movies = runCatching {
-            val json = getText("$base/player_api.php?$auth&action=get_vod_streams")
-            val array = JSONArray(json)
+            val array = JSONArray(getText("$base/player_api.php?$auth&action=get_vod_streams"))
             val result = mutableListOf<TvChannel>()
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
-                val id = item.optString("stream_id")
-                if (id.isBlank() || id == "null") continue
-                val ext = item.optString("container_extension").ifBlank { "mp4" }
+                val id = item.optString("stream_id").takeUnless { it.isBlank() || it == "null" } ?: continue
+                val ext = safeExtension(item.optString("container_extension"), "mp4")
                 val name = item.optString("name").ifBlank { "فيلم" }
-                val logo = item.optString("stream_icon").takeIf { it.startsWith("http") }
+                val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
                 val group = item.optString("category_name").ifBlank { "أفلام" }
-                result.add(TvChannel(name, "$base/movie/${subscription.username}/${subscription.password}/$id.$ext", "أفلام • $group", logo))
+                result.add(TvChannel(name, "$base/movie/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$ext", "أفلام • $group", logo))
             }
             result
         }.getOrDefault(emptyList())
+
         val seriesEpisodes = runCatching {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
             val result = mutableListOf<TvChannel>()
+            // Fetch a bounded first batch of series details; live TV has already been displayed.
             for (i in 0 until minOf(seriesJson.length(), 100)) {
                 val series = seriesJson.optJSONObject(i) ?: continue
-                val seriesId = series.optString("series_id")
-                if (seriesId.isBlank() || seriesId == "null") continue
+                val seriesId = series.optString("series_id").takeUnless { it.isBlank() || it == "null" } ?: continue
                 val seriesName = series.optString("name").ifBlank { "مسلسل" }
-                val cover = series.optString("cover").takeIf { it.startsWith("http") }
+                val cover = series.optString("cover").takeIf { it.startsWith("http", true) }
                 val category = series.optString("category_name").ifBlank { "مسلسلات" }
-                val info = runCatching { JSONObject(getText("$base/player_api.php?$auth&action=get_series_info&series_id=$seriesId")) }.getOrNull() ?: continue
+                val info = runCatching {
+                    JSONObject(getText("$base/player_api.php?$auth&action=get_series_info&series_id=${seriesId.encodeURL()}"))
+                }.getOrNull() ?: continue
                 val episodes = info.optJSONObject("episodes") ?: continue
                 val seasonKeys = episodes.keys()
                 while (seasonKeys.hasNext()) {
@@ -74,15 +66,79 @@ object IptvRepository {
                         val episode = season.optJSONObject(episodeIndex) ?: continue
                         val episodeId = episode.optString("id").ifBlank { episode.optString("stream_id") }
                         if (episodeId.isBlank() || episodeId == "null") continue
-                        val ext = episode.optString("container_extension").ifBlank { "mp4" }
-                        val episodeTitle = episode.optString("title").ifBlank { "الحلقة " + (episodeIndex + 1) }
-                        result.add(TvChannel(seriesName + " • " + episodeTitle, "$base/series/${subscription.username}/${subscription.password}/$episodeId.$ext", "مسلسلات • $category • موسم $seasonKey", cover))
+                        val ext = safeExtension(episode.optString("container_extension"), "mp4")
+                        val episodeTitle = episode.optString("title").ifBlank { "الحلقة ${episodeIndex + 1}" }
+                        val url = "$base/series/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$episodeId.$ext"
+                        result.add(TvChannel("$seriesName • $episodeTitle", url, "مسلسلات • $category • موسم $seasonKey", cover))
                     }
                 }
             }
             result
         }.getOrDefault(emptyList())
-        live + movies + seriesEpisodes
+
+        movies + seriesEpisodes
+    }
+
+    suspend fun loadAll(subscription: Subscription): List<TvChannel> =
+        load(subscription) + loadExtras(subscription)
+
+    private fun loadXtreamLive(subscription: Subscription): List<TvChannel> {
+        val base = xtreamBase(subscription.address)
+        val auth = xtreamAuth(subscription)
+
+        val categories = runCatching {
+            val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_categories"))
+            buildMap {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val id = item.optString("category_id").takeUnless { it.isBlank() || it == "null" } ?: continue
+                    val name = item.optString("category_name").ifBlank { item.optString("name") }
+                    if (name.isNotBlank()) put(id, name)
+                }
+            }
+        }.getOrDefault(emptyMap())
+
+        val apiFailure = runCatching {
+            val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_streams"))
+            val result = mutableListOf<TvChannel>()
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("stream_id").takeUnless { it.isBlank() || it == "null" }
+                    ?: item.optString("id").takeUnless { it.isBlank() || it == "null" }
+                    ?: continue
+                val name = item.optString("name").ifBlank { item.optString("title") }.ifBlank { "قناة $id" }
+                val extension = safeExtension(item.optString("container_extension"), "ts")
+                val categoryId = item.optString("category_id")
+                val category = categories[categoryId]
+                    ?: item.optString("category_name").takeIf { it.isNotBlank() && it != "null" }
+                    ?: "TV en direct"
+                val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
+                val streamUrl = "$base/live/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$extension"
+                result.add(TvChannel(name, streamUrl, category, logo))
+            }
+            result
+        }
+
+        val apiChannels = apiFailure.getOrNull().orEmpty()
+        if (apiChannels.isNotEmpty()) return apiChannels
+
+        // Some panels disable player_api.php actions but still publish the M3U playlist.
+        val playlistUrl = "$base/get.php?$auth&type=m3u_plus&output=ts"
+        val playlistChannels = runCatching { parseM3u(getText(playlistUrl)) }.getOrNull().orEmpty()
+        if (playlistChannels.isNotEmpty()) return playlistChannels
+
+        val apiMessage = apiFailure.exceptionOrNull()?.message
+        throw IllegalStateException(
+            "لم يتم العثور على قنوات مباشرة. تحقق من بيانات Xtream أو من صلاحية قائمة القنوات." +
+                (apiMessage?.let { " (API: $it)" } ?: "")
+        )
+    }
+
+    private fun loadM3uUrl(address: String): List<TvChannel> {
+        if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
+        val channels = parseM3u(getText(address.trim()))
+        if (channels.isEmpty()) throw IllegalStateException("قائمة M3U وصلت، لكن لم يتم العثور على عناصر EXTINF وروابط تشغيل.")
+        return channels
     }
 
     /** Loads an authorized Stalker/MAG portal using the device MAC entered by the user. */
@@ -94,21 +150,29 @@ object IptvRepository {
         var portalToken = ""
         fun portalGet(params: String): JSONObject {
             val connection = (URL("$base/server/load.php?$params").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000; readTimeout = 25000; requestMethod = "GET"
+                connectTimeout = 20000
+                readTimeout = 60000
+                requestMethod = "GET"
+                instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C)")
-                setRequestProperty("Cookie", cookie); setRequestProperty("Accept", "*/*")
+                setRequestProperty("Cookie", cookie)
+                setRequestProperty("Accept", "*/*")
                 if (portalToken.isNotBlank()) setRequestProperty("Authorization", "Bearer $portalToken")
             }
             try {
                 val code = connection.responseCode
                 if (code !in 200..299) throw IllegalStateException("Stalker HTTP $code")
                 return JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-            } finally { connection.disconnect() }
+            } finally {
+                connection.disconnect()
+            }
         }
+
         val handshake = portalGet("type=stb&action=handshake&token=&JsHttpRequest=1-xml")
         val token = handshake.optJSONObject("js")?.optString("token").orEmpty()
         if (token.isBlank()) throw IllegalStateException("Le portail Stalker n’a pas accepté cette adresse MAC.")
         portalToken = token
+
         val response = portalGet("type=itv&action=get_all_channels&JsHttpRequest=1-xml")
         val data = response.optJSONObject("js")?.optJSONArray("data")
             ?: throw IllegalStateException("Le portail Stalker n’a retourné aucune liste de chaînes.")
@@ -119,22 +183,28 @@ object IptvRepository {
             if (name.isBlank()) continue
             val cmd = item.optString("cmd").removePrefix("ffmpeg ").trim()
             if (cmd.isBlank()) continue
-            val logo = item.optString("logo").takeIf { it.startsWith("http") }
+            val logo = item.optString("logo").takeIf { it.startsWith("http", true) }
             val category = item.optString("tv_genre_name").ifBlank { "Stalker • TV" }
             channels.add(TvChannel(name, cmd, category, logo))
         }
         return channels
     }
+
     private fun getText(address: String): String {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15000
-            readTimeout = 30000
+            connectTimeout = 20000
+            readTimeout = 60000
             requestMethod = "GET"
+            instanceFollowRedirects = true
             setRequestProperty("User-Agent", "ALIN8K IPTV/1.0")
+            setRequestProperty("Accept", "application/json, application/x-mpegURL, audio/x-mpegurl, */*")
         }
         try {
             val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            if (code !in 200..299) {
+                val message = runCatching { connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull()
+                throw IllegalStateException("HTTP $code" + (message?.take(180)?.let { ": $it" } ?: ""))
+            }
             return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             connection.disconnect()
@@ -143,23 +213,67 @@ object IptvRepository {
 
     fun parseM3u(text: String): List<TvChannel> {
         val result = mutableListOf<TvChannel>()
-        var title = "قناة"; var logo: String? = null; var group = "عام"
-        text.lineSequence().forEach { raw ->
+        var title = "قناة"
+        var logo: String? = null
+        var group = "عام"
+        val logoRegex = Regex("""tvg-logo\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
+        val nameRegex = Regex("""tvg-name\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
+        val groupRegex = Regex("""group-title\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
+
+        text.removePrefix("\uFEFF").lineSequence().forEach { raw ->
             val line = raw.trim()
             when {
-                line.startsWith("#EXTINF", true) -> {
-                    title = line.substringAfterLast(',').trim().ifBlank { "قناة" }
-                    logo = Regex("tvg-logo=\"([^\"]*)\"", RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
-                    group = Regex("group-title=\"([^\"]*)\"", RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: "عام"
+                line.startsWith("#EXTINF", ignoreCase = true) -> {
+                    val comma = lastUnquotedComma(line)
+                    val displayTitle = if (comma >= 0) line.substring(comma + 1).trim() else ""
+                    val tvgName = nameRegex.find(line)?.groupValues?.getOrNull(1).orEmpty().trim()
+                    title = displayTitle.ifBlank { tvgName }.ifBlank { "قناة ${result.size + 1}" }
+                    logo = logoRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+                    group = groupRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "عام"
+                }
+                line.startsWith("#EXTGRP:", ignoreCase = true) -> {
+                    group = line.substringAfter(':').trim().ifBlank { group }
                 }
                 line.isNotBlank() && !line.startsWith("#") -> {
-                    result += TvChannel(title, line, group, logo)
-                    title = "قناة"; logo = null; group = "عام"
+                    val streamUrl = line.removeSurrounding("\"")
+                    if (streamUrl.isNotBlank()) {
+                        result.add(TvChannel(title, streamUrl, group, logo))
+                    }
+                    title = "قناة"
+                    logo = null
+                    group = "عام"
                 }
             }
         }
         return result
     }
+
+    private fun lastUnquotedComma(value: String): Int {
+        var quote: Char? = null
+        var lastComma = -1
+        value.forEachIndexed { index, char ->
+            if (quote == null && (char == '"' || char == '\'')) quote = char
+            else if (quote == char) quote = null
+            else if (char == ',' && quote == null) lastComma = index
+        }
+        return lastComma
+    }
+
+    private fun xtreamBase(address: String): String =
+        address.trim().substringBefore('?').substringBefore("/get.php").substringBefore("/player_api.php").trimEnd('/')
+
+    private fun xtreamAuth(subscription: Subscription): String =
+        "username=${subscription.username.encodeURL()}&password=${subscription.password.encodeURL()}"
+
+    private fun pathSegment(value: String): String =
+        java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+
+    private fun safeExtension(value: String, fallback: String): String {
+        val normalized = value.trim().removePrefix(".")
+        return if (normalized.matches(Regex("[A-Za-z0-9]{1,8}"))) normalized else fallback
+    }
+
     private fun String.encodeURL() = java.net.URLEncoder.encode(this, "UTF-8")
 }
+
 data class TvChannel(val name: String, val url: String, val category: String = "عام", val logo: String? = null)
