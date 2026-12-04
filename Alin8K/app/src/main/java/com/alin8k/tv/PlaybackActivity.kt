@@ -38,6 +38,9 @@ class PlaybackActivity : ComponentActivity() {
         currentPlayback = WeakReference(this)
         val urls = intent.getStringArrayListExtra("quad_urls")?.filter { it.isNotBlank() }.orEmpty()
         val titles = intent.getStringArrayListExtra("quad_titles").orEmpty()
+        val queueUrls = intent.getStringArrayListExtra("queue_urls")?.filter { it.isNotBlank() }.orEmpty()
+        val queueTitles = intent.getStringArrayListExtra("queue_titles").orEmpty()
+        var queueIndex = intent.getIntExtra("queue_index", 0).coerceIn(0, (queueUrls.size - 1).coerceAtLeast(0))
         val streams = if (urls.isNotEmpty()) urls.take(4) else listOfNotNull(intent.getStringExtra("stream_url"))
         if (streams.isEmpty()) { finish(); return }
         streams.forEach { url ->
@@ -47,12 +50,13 @@ class PlaybackActivity : ComponentActivity() {
                 player.playWhenReady = true
             })
         }
-        val title = intent.getStringExtra("stream_title") ?: "ALIN8K Player"
+        val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
         setContent {
+            var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Column(Modifier.fillMaxSize().background(Color.Black)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (streams.size > 1) "ALIN8K • QUAD VIEW" else title, color = Color.White)
+                        Text(if (streams.size > 1) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
                         if (streams.size == 1) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
                     }
                     if (streams.size == 1) {
@@ -78,8 +82,31 @@ class PlaybackActivity : ComponentActivity() {
                             }
                         }
                     }
+                    if (streams.size == 1) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly) {
+                            OutlinedButton(onClick = {
+                                if (queueUrls.isNotEmpty() && queueIndex > 0) {
+                                    queueIndex--
+                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                    playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne précédente"
+                                }
+                            }, enabled = queueUrls.isNotEmpty() && queueIndex > 0) { Text("⏮ السابقة") }
+                            OutlinedButton(onClick = {
+                                if (queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) {
+                                    queueIndex++
+                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                    playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne suivante"
+                                }
+                            }, enabled = queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) { Text("التالية ⏭") }
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
-                        Button(onClick = { finish() }) { Text("Retour") }
+                        Button(onClick = { finish() }) { Text("رجوع للقائمة") }
                     }
                 }
             }
