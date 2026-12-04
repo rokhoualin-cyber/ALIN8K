@@ -508,7 +508,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Gestion des abonnements", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Formats : Xtream, M3U et M3U8", color = Muted, fontSize = 12.sp)
+                Text("Formats : Xtream, M3U/M3U8 et Stalker Portal", color = Muted, fontSize = 12.sp)
             }
             Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Ajouter une source") }
         }
@@ -561,13 +561,13 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     label = { Text("Nom de la source") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("Xtream", "M3U").forEach { option ->
+                    listOf("Xtream", "M3U", "Stalker").forEach { option ->
                         FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option) })
                     }
                 }
                 OutlinedTextField(
                     value = address, onValueChange = { address = it; validationError = null },
-                    label = { Text(if (type == "M3U") "URL M3U / M3U8" else "URL du serveur") },
+                    label = { Text(if (type == "M3U") "URL M3U / M3U8" else "URL du portail Stalker") },
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 TextButton(onClick = {
@@ -579,22 +579,22 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     Spacer(Modifier.width(6.dp))
                     Text("Coller le lien")
                 }
-                if (type == "Xtream") {
+                if (type == "Xtream" || type == "Stalker") {
                     OutlinedTextField(
                         value = username, onValueChange = { username = it; validationError = null },
-                        label = { Text("Nom d’utilisateur") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                        label = { Text(if (type == "Stalker") "Adresse MAC (ex. 00:1A:79:00:00:00)" else "Nom d’utilisateur") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                     TextButton(onClick = {
                         val pasted = clipboard.getText()?.text?.trim().orEmpty()
                         if (pasted.isNotEmpty()) { username = pasted; validationError = null }
                         else validationError = "Le presse-papiers est vide."
                     }) { Text("Coller le nom d’utilisateur") }
-                    OutlinedTextField(
+                    if (type == "Xtream") OutlinedTextField(
                         value = password, onValueChange = { password = it; validationError = null },
                         label = { Text("Mot de passe") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()
                     )
-                    TextButton(onClick = {
+                    if (type == "Xtream") TextButton(onClick = {
                         val pasted = clipboard.getText()?.text?.trim().orEmpty()
                         if (pasted.isNotEmpty()) { password = pasted; validationError = null }
                         else validationError = "Le presse-papiers est vide."
@@ -602,7 +602,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 }
                 validationError?.let { Text(it, color = Pink, fontSize = 12.sp) }
                 Text(
-                    if (type == "M3U") "Collez l’URL complète de votre playlist M3U/M3U8." else "Saisissez le serveur et vos identifiants Xtream.",
+                    when (type) { "M3U" -> "Collez l’URL complète de votre playlist M3U/M3U8."; "Stalker" -> "Saisissez l’URL du portail et l’adresse MAC de votre appareil."; else -> "Saisissez le serveur et vos identifiants Xtream." },
                     color = Muted, fontSize = 11.sp
                 )
             }
@@ -616,6 +616,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     cleanAddress.isEmpty() -> validationError = "Saisissez ou collez l’URL de la source."
                     type == "Xtream" && username.isBlank() -> validationError = "Saisissez le nom d’utilisateur."
                     type == "Xtream" && password.isBlank() -> validationError = "Saisissez le mot de passe."
+                    type == "Stalker" && !username.trim().matches(Regex("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}")) -> validationError = "Saisissez une adresse MAC valide."
                     else -> onSave(Subscription(
                         existing?.id ?: 0, cleanName, type, cleanAddress,
                         username.trim(), password, "Non vérifié"
