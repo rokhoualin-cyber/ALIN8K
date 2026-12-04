@@ -986,6 +986,7 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putExtra("stream_url", channel.url)
         putExtra("stream_title", channel.name)
+        putExtra("media_kind", channel.mediaKind)
         putStringArrayListExtra("queue_urls", ArrayList(queue.map { it.url }))
         putStringArrayListExtra("queue_titles", ArrayList(queue.map { it.name }))
         putExtra("queue_index", startIndex)
