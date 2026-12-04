@@ -7,6 +7,8 @@ import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -53,28 +55,56 @@ class PlaybackActivity : ComponentActivity() {
         val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
         setContent {
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
+            var expandedTile by remember { mutableIntStateOf(-1) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Column(Modifier.fillMaxSize().background(Color.Black)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (streams.size > 1) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (streams.size == 4) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
                         if (streams.size == 1) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
+                        if (streams.size == 4 && expandedTile >= 0) {
+                            TextButton(onClick = { expandedTile = -1 }) { Text("Retour aux 4 écrans") }
+                        }
                     }
                     if (streams.size == 1) {
                         AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true } },
                             modifier = Modifier.fillMaxWidth().weight(1f))
                     } else {
-                        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            for (row in 0..1) {
-                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    for (col in 0..1) {
-                                        val index = row * 2 + col
-                                        Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF111827), RoundedCornerShape(4.dp))) {
-                                            if (index < players.size) {
-                                                AndroidView(factory = { context -> PlayerView(context).apply {
-                                                    player = players[index]
-                                                    useController = true
-                                                } }, modifier = Modifier.fillMaxSize())
-                                                if (index < titles.size) Text(titles[index], color = Color.White, modifier = Modifier.padding(6.dp))
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Column(Modifier.fillMaxWidth(.94f).heightIn(max = 720.dp).fillMaxHeight(.92f)) {
+                                if (expandedTile >= 0) {
+                                    Box(Modifier.fillMaxSize().background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                                        .clickable { expandedTile = -1 }.focusable()) {
+                                        AndroidView(factory = { context -> PlayerView(context).apply {
+                                            player = players[expandedTile]
+                                            useController = true
+                                        } }, modifier = Modifier.fillMaxSize())
+                                        Text(titles.getOrNull(expandedTile) ?: "Chaîne ${expandedTile + 1}",
+                                            color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                                                .padding(10.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(7.dp))
+                                    }
+                                } else {
+                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        for (row in 0..1) {
+                                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                for (col in 0..1) {
+                                                    val index = row * 2 + col
+                                                    Box(Modifier.weight(1f).fillMaxHeight()
+                                                        .background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                                                        .clickable { expandedTile = index }.focusable()) {
+                                                        AndroidView(factory = { context -> PlayerView(context).apply {
+                                                            player = players[index]
+                                                            useController = false
+                                                        } }, modifier = Modifier.fillMaxSize())
+                                                        Text(titles.getOrNull(index) ?: "Chaîne ${index + 1}",
+                                                            color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                                                                .padding(8.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(6.dp))
+                                                        TextButton(onClick = { expandedTile = index },
+                                                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(4.dp)) {
+                                                            Text("Agrandir", color = Color.White)
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
