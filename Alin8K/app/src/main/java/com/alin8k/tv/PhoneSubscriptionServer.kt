@@ -20,7 +20,6 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
     private val random = SecureRandom()
     private var activeToken: String? = null
     private var expiresAt: Long = 0L
-    private var consumed = false
 
     fun newPairingUrl(): String? {
         val ip = runCatching {
@@ -35,7 +34,6 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
                 .also {
                     activeToken = it
                     expiresAt = System.currentTimeMillis() + 10 * 60 * 1000L
-                    consumed = false
                 }
         }
         return "http://$ip:8765/?token=$token"
@@ -46,18 +44,9 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
     }
 
     private fun tokenIsValid(candidate: String?): Boolean = synchronized(lock) {
-        candidate != null && candidate == activeToken && !consumed && System.currentTimeMillis() < expiresAt
+        candidate != null && candidate == activeToken && System.currentTimeMillis() < expiresAt
     }
 
-    private fun consumeToken(candidate: String?): Boolean = synchronized(lock) {
-        if (candidate == null || candidate != activeToken || consumed || System.currentTimeMillis() >= expiresAt) {
-            false
-        } else {
-            consumed = true
-            activeToken = null
-            true
-        }
-    }
 
     override fun serve(session: IHTTPSession): Response {
         val token = session.parameters["token"]?.firstOrNull()
@@ -77,10 +66,10 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
                 button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:10px;background:#e7c66a;color:#17130a;font-weight:bold;font-size:16px}
                 small{color:#aab4d0;line-height:1.5}
                 </style><main><h2>ROKHOU — Ajouter un abonnement</h2>
-                <small>Entrez les informations de votre fournisseur IPTV. Elles seront envoyées directement à votre téléviseur sur le réseau Wi-Fi local. Ce code expire après 10 minutes et ne peut servir qu'une seule fois.</small>
+                <small>Ajoutez un abonnement depuis un téléphone connecté au même réseau Wi-Fi que le téléviseur. Le code reste valable 10 minutes et peut recevoir plusieurs abonnements. Cette page permet uniquement l'ajout.</small>
                 <form method="post" action="/submit?token=$token">
                 <label>Nom de l’abonnement</label><input name="name" required maxlength="80" placeholder="Mon abonnement">
-                <label>Format</label><select name="type"><option>Xtream</option><option>M3U</option><option>Stalker</option></select>
+                <label>Format</label><select name="type"><option value="Xtream">Xtream Codes</option><option value="Stalker">Stalker Portal</option><option value="M3U">M3U</option><option value="M3U8">M3U8</option></select>
                 <label>Adresse du serveur / URL M3U / portail</label><input name="address" required maxlength="2048" placeholder="http://serveur:port">
                 <label>Nom d’utilisateur / MAC (si nécessaire)</label><input name="username" maxlength="256">
                 <label>Mot de passe</label><input name="password" type="password" maxlength="256">
@@ -106,16 +95,17 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
                 val password = value("password", 256)
                 if (name.isBlank() || address.isBlank()) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Name and address are required")
-                } else if (type !in setOf("Xtream", "M3U", "Stalker")) {
+                } else if (type !in setOf("Xtream", "M3U", "M3U8", "Stalker")) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Unsupported subscription type")
                 } else if (type == "Xtream" && (username.isBlank() || password.isBlank())) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Xtream username and password are required")
                 } else if (type == "Stalker" && username.isBlank()) {
                     newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Stalker MAC is required")
-                } else if (!consumeToken(token)) {
-                    newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Pairing code expired or already used")
+                } else if (!tokenIsValid(token)) {
+                    newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Pairing code expired")
                 } else {
-                    synchronized(lock) { pending.addLast(PhoneSubscription(name, type, address, username, password)) }
+                    val storedType = if (type == "M3U8") "M3U" else type
+                    synchronized(lock) { pending.addLast(PhoneSubscription(name, storedType, address, username, password)) }
                     newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",
                         "<meta name='viewport' content='width=device-width'><body style='background:#080d20;color:white;font:20px Arial;text-align:center;padding:50px'><h2>تم الإرسال بنجاح ✓</h2><p>ارجع إلى تلفازك، سيظهر الاشتراك في ROKHOU.</p></body>")
                 }
