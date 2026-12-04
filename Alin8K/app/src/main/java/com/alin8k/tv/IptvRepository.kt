@@ -120,12 +120,15 @@ object IptvRepository {
         }
 
         val apiChannels = apiFailure.getOrNull().orEmpty()
-        if (apiChannels.isNotEmpty()) return apiChannels
 
-        // Some panels disable player_api.php actions but still publish the M3U playlist.
+        // Read the provider's M3U catalogue as well. Some panels return only a partial
+        // get_live_streams array while get.php contains the complete channel lineup.
         val playlistUrl = "$base/get.php?$auth&type=m3u_plus&output=ts"
-        val playlistChannels = runCatching { parseM3u(getText(playlistUrl)) }.getOrNull().orEmpty()
-        if (playlistChannels.isNotEmpty()) return playlistChannels
+        val playlistChannels = runCatching { parseM3u(getText(playlistUrl)) }.getOrDefault(emptyList())
+
+        // Choose the fuller catalogue rather than stopping after a tiny non-empty API response.
+        val selectedChannels = if (playlistChannels.size > apiChannels.size) playlistChannels else apiChannels
+        if (selectedChannels.isNotEmpty()) return selectedChannels
 
         val apiMessage = apiFailure.exceptionOrNull()?.message
         throw IllegalStateException(
