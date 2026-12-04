@@ -18,13 +18,24 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import java.lang.ref.WeakReference
 
 class PlaybackActivity : ComponentActivity() {
+    companion object {
+        @Volatile private var currentPlayback = WeakReference<PlaybackActivity>(null)
+
+        /** Stop an older player (including one kept alive in Picture-in-Picture) before opening another. */
+        fun stopExistingPlayback() {
+            currentPlayback.get()?.stopAndFinish()
+        }
+    }
+
     private val players = mutableListOf<ExoPlayer>()
     private var pipRequested = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentPlayback = WeakReference(this)
         val urls = intent.getStringArrayListExtra("quad_urls")?.filter { it.isNotBlank() }.orEmpty()
         val titles = intent.getStringArrayListExtra("quad_titles").orEmpty()
         val streams = if (urls.isNotEmpty()) urls.take(4) else listOfNotNull(intent.getStringExtra("stream_url"))
@@ -75,6 +86,16 @@ class PlaybackActivity : ComponentActivity() {
         }
     }
 
+    private fun stopAndFinish() {
+        players.forEach { player ->
+            runCatching { player.playWhenReady = false }
+            runCatching { player.stop() }
+            runCatching { player.release() }
+        }
+        players.clear()
+        finish()
+    }
+
     private fun enterPip() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && players.size == 1) {
             val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
@@ -88,5 +109,10 @@ class PlaybackActivity : ComponentActivity() {
     }
 
     override fun onStop() { super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
-    override fun onDestroy() { players.forEach { it.release() }; players.clear(); super.onDestroy() }
+    override fun onDestroy() {
+        players.forEach { runCatching { it.release() } }
+        players.clear()
+        if (currentPlayback.get() === this) currentPlayback.clear()
+        super.onDestroy()
+    }
 }
