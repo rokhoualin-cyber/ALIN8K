@@ -995,11 +995,8 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
         }
     }
-    DisposableEffect(Unit) {
-        onDispose {
-            previewPlayer?.release()
-            previewPlayer = null
-        }
+    DisposableEffect(previewPlayer) {
+        onDispose { previewPlayer?.release() }
     }
 
     val previewIndex = visibleChannels.indexOfFirst { it.url == selectedPreview?.url }
@@ -1016,7 +1013,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     Spacer(Modifier.width(6.dp)); Text(if (loading) "Chargement…" else "Charger les chaînes")
                 }
                 if (quadSelection.isNotEmpty()) {
-                    TextButton(onClick = { onPlayQuad(quadSelection.take(4)) }, enabled = quadSelection.size >= 2) {
+                    TextButton(onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) }, enabled = quadSelection.size >= 2) {
                         Icon(Icons.Default.GridView, contentDescription = null)
                         Text("Quad View (${quadSelection.size}/4)")
                     }
@@ -1100,7 +1097,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     val isQuadSelected = quadSelection.any { it.url == channel.url }
                     val isPreview = selectedPreview?.url == channel.url
                     Row(Modifier.fillMaxWidth()
-                        .background(if (isPreview) Color(0xFF26314A) else Brush.horizontalGradient(listOf(Color(0xFF18294B), Color(0xFF11152D))), RoundedCornerShape(12.dp))
+                        .background(if (isPreview) Color(0xFF26314A) else Color(0xFF18294B), RoundedCornerShape(12.dp))
                         .border(if (isPreview) 1.5.dp else if (isQuadSelected) 2.dp else 1.dp,
                             if (isPreview) Color(0xFFE7C66A) else if (isQuadSelected) Blue else Blue.copy(.18f), RoundedCornerShape(12.dp))
                         .clickable { selectedPreview = channel }.padding(horizontal = 10.dp, vertical = 8.dp),
