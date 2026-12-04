@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 data class Subscription(
     val id: Int, val name: String, val type: String, val address: String,
     val username: String = "", val password: String = "",
-    val status: String = "لم يتم الفحص"
+    val status: String = "Non vérifié"
 )
 
 private val sections = listOf(
@@ -87,7 +87,7 @@ fun Alin8KApp() {
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val loadChannels: () -> Unit = {
-        if (subscriptions.isEmpty()) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
+        if (subscriptions.isEmpty()) channelError = "Ajoutez d’abord une source Xtream ou M3U dans les paramètres."
         else scope.launch {
             loadingChannels = true
             channelError = null
@@ -101,7 +101,7 @@ fun Alin8KApp() {
             channelError = when {
                 failures.isNotEmpty() && channels.isNotEmpty() -> "تم تحميل " + channels.size + " عنصراً، وتعذر تحميل بعض المصادر: " + failures.joinToString(" • ")
                 failures.isNotEmpty() -> failures.joinToString(" • ")
-                channels.isEmpty() -> "لم يتم العثور على محتوى في الاشتراكات."
+                channels.isEmpty() -> "Aucun contenu trouvé dans les sources."
                 else -> null
             }
             loadingChannels = false
@@ -142,7 +142,7 @@ fun Alin8KApp() {
                     Spacer(Modifier.width(5.dp))
                     Text("Ajouter une source", fontSize = 12.sp)
                 }
-                Text("واجهة تلفزيونية • إصدار 1.0", color = Muted, fontSize = 10.sp)
+                Text("EXPÉRIENCE TV PREMIUM • ALIN8K", color = Muted, fontSize = 10.sp)
             }
             Column(Modifier.fillMaxSize().background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF08162D), 0.35f to Color(0xFF111D3D), 0.7f to Color(0xFF1C1235), 1.0f to Color(0xFF070D20)))).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -215,7 +215,7 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel)
                         }
-                    ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "هذا القسم سيُربط بمكتبة مزودك في مراحل التطوير التالية.")
+                    ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "Cette rubrique sera alimentée par le catalogue de votre fournisseur.")
                 }
             }
         }
@@ -254,7 +254,7 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
                 Text("Plateformes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("Choisissez une plateforme pour explorer votre contenu", color = Muted, fontSize = 12.sp)
             }
-            TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "جار التحميل…" else "Actualiser") }
+            TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "Chargement…" else "Actualiser") }
         }
         val brands = listOf("Netflix", "Prime Video", "Shahid", "Disney+", "Apple TV")
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
@@ -263,7 +263,7 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             userScrollEnabled = false
-        ) { items(brands.size) { index -> PlatformBrandCard(brands[index]) { onSelect("منصة: " + brands[index]) } } }
+        ) { items(brands.size) { index -> PlatformBrandCard(brands[index]) { onSelect("Plateforme: " + brands[index]) } } }
         Text("Explorer les catégories", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(listOf("TV en direct", "Sport", "Jeunesse", "Coran", "Favoris", "Récemment vus", "Paramètres")) { name -> CategoryCard(name) { onSelect(name) } }
@@ -282,13 +282,13 @@ fun PlatformBrandCard(name: String, onClick: () -> Unit) {
         "Disney+" -> "https://cdn.simpleicons.org/disneyplus/78A7FF"
         else -> "https://cdn.simpleicons.org/appletv/FFFFFF"
     }
-    Column(Modifier.fillMaxWidth().height(128.dp)
+    Column(Modifier.width(156.dp).height(86.dp)
         .background(Brush.linearGradient(listOf(Color(0xFF202846), Color(0xFF11162D))), RoundedCornerShape(18.dp))
         .border(1.dp, tint.copy(alpha = .75f), RoundedCornerShape(18.dp)).clickable { onClick() }.focusable().padding(12.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 112.dp, height = 58.dp), contentScale = ContentScale.Fit)
+        AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 92.dp, height = 40.dp), contentScale = ContentScale.Fit)
         Spacer(Modifier.height(7.dp))
-        Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -315,7 +315,7 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
                 Text(platform, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("${matching.size} عنصر متاح في اشتراكك", color = Muted, fontSize = 12.sp)
             }
-            Button(onClick = onLoad, enabled = !loading) { Icon(Icons.Default.Refresh, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(if (loading) "Chargement…" else "تحديث") }
+            Button(onClick = onLoad, enabled = !loading) { Icon(Icons.Default.Refresh, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(if (loading) "Chargement…" else "Actualiser") }
         }
         OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Rechercher dans $platform") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
@@ -331,7 +331,7 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
                         else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Blue, modifier = Modifier.size(42.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) { Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold); Text(ch.category, color = Muted, fontSize = 11.sp) }
-                        Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue)
+                        Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue)
                     }
                 }
             }
@@ -380,13 +380,13 @@ private fun categoryIcon(name: String) = when (name) {
 @Composable
 fun BrowsePage(onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("استعرض أقسام المحتوى", color = Muted, fontSize = 13.sp)
+        Text("Explorez les catégories", color = Muted, fontSize = 13.sp)
         listOf(
-            Triple("TV en direct", "القنوات التلفزيونية المباشرة", Icons.Default.LiveTv),
-            Triple("Films", "مكتبة الأفلام", Icons.Default.Movie),
-            Triple("Séries", "الحلقات والمسلسلات", Icons.Default.Theaters),
-            Triple("Sport", "القنوات والبرامج الرياضية", Icons.Default.SportsSoccer),
-            Triple("Jeunesse", "محتوى الأطفال", Icons.Default.ChildCare)
+            Triple("TV en direct", "Télévision en direct", Icons.Default.LiveTv),
+            Triple("Films", "Bibliothèque de films", Icons.Default.Movie),
+            Triple("Séries", "Séries et épisodes", Icons.Default.Theaters),
+            Triple("Sport", "Chaînes et programmes sportifs", Icons.Default.SportsSoccer),
+            Triple("Jeunesse", "Programmes jeunesse", Icons.Default.ChildCare)
         ).forEach { (name, description, icon) ->
             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
                 .border(1.dp, Blue.copy(.25f), RoundedCornerShape(15.dp))
@@ -430,8 +430,8 @@ fun ChannelLibraryPage(
         if (channels.isEmpty()) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(26.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (title == "Favoris") "لم تحفظ قنوات في المفضلة بعد." else "لم تشاهد أي قناة بعد.", color = Muted)
-                    Button(onClick = onBrowse) { Text("استعراض القنوات") }
+                    Text(if (title == "Favoris") "Aucune chaîne dans vos favoris." else "Aucun contenu récemment regardé.", color = Muted)
+                    Button(onClick = onBrowse) { Text("Explorer les chaînes") }
                 }
             }
         } else {
@@ -445,7 +445,7 @@ fun ChannelLibraryPage(
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(channel.category, color = Muted, fontSize = 11.sp)
                         }
-                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue) }
+                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue) }
                         IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer", tint = Pink) }
                     }
                 }
@@ -492,6 +492,18 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
 fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val context = LocalContext.current
+        var selectedTheme by remember { mutableStateOf(context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "Neon") ?: "Neon") }
+        Text("THÈMES & ARRIÈRE-PLANS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Choisissez l’ambiance de votre interface. Votre choix est conservé.", color = Muted, fontSize = 12.sp)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf("Neon", "Cinéma", "Océan", "Améthyste", "Or")) { theme ->
+                FilterChip(selected = selectedTheme == theme, onClick = {
+                    selectedTheme = theme
+                    context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).apply()
+                }, label = { Text(theme) })
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Gestion des abonnements", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -537,7 +549,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Ajouter une source" else "تعديل الاشتراك") },
+        title = { Text(if (existing == null) "Ajouter une source" else "Modifier la source") },
         text = {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
@@ -545,7 +557,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
             ) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; validationError = null },
-                    label = { Text("اسم الاشتراك") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                    label = { Text("Nom de la source") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("Xtream", "M3U").forEach { option ->
@@ -554,17 +566,17 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 }
                 OutlinedTextField(
                     value = address, onValueChange = { address = it; validationError = null },
-                    label = { Text(if (type == "M3U") "رابط M3U" else "رابط الخادم") },
+                    label = { Text(if (type == "M3U") "URL M3U / M3U8" else "URL du serveur") },
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 TextButton(onClick = {
                     val pasted = clipboard.getText()?.text?.trim().orEmpty()
                     if (pasted.isNotEmpty()) { address = pasted; validationError = null }
-                    else validationError = "الحافظة فارغة. انسخ رابط الاشتراك أولاً."
+                    else validationError = "Le presse-papiers est vide."
                 }) {
                     Icon(Icons.Default.ContentPaste, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("لصق رابط الاشتراك")
+                    Text("Coller le lien")
                 }
                 if (type == "Xtream") {
                     OutlinedTextField(
@@ -574,8 +586,8 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     TextButton(onClick = {
                         val pasted = clipboard.getText()?.text?.trim().orEmpty()
                         if (pasted.isNotEmpty()) { username = pasted; validationError = null }
-                        else validationError = "الحافظة فارغة."
-                    }) { Text("لصق اسم المستخدم") }
+                        else validationError = "Le presse-papiers est vide."
+                    }) { Text("Coller le nom d’utilisateur") }
                     OutlinedTextField(
                         value = password, onValueChange = { password = it; validationError = null },
                         label = { Text("كلمة المرور") }, singleLine = true,
@@ -584,12 +596,12 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     TextButton(onClick = {
                         val pasted = clipboard.getText()?.text?.trim().orEmpty()
                         if (pasted.isNotEmpty()) { password = pasted; validationError = null }
-                        else validationError = "الحافظة فارغة."
-                    }) { Text("لصق كلمة المرور") }
+                        else validationError = "Le presse-papiers est vide."
+                    }) { Text("Coller le mot de passe") }
                 }
                 validationError?.let { Text(it, color = Pink, fontSize = 12.sp) }
                 Text(
-                    if (type == "M3U") "الصق رابط قائمة M3U/M3U8 كاملاً." else "أدخل رابط الخادم وبيانات Xtream الخاصة باشتراكك.",
+                    if (type == "M3U") "Collez l’URL complète de votre playlist M3U/M3U8." else "Saisissez le serveur et vos identifiants Xtream.",
                     color = Muted, fontSize = 11.sp
                 )
             }
@@ -599,13 +611,13 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 val cleanName = name.trim()
                 val cleanAddress = address.trim()
                 when {
-                    cleanName.isEmpty() -> validationError = "أدخل اسماً للاشتراك."
-                    cleanAddress.isEmpty() -> validationError = "أدخل رابط الاشتراك أو الصقه."
-                    type == "Xtream" && username.isBlank() -> validationError = "أدخل اسم المستخدم."
-                    type == "Xtream" && password.isBlank() -> validationError = "أدخل كلمة المرور."
+                    cleanName.isEmpty() -> validationError = "Saisissez un nom pour cette source."
+                    cleanAddress.isEmpty() -> validationError = "Saisissez ou collez l’URL de la source."
+                    type == "Xtream" && username.isBlank() -> validationError = "Saisissez le nom d’utilisateur."
+                    type == "Xtream" && password.isBlank() -> validationError = "Saisissez le mot de passe."
                     else -> onSave(Subscription(
                         existing?.id ?: 0, cleanName, type, cleanAddress,
-                        username.trim(), password, "لم يتم الفحص"
+                        username.trim(), password, "Non vérifié"
                     ))
                 }
             }) { Text("حفظ الاشتراك") }
@@ -658,7 +670,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         if (!channel.logo.isNullOrBlank()) {
                             AsyncImage(
                                 model = channel.logo,
-                                contentDescription = "شعار ${channel.name}",
+                                contentDescription = "Logo de ${channel.name}",
                                 modifier = Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(10.dp)),
                                 contentScale = ContentScale.Fit
                             )
@@ -674,9 +686,9 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         }
                         IconButton(onClick = { onToggleFavorite(channel) }) {
                             Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "إضافة للمفضلة", tint = if (channel.url in favorites) Pink else Muted)
+                                contentDescription = "Ajouter aux favoris", tint = if (channel.url in favorites) Pink else Muted)
                         }
-                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue) }
+                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue) }
                     }
                 }
             }
@@ -769,7 +781,7 @@ fun MediaCategoryPage(
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(channel.category, color = Muted, fontSize = 11.sp)
                         }
-                        Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue)
+                        Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue)
                     }
                 }
             }
