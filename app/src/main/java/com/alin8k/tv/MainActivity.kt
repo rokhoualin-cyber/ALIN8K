@@ -226,7 +226,14 @@ fun Alin8KApp() {
     var profileLockedSections by remember(activeProfile) {
         mutableStateOf(profileAccessStore.loadLockedSections(activeProfile))
     }
+    var kidsModeEnabled by remember(activeProfile) {
+        mutableStateOf(profilePrefs.getBoolean("kids_mode:$activeProfile", false))
+    }
     val navigateToSection: (String) -> Unit = { destination ->
+        val kidsSafeDestinations = setOf("Accueil", "Jeunesse", "Coran", "Paramètres")
+        if (kidsModeEnabled && destination !in kidsSafeDestinations) {
+            android.widget.Toast.makeText(appContext, "وضع الأطفال مفعّل: هذا القسم غير متاح.", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
         val isLocked = destination in protectedSections || destination in profileLockedSections
         if (isLocked) {
             if (parentalPinHash.isNullOrBlank()) {
@@ -238,6 +245,7 @@ fun Alin8KApp() {
                 pinError = null
             }
         } else selected = destination
+        }
     }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
@@ -405,7 +413,7 @@ fun Alin8KApp() {
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(sections) { (name, icon) ->
+                    items(sections.filter { !kidsModeEnabled || it.first in setOf("Accueil", "Jeunesse", "Coran", "Paramètres") }) { (name, icon) ->
                         val active = selected == name
                         Row(
                             Modifier
@@ -503,12 +511,19 @@ fun Alin8KApp() {
                             }
                         },
                         pinConfigured = !parentalPinHash.isNullOrBlank(),
+                        kidsModeEnabled = kidsModeEnabled,
                         lockedSections = protectedSections,
                         profileLockedSections = profileLockedSections,
                         onToggleProfileProtection = { section, locked ->
-                            val updated = if (locked) profileLockedSections + section else profileLockedSections - section
-                            profileLockedSections = updated
-                            profileAccessStore.saveLockedSections(activeProfile, updated)
+                            if (section == "KIDS_MODE") {
+                                kidsModeEnabled = locked
+                                profilePrefs.edit().putBoolean("kids_mode:$activeProfile", locked).apply()
+                                selected = if (locked) "Jeunesse" else "Accueil"
+                            } else {
+                                val updated = if (locked) profileLockedSections + section else profileLockedSections - section
+                                profileLockedSections = updated
+                                profileAccessStore.saveLockedSections(activeProfile, updated)
+                            }
                         },
                         onVerifyPin = { candidate ->
                             parentalPinHash?.let { PinSecurity.verify(candidate, it) } == true
@@ -1407,6 +1422,7 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defaultSubscriptionId: Int,
     profiles: List<String>, activeProfile: String, onSwitchProfile: (String) -> Unit,
     profileLockedSections: Set<String>, onToggleProfileProtection: (String, Boolean) -> Unit,
+    kidsModeEnabled: Boolean,
     onVerifyPin: (String) -> Boolean,
     onAddProfile: (String) -> Unit, onSetDefault: (Subscription) -> Unit, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
@@ -1514,6 +1530,21 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                     }
                 }
                 Text("صورة ورمز لون الملف الشخصي", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("وضع الأطفال • Kids Mode", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(if (kidsModeEnabled) "مفعّل: الأقسام المناسبة للأطفال فقط" else "يحصر هذا الملف في قسم الشباب والمحتوى الآمن",
+                            color = Muted, fontSize = 10.sp)
+                    }
+                    Switch(checked = kidsModeEnabled, onCheckedChange = { enabled ->
+                        if (pinConfigured) {
+                            profilePinTarget = "PROFILE:KIDS_MODE" to enabled
+                            profilePinInput = ""
+                            profilePinError = null
+                        } else pinSetupError = "قم بإعداد رمز PIN للوالدين أولاً."
+                    })
+                }
+                pinSetupError?.let { Text(it, color = Pink, fontSize = 11.sp) }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profileAvatars) { avatar ->
                         Box(Modifier.size(42.dp).clip(RoundedCornerShape(50))
