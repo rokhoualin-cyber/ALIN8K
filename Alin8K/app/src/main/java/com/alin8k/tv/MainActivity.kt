@@ -114,7 +114,7 @@ fun Alin8KApp() {
                         onAdd = { showAdd = true }, onEdit = { editing = it },
                         onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item -> subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جاهز للفحص عند ربط المزود") else it } })
-                    "القرآن الكريم" -> QuranHubPage(openSection = { quranSection = it })
+                    "القرآن الكريم" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }) }
                     "الرئيسية" -> HomePage(onSelect = { selected = it })
                     "Live TV" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
                         onLoad = {
