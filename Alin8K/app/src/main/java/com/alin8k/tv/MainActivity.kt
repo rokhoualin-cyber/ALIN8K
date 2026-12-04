@@ -40,6 +40,10 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 
 private val Background = Color(0xFF070817)
 private val Panel = Color(0xFF11132A)
@@ -956,24 +960,50 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 }
 
 @Composable
+@Composable
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
     error: String?, favorites: Set<String>, selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
     onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by remember { mutableStateOf("Tout") }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
+    val context = LocalContext.current
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
-    // A subscription refresh can replace the provider's group names; never leave the UI
-    // pinned to a category that no longer exists, otherwise the channel list looks empty.
     LaunchedEffect(categories) {
         if (selectedCategory !in categories) selectedCategory = "Tout"
     }
-    val visibleChannels = if (selectedCategory !in categories || selectedCategory == "Tout") {
-        channels
-    } else {
-        channels.filter { it.category == selectedCategory }
+    val visibleChannels = if (selectedCategory !in categories || selectedCategory == "Tout") channels
+        else channels.filter { it.category == selectedCategory }
+
+    LaunchedEffect(visibleChannels) {
+        if (selectedPreview == null || visibleChannels.none { it.url == selectedPreview?.url }) {
+            selectedPreview = visibleChannels.firstOrNull()
+        }
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+    var previewPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
+    LaunchedEffect(selectedPreview?.url) {
+        previewPlayer?.release()
+        previewPlayer = null
+        val url = selectedPreview?.url
+        if (!url.isNullOrBlank()) {
+            previewPlayer = ExoPlayer.Builder(context).build().also { player ->
+                player.setMediaItem(MediaItem.fromUri(url))
+                player.prepare()
+                player.playWhenReady = true
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            previewPlayer?.release()
+            previewPlayer = null
+        }
+    }
+
+    val previewIndex = visibleChannels.indexOfFirst { it.url == selectedPreview?.url }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Télévision en direct", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -993,41 +1023,68 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 }
             }
         }
-        Text("التنقل بين الاشتراكات", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                FilterChip(
-                    selected = selectedSubscriptionId == 0,
-                    onClick = { onSelectSubscription(0) },
-                    label = { Text("كل الاشتراكات") }
-                )
-            }
-            items(subscriptions, key = { it.id }) { sub ->
-                FilterChip(
-                    selected = selectedSubscriptionId == sub.id,
-                    onClick = { onSelectSubscription(sub.id) },
-                    label = { Text("${sub.name} • ${sub.channelCount}", maxLines = 1) }
-                )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("التنقل بين الاشتراكات", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(12.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(selected = selectedSubscriptionId == 0, onClick = { onSelectSubscription(0) }, label = { Text("كل الاشتراكات") })
+                }
+                items(subscriptions, key = { it.id }) { sub ->
+                    FilterChip(selected = selectedSubscriptionId == sub.id, onClick = { onSelectSubscription(sub.id) },
+                        label = { Text("${sub.name} • ${sub.channelCount}", maxLines = 1) })
+                }
             }
         }
         if (selectedSubscriptionId != 0) {
             val selectedSource = subscriptions.firstOrNull { it.id == selectedSubscriptionId }
-            if (selectedSource != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("الاشتراك المختار: ${selectedSource.name}", color = Color.White, fontSize = 12.sp)
-                    SubscriptionHealthPill(selectedSource.isWorking)
-                }
+            if (selectedSource != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("الاشتراك المختار: ${selectedSource.name}", color = Color.White, fontSize = 12.sp)
+                SubscriptionHealthPill(selectedSource.isWorking)
             }
         }
         if (error != null) Text(error, color = Pink, fontSize = 13.sp)
         if (channels.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories) { category ->
-                    FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category },
-                        label = { Text(category) }
-                    )
+                    FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category) })
+                }
+            }
+        }
+        // Compact live preview stays inside the channel browser; the list remains the primary focus.
+        if (selectedPreview != null) {
+            Row(Modifier.fillMaxWidth().height(164.dp).background(Color(0xE90A1020), RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0x55E7C66A), RoundedCornerShape(16.dp)).padding(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1.15f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(Color.Black)) {
+                    val player = previewPlayer
+                    if (player != null) AndroidView(factory = { viewContext ->
+                        PlayerView(viewContext).apply { this.player = player; useController = false }
+                    }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
+                    else CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), strokeWidth = 2.dp)
+                    Text("LIVE", Modifier.align(Alignment.TopStart).padding(7.dp)
+                        .background(Pink, RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
+                        color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(selectedPreview!!.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(selectedPreview!!.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        IconButton(onClick = { if (previewIndex > 0) selectedPreview = visibleChannels[previewIndex - 1] },
+                            enabled = previewIndex > 0, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة", tint = Color(0xFFE7C66A))
+                        }
+                        IconButton(onClick = { if (previewIndex >= 0 && previewIndex < visibleChannels.lastIndex) selectedPreview = visibleChannels[previewIndex + 1] },
+                            enabled = previewIndex >= 0 && previewIndex < visibleChannels.lastIndex, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية", tint = Color(0xFFE7C66A))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Button(onClick = { val channel = selectedPreview!!; previewPlayer?.release(); previewPlayer = null; onPlay(channel) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                            Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp)); Text("تكبير", fontSize = 11.sp)
+                        }
+                    }
                 }
             }
         }
@@ -1035,42 +1092,43 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
                 Text("Aucune chaîne. Ajoutez une source puis chargez la liste.", color = Muted)
             }
+        } else if (visibleChannels.isEmpty()) {
+            Text("لا توجد قنوات في هذا التصنيف.", color = Muted)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(visibleChannels, key = { it.url }) { channel ->
                     val isQuadSelected = quadSelection.any { it.url == channel.url }
-                    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF18294B), Color(0xFF11152D))), RoundedCornerShape(14.dp))
-                        .border(if (isQuadSelected) 2.dp else 1.dp, if (isQuadSelected) Blue else Blue.copy(.18f), RoundedCornerShape(14.dp))
-                        .clickable { onPlay(channel) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!channel.logo.isNullOrBlank()) {
-                            AsyncImage(
-                                model = channel.logo,
-                                contentDescription = "Logo de ${channel.name}",
-                                modifier = Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(10.dp)),
-                                contentScale = ContentScale.Fit
-                            )
-                        } else {
-                            Box(Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(27.dp))
-                            }
+                    val isPreview = selectedPreview?.url == channel.url
+                    Row(Modifier.fillMaxWidth()
+                        .background(if (isPreview) Color(0xFF26314A) else Brush.horizontalGradient(listOf(Color(0xFF18294B), Color(0xFF11152D))), RoundedCornerShape(12.dp))
+                        .border(if (isPreview) 1.5.dp else if (isQuadSelected) 2.dp else 1.dp,
+                            if (isPreview) Color(0xFFE7C66A) else if (isQuadSelected) Blue else Blue.copy(.18f), RoundedCornerShape(12.dp))
+                        .clickable { selectedPreview = channel }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
+                            modifier = Modifier.size(40.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)), contentScale = ContentScale.Fit)
+                        else Box(Modifier.size(40.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(24.dp))
                         }
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text(channel.category, color = Muted, fontSize = 11.sp)
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
-                        IconButton(onClick = { onToggleFavorite(channel) }) {
+                        if (isPreview) Text("معاينة", color = Color(0xFFE7C66A), fontSize = 10.sp)
+                        IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(36.dp)) {
                             Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Ajouter aux favoris", tint = if (channel.url in favorites) Pink else Muted)
                         }
-                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue) }
+                        IconButton(onClick = { selectedPreview = channel }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Default.PlayCircle, contentDescription = "معاينة القناة", tint = if (isPreview) Color(0xFFE7C66A) else Blue)
+                        }
                     }
                 }
             }
         }
     }
 }
-
 
 
 private fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
