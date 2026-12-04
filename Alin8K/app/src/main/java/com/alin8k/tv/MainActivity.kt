@@ -193,11 +193,11 @@ fun Alin8KApp() {
             else -> listOf(Color(0xFF030817), Color(0xFF102B50), Color(0xFF241344), Color(0xFF030817))
         }))) {
             Column(
-                Modifier.width(205.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xF20A1630), Color(0xF21B2145), Color(0xF20B1028)))).verticalScroll(rememberScrollState()).padding(14.dp),
+                Modifier.width(190.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xF20A1630), Color(0xF21B2145), Color(0xF20B1028)))).verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("ALIN", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                Text("8K  PREMIUM", color = Blue, fontSize = 11.sp, letterSpacing = 3.sp)
+                Text("ROKHOU", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                Text("CINEMA • IPTV", color = Color(0xFFE7C66A), fontSize = 10.sp, letterSpacing = 2.5.sp)
                 Spacer(Modifier.height(18.dp))
                 sections.forEach { (name, icon) ->
                     val active = selected == name
@@ -226,10 +226,10 @@ fun Alin8KApp() {
             Column(Modifier.fillMaxSize().background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF08162D), 0.35f to Color(0xFF111D3D), 0.7f to Color(0xFF1C1235), 1.0f to Color(0xFF070D20)))).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ROKHOU  /  ${selected.uppercase()}", color = Blue, fontSize = 11.sp, letterSpacing = 2.sp)
+                        Text("ROKHOU  •  IPTV PREMIUM  /  ${selected.uppercase()}", color = Color(0xFFE7C66A), fontSize = 10.sp, letterSpacing = 1.5.sp)
                         Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text("NEON PREMIUM", color = Pink, fontSize = 11.sp, letterSpacing = 2.sp)
+                    Text("CINEMA EXPERIENCE", color = Color(0xFFE7C66A), fontSize = 10.sp, letterSpacing = 1.5.sp)
                 }
                 Spacer(Modifier.height(18.dp))
                 when (selected) {
@@ -334,36 +334,52 @@ fun Alin8KApp() {
 
 @Composable
 fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boolean, onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Box(Modifier.fillMaxWidth().height(180.dp).shadow(16.dp, RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF06466A), Color(0xFF30205F), Color(0xFF100F2D))), RoundedCornerShape(24.dp))
-            .border(1.dp, Brush.linearGradient(listOf(Blue, Purple, Pink)), RoundedCornerShape(24.dp)).padding(26.dp)) {
-            Column(Modifier.align(Alignment.CenterStart)) {
-                Text("Votre univers de divertissement", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("Vos plateformes et contenus disponibles", color = Muted, fontSize = 14.sp)
-                Spacer(Modifier.height(12.dp))
-                Text("ROKHOU • PREMIUM ENTERTAINMENT", color = Blue, fontSize = 10.sp, letterSpacing = 2.sp)
+    val gold = Color(0xFFE7C66A)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Box(Modifier.fillMaxWidth().height(230.dp).shadow(20.dp, RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF30200F), Color(0xFF171A2D), Color(0xFF080D1B))), RoundedCornerShape(26.dp))
+            .border(1.dp, gold.copy(alpha = .65f), RoundedCornerShape(26.dp)).padding(28.dp)) {
+            Column(Modifier.align(Alignment.CenterStart).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("ROKHOU ORIGINAL EXPERIENCE", color = gold, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                Text("Le cinéma chez vous.", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Télévision en direct, films et séries réunis dans une seule expérience.", color = Color(0xFFC5C9D7), fontSize = 13.sp)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { onSelect("TV en direct") }, colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = Color(0xFF17130A))) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null); Spacer(Modifier.width(5.dp)); Text("Regarder")
+                    }
+                    OutlinedButton(onClick = { onSelect("Films") }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Explorer") }
+                }
+            }
+            Text("8K", Modifier.align(Alignment.BottomEnd), color = gold.copy(alpha = .85f), fontSize = 50.sp, fontWeight = FontWeight.Black)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text("Vos univers", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text("Accédez directement à vos contenus préférés", color = Muted, fontSize = 12.sp) }
+            TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "Chargement…" else "Actualiser", color = gold) }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(listOf("TV en direct", "Films", "Séries", "Sport", "Jeunesse", "Coran", "Favoris", "Paramètres")) { name ->
+                Column(Modifier.width(142.dp).height(94.dp).background(Brush.linearGradient(listOf(Color(0xFF252238), Color(0xFF101827))), RoundedCornerShape(18.dp)).border(1.dp, gold.copy(alpha = .28f), RoundedCornerShape(18.dp)).clickable { onSelect(name) }.focusable().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Icon(when (name) { "TV en direct" -> Icons.Default.LiveTv; "Films" -> Icons.Default.Movie; "Séries" -> Icons.Default.Theaters; "Sport" -> Icons.Default.SportsSoccer; "Jeunesse" -> Icons.Default.ChildCare; "Coran" -> Icons.Default.MenuBook; "Favoris" -> Icons.Default.Favorite; else -> Icons.Default.Settings }, contentDescription = name, tint = gold, modifier = Modifier.size(25.dp))
+                    Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Plateformes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Choisissez une plateforme pour explorer votre contenu", color = Muted, fontSize = 12.sp)
+            Column(Modifier.weight(1f)) { Text("Votre catalogue", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text(if (channels.isEmpty()) "Ajoutez une source pour afficher vos contenus." else "${channels.size} contenus chargés", color = Muted, fontSize = 12.sp) }
+            TextButton(onClick = { onSelect("TV en direct") }) { Text("Tout voir", color = gold) }
+        }
+        if (channels.isEmpty()) Text("Ajoutez votre abonnement puis actualisez le contenu.", color = Muted, fontSize = 12.sp)
+        else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(channels.take(12), key = { it.url }) { channel ->
+            Column(Modifier.width(190.dp).background(Color(0xFF151A2B), RoundedCornerShape(16.dp)).border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(16.dp)).clickable { onPlay(channel) }.focusable().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name, modifier = Modifier.fillMaxWidth().height(86.dp), contentScale = ContentScale.Fit)
+                else Box(Modifier.fillMaxWidth().height(86.dp).background(Color(0xFF222943), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.PlayCircle, contentDescription = null, tint = gold, modifier = Modifier.size(38.dp)) }
+                Text(channel.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
             }
-            TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "Chargement…" else "Actualiser") }
-        }
-        val brands = listOf("Netflix", "Prime Video", "Shahid", "Disney+", "Apple TV")
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(brands) { brand -> PlatformBrandCard(brand) { onSelect("Plateforme: " + brand) } }
-        }
-        Text("Explorer les catégories", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(listOf("TV en direct", "Sport", "Jeunesse", "Coran", "Favoris", "Récemment vus", "Paramètres")) { name -> CategoryCard(name) { onSelect(name) } }
-        }
-        if (channels.isEmpty()) Text("Ajoutez une source puis actualisez le contenu.", color = Muted, fontSize = 12.sp)
+        } }
     }
 }
-
 @Composable
 fun PlatformBrandCard(name: String, onClick: () -> Unit) {
     val tint = when (name) { "Netflix" -> Color(0xFFE50914); "Prime Video" -> Color(0xFF00A8E0); "Shahid" -> Color(0xFFFFC400); "Disney+" -> Color(0xFF78A7FF); else -> Color.White }
