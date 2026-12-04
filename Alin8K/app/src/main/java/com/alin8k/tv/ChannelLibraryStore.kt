@@ -26,7 +26,16 @@ class ChannelLibraryStore(context: Context) {
                             url = item.optString("url"),
                             category = item.optString("category", "عام"),
                             logo = item.optString("logo").takeIf { it.isNotBlank() && it != "null" },
-                            sourceId = item.optInt("sourceId", 0)
+                            sourceId = item.optInt("sourceId", 0),
+                            mediaKind = item.optString("mediaKind", "live"),
+                            contentId = item.optString("contentId").takeIf { it.isNotBlank() && it != "null" },
+                            groupId = item.optString("groupId").takeIf { it.isNotBlank() && it != "null" },
+                            groupName = item.optString("groupName").takeIf { it.isNotBlank() && it != "null" },
+                            synopsis = item.optString("synopsis"),
+                            rating = item.optString("rating").takeIf { it.isNotBlank() && it != "null" },
+                            releaseYear = item.optString("releaseYear").takeIf { it.isNotBlank() && it != "null" },
+                            seasonNumber = item.optString("seasonNumber").takeIf { it.isNotBlank() && it != "null" },
+                            episodeTitle = item.optString("episodeTitle").takeIf { it.isNotBlank() && it != "null" }
                         )
                     )
                 }
@@ -46,6 +55,15 @@ class ChannelLibraryStore(context: Context) {
                     put("category", channel.category)
                     put("logo", channel.logo)
                     put("sourceId", channel.sourceId)
+                    put("mediaKind", channel.mediaKind)
+                    put("contentId", channel.contentId)
+                    put("groupId", channel.groupId)
+                    put("groupName", channel.groupName)
+                    put("synopsis", channel.synopsis)
+                    put("rating", channel.rating)
+                    put("releaseYear", channel.releaseYear)
+                    put("seasonNumber", channel.seasonNumber)
+                    put("episodeTitle", channel.episodeTitle)
                 }
             )
         }

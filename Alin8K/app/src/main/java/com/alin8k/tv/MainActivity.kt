@@ -59,6 +59,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import java.security.MessageDigest
 
 private val Background = Color(0xFF070817)
 private val Panel = Color(0xFF11132A)
@@ -66,6 +67,29 @@ private val Blue = Color(0xFF16C8FF)
 private val Purple = Color(0xFF9A4DFF)
 private val Pink = Color(0xFFFF3D9A)
 private val Muted = Color(0xFF9DA6C8)
+
+private fun hashParentalPin(pin: String): String =
+    MessageDigest.getInstance("SHA-256").digest(pin.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+private fun channelCountry(channel: TvChannel): String {
+    val value = "${channel.category} ${channel.name}".lowercase(Locale.ROOT)
+    val countries = listOf(
+        "🇩🇿 Algérie" to listOf("algérie", "algeria", "algerian"),
+        "🇫🇷 France" to listOf("france", "french", "français"),
+        "🇹🇳 Tunisie" to listOf("tunisie", "tunisia", "tunis"),
+        "🇲🇦 Maroc" to listOf("maroc", "morocco", "moroccan"),
+        "🇪🇬 Égypte" to listOf("égypte", "egypt", "egyptian"),
+        "🇸🇦 Arabie saoudite" to listOf("saudi", "arabie saoudite", "ksa"),
+        "🇦🇪 Émirats" to listOf("uae", "emirates", "émirats"),
+        "🇬🇧 Royaume-Uni" to listOf("united kingdom", "british", "royaume-uni"),
+        "🇺🇸 États-Unis" to listOf("usa", "united states", "american", "états-unis"),
+        "🇩🇪 Allemagne" to listOf("germany", "allemagne", "german"),
+        "🇮🇹 Italie" to listOf("italy", "italie", "italian"),
+        "🇪🇸 Espagne" to listOf("spain", "espagne", "spanish")
+    )
+    return countries.firstOrNull { (_, aliases) -> aliases.any { value.contains(it) } }?.first ?: "🌍 Autres"
+}
 
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED", "PLATINUM")
 private fun themeAccent(theme: String) = when (theme) {
@@ -142,6 +166,19 @@ fun Alin8KApp() {
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA") ?: "GOLDEN CINEMA") }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
+    val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
+    var parentalPinHash by rememberSaveable { mutableStateOf(parentalPrefs.getString("pin_hash", null)) }
+    var protectedSections by remember { mutableStateOf(parentalPrefs.getStringSet("locked_sections", emptySet()).orEmpty().toSet()) }
+    var pendingProtectedSection by rememberSaveable { mutableStateOf<String?>(null) }
+    var pinInput by rememberSaveable { mutableStateOf("") }
+    var pinError by rememberSaveable { mutableStateOf<String?>(null) }
+    val navigateToSection: (String) -> Unit = { destination ->
+        if (destination in protectedSections && !parentalPinHash.isNullOrBlank()) {
+            pendingProtectedSection = destination
+            pinInput = ""
+            pinError = null
+        } else selected = destination
+    }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
@@ -296,7 +333,7 @@ fun Alin8KApp() {
                             Modifier
                                 .background(if (active) themeAccent(selectedTheme).copy(alpha = .20f) else Color.Transparent, RoundedCornerShape(22.dp))
                                 .border(if (active) 1.dp else 0.dp, if (active) themeAccent(selectedTheme) else Color.Transparent, RoundedCornerShape(22.dp))
-                                .clickable { selected = name }
+                                .clickable { navigateToSection(name) }
                                 .focusable()
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -364,13 +401,24 @@ fun Alin8KApp() {
                                     }
                                 }
                             }
+                        },
+                        pinConfigured = !parentalPinHash.isNullOrBlank(),
+                        lockedSections = protectedSections,
+                        onSetPin = { hash ->
+                            parentalPinHash = hash.takeIf { it.isNotBlank() }
+                            parentalPrefs.edit().putString("pin_hash", hash).apply()
+                        },
+                        onToggleProtection = { section, locked ->
+                            val updated = if (locked) protectedSections + section else protectedSections - section
+                            protectedSections = updated
+                            parentalPrefs.edit().putStringSet("locked_sections", updated).apply()
                         })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = { selected = it }, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel)
                     })
-                    "Explorer" -> BrowsePage(onSelect = { selected = it })
+                    "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
                         onPlay = { channel -> playChannel(appContext, channel) },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
@@ -433,6 +481,30 @@ fun Alin8KApp() {
             TextButton(onClick = { showExitConfirmation = false }) { Text("غير موافق") }
         }
     )
+    pendingProtectedSection?.let { destination ->
+        AlertDialog(
+            onDismissRequest = { pendingProtectedSection = null },
+            title = { Text("Contenu protégé") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Entrez le code PIN pour ouvrir $destination.")
+                    OutlinedTextField(value = pinInput, onValueChange = { pinInput = it.filter(Char::isDigit).take(4); pinError = null },
+                        label = { Text("Code PIN à 4 chiffres") }, singleLine = true)
+                    pinError?.let { Text(it, color = Pink, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (parentalPinHash != null && parentalPinHash == hashParentalPin(pinInput)) {
+                        selected = destination
+                        pendingProtectedSection = null
+                        pinInput = ""
+                    } else pinError = "Code PIN incorrect."
+                }) { Text("Déverrouiller") }
+            },
+            dismissButton = { TextButton(onClick = { pendingProtectedSection = null; pinInput = "" }) { Text("Annuler") } }
+        )
+    }
     if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
     if (showThemePicker) ThemeSelectionDialog(selectedTheme = selectedTheme, onSelect = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply(); showThemePicker = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
@@ -1020,8 +1092,22 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
 @Composable
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
-    onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
+    onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit,
+    pinConfigured: Boolean, lockedSections: Set<String>, onSetPin: (String) -> Unit,
+    onToggleProtection: (String, Boolean) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf("themes") }
+    val context = LocalContext.current
+    val diagnosticScope = rememberCoroutineScope()
+    var diagnosticsRunning by remember { mutableStateOf(false) }
+    var diagnosticReport by remember { mutableStateOf("لم يتم تشغيل الفحص بعد.") }
+    var pinDialogOpen by remember { mutableStateOf(false) }
+    var pinDraft by rememberSaveable { mutableStateOf("") }
+    var pinConfirm by rememberSaveable { mutableStateOf("") }
+    var pinSetupError by remember { mutableStateOf<String?>(null) }
+    val installedVersion = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "غير معروف" }
+            .getOrDefault("غير معروف")
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("CENTRE DE CONTRÔLE ROKHOU", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         Text("Personnalisez votre expérience de divertissement depuis des rubriques simples et indépendantes.", color = Muted, fontSize = 12.sp)
@@ -1093,29 +1179,87 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
             expanded = if (expanded == "weather") "" else "weather"
         }
         if (expanded == "weather") {
+            val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+            val networkLabel = when {
+                capabilities == null -> "Hors ligne"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi connecté"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Réseau mobile connecté"
+                else -> "Réseau connecté"
+            }
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Horloge numérique et état Wi-Fi", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("La barre supérieure affiche déjà l’heure et l’état Wi-Fi. Le choix de ville et les prévisions météo seront ajoutés dans cette rubrique.", color = Muted, fontSize = 12.sp)
+                Text("Horloge numérique et état de connexion", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("État réseau actuel : $networkLabel", color = if (capabilities == null) Pink else Color(0xFF55D6A0), fontSize = 12.sp)
+                Text("L’horloge de l’accueil utilise l’heure locale de votre appareil.", color = Muted, fontSize = 11.sp)
             }
         }
 
-        SettingsSectionHeader("CONNEXION & DIAGNOSTIC", "État réseau, stabilité du streaming et cache", expanded == "network") {
+        SettingsSectionHeader("CONNEXION & DIAGNOSTIC", "Test du réseau et des sources IPTV", expanded == "network") {
             expanded = if (expanded == "network") "" else "network"
         }
         if (expanded == "network") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Diagnostic de connexion", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Les outils de test de débit, stabilité du flux et gestion du tampon seront intégrés ici sans modifier vos abonnements.", color = Muted, fontSize = 12.sp)
+                Button(onClick = {
+                    diagnosticScope.launch {
+                        diagnosticsRunning = true
+                        val manager = context.getSystemService(ConnectivityManager::class.java)
+                        val caps = manager?.getNetworkCapabilities(manager.activeNetwork)
+                        val network = when {
+                            caps == null -> "Aucune connexion réseau détectée"
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi actif"
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Données mobiles actives"
+                            else -> "Réseau actif"
+                        }
+                        val lines = mutableListOf("Réseau : $network")
+                        if (subscriptions.isEmpty()) lines.add("Aucun abonnement à tester.")
+                        subscriptions.forEach { source ->
+                            val started = System.currentTimeMillis()
+                            try {
+                                val found = IptvRepository.load(source)
+                                lines.add("✓ ${source.name} : ${found.size} éléments • ${System.currentTimeMillis() - started} ms")
+                            } catch (error: Exception) {
+                                lines.add("✕ ${source.name} : ${(error.message ?: "Erreur inconnue").take(110)}")
+                            }
+                        }
+                        diagnosticReport = lines.joinToString("\n")
+                        diagnosticsRunning = false
+                    }
+                }, enabled = !diagnosticsRunning && subscriptions.isNotEmpty()) {
+                    if (diagnosticsRunning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.NetworkCheck, contentDescription = null)
+                    Spacer(Modifier.width(8.dp)); Text(if (diagnosticsRunning) "Test en cours…" else "Lancer le diagnostic")
+                }
+                Text(diagnosticReport, color = Muted, fontSize = 11.sp)
+                Text("Le test vérifie l’accès réseau et la réponse de chaque source sans modifier les identifiants enregistrés.", color = Muted, fontSize = 10.sp)
             }
         }
 
-        SettingsSectionHeader("PROTECTION & CONTRÔLE PARENTAL", "Code PIN et contrôle des catégories", expanded == "security") {
+        SettingsSectionHeader("PROTECTION & CONTRÔLE PARENTAL", "Code PIN et verrouillage des catégories", expanded == "security") {
             expanded = if (expanded == "security") "" else "security"
         }
         if (expanded == "security") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Le verrouillage PIN et les restrictions par catégorie seront ajoutés avec une protection locale dédiée.", color = Muted, fontSize = 12.sp)
+                Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour verrouiller les rubriques choisies.", color = Muted, fontSize = 11.sp)
+                Button(onClick = { pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
+                    Icon(Icons.Default.Lock, contentDescription = null); Spacer(Modifier.width(7.dp))
+                    Text(if (pinConfigured) "Changer le code PIN" else "Configurer le code PIN")
+                }
+                Text("Rubriques à protéger", color = Color.White, fontWeight = FontWeight.SemiBold)
+                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(section, color = Color.White, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = section in lockedSections,
+                            onCheckedChange = { enabled ->
+                                if (pinConfigured) onToggleProtection(section, enabled)
+                                else pinSetupError = "Configurez le code PIN avant d’activer un verrou."
+                            }
+                        )
+                    }
+                }
+                pinSetupError?.let { Text(it, color = Pink, fontSize = 11.sp) }
             }
         }
 
@@ -1172,10 +1316,40 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
         if (expanded == "system") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("ROKHOU IPTV PREMIUM", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Gestion des mises à jour, sauvegarde/restauration et informations appareil seront regroupées ici.", color = Muted, fontSize = 12.sp)
+                Text("Version installée : $installedVersion", color = Muted, fontSize = 12.sp)
+                Text("Les versions et notes de publication officielles sont disponibles dans le dépôt du projet.", color = Muted, fontSize = 11.sp)
+                Button(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rokhoualin-cyber/ALIN8K/releases"))) }
+                }) {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = null)
+                    Spacer(Modifier.width(7.dp)); Text("Vérifier les versions")
+                }
             }
         }
     }
+    if (pinDialogOpen) AlertDialog(
+        onDismissRequest = { pinDialogOpen = false },
+        title = { Text("Configurer le code PIN") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = pinDraft, onValueChange = { pinDraft = it.filter(Char::isDigit).take(4) },
+                    label = { Text("Nouveau PIN (4 chiffres)") }, singleLine = true)
+                OutlinedTextField(value = pinConfirm, onValueChange = { pinConfirm = it.filter(Char::isDigit).take(4) },
+                    label = { Text("Confirmer le PIN") }, singleLine = true)
+                pinSetupError?.let { Text(it, color = Pink, fontSize = 11.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                when {
+                    pinDraft.length != 4 -> pinSetupError = "Le code doit contenir exactement quatre chiffres."
+                    pinDraft != pinConfirm -> pinSetupError = "Les deux codes ne correspondent pas."
+                    else -> { onSetPin(hashParentalPin(pinDraft)); pinDialogOpen = false }
+                }
+            }) { Text("Enregistrer") }
+        },
+        dismissButton = { TextButton(onClick = { pinDialogOpen = false }) { Text("Annuler") } }
+    )
 }
 
 @Composable
@@ -1331,6 +1505,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by remember { mutableStateOf("Tout") }
+    var selectedCountry by rememberSaveable { mutableStateOf("Tous les pays") }
     var channelSearch by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
@@ -1342,8 +1517,12 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     val epgScope = rememberCoroutineScope()
     val context = LocalContext.current
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
+    val countryOptions = remember(channels) { listOf("Tous les pays") + channels.map(::channelCountry).distinct().sorted() }
     LaunchedEffect(categories) {
         if (selectedCategory !in categories) selectedCategory = "Tout"
+    }
+    LaunchedEffect(countryOptions) {
+        if (selectedCountry !in countryOptions) selectedCountry = "Tous les pays"
     }
     val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") channels
         else channels.filter { it.category == selectedCategory }
@@ -1353,7 +1532,8 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
             channel.category.lowercase(Locale.ROOT).contains(normalizedSearch)
         val matchesFavorite = !favoritesOnly || channel.url in favorites
-        matchesSearch && matchesFavorite
+        val matchesCountry = selectedCountry == "Tous les pays" || channelCountry(channel) == selectedCountry
+        matchesSearch && matchesFavorite && matchesCountry
     }
 
     LaunchedEffect(visibleChannels) {
@@ -1425,6 +1605,11 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories) { category ->
                     FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category) })
+                }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(countryOptions) { country ->
+                    FilterChip(selected = selectedCountry == country, onClick = { selectedCountry = country }, label = { Text(country) })
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -1563,7 +1748,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 private fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
     val value = "${channel.category} ${channel.name}".lowercase()
     val terms = when (section) {
-        "Films" -> listOf("movie", "movies", "film", "films", "vod", "Films", "فيلم", "سينما")
+        "Films" -> listOf("movie", "movies", "film", "films", "vod", "Films", "فيلم", "أفلام", "سينما")
         "Séries" -> listOf("series", "serial", "season", "مسلسل", "Séries", "دراما")
         "Sport" -> listOf("sport", "sports", "bein", "ssc", "football", "soccer", "رياضة", "رياضى", "كرة")
         "Jeunesse" -> listOf("kids", "children", "cartoon", "animation", "أطفال", "طفل", "كرتون")
@@ -1583,17 +1768,27 @@ fun MediaCategoryPage(
     onPlay: (TvChannel, List<TvChannel>) -> Unit
 ) {
     var query by rememberSaveable(title) { mutableStateOf("") }
+    var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
     val matching = remember(channels, title) { channels.filter { channelMatchesSection(it, title) } }
-    val visible = remember(matching, query) {
-        if (query.isBlank()) matching else matching.filter {
-            it.name.contains(query, ignoreCase = true) || it.category.contains(query, ignoreCase = true)
+    val displayItems = remember(matching, title) {
+        if (title == "Séries") {
+            matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
+                .values.mapNotNull { it.firstOrNull() }
+        } else matching
+    }
+    val visible = remember(displayItems, query, title) {
+        if (query.isBlank()) displayItems else displayItems.filter {
+            it.name.contains(query, ignoreCase = true) ||
+                (it.groupName ?: "").contains(query, ignoreCase = true) ||
+                it.category.contains(query, ignoreCase = true)
         }
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("${matching.size} éléments dans votre abonnement", color = Muted, fontSize = 12.sp)
+                Text(if (title == "Séries") "${displayItems.size} séries • ${matching.size} épisodes" else "${matching.size} éléments dans votre abonnement",
+                    color = Muted, fontSize = 12.sp)
             }
             Button(onClick = onLoad, enabled = !loading) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -1613,41 +1808,109 @@ fun MediaCategoryPage(
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Chargez votre abonnement pour afficher le contenu de cette rubrique.", color = Muted)
-        } else if (matching.isEmpty()) {
-            Text("Aucun élément classé ici. Les groupes dépendent de votre fournisseur.", color = Muted)
+        } else if (displayItems.isEmpty()) {
+            Text("Aucun élément classé ici. Le catalogue dépend du contenu proposé par votre fournisseur.", color = Muted)
         } else if (visible.isEmpty()) {
             Text("Aucun résultat correspondant.", color = Muted)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(visible, key = { it.url }) { channel ->
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                items(visible, key = {
+                    if (title == "Séries") "series:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}"
+                    else it.url
+                }) { channel ->
+                    val displayTitle = if (title == "Séries") channel.groupName ?: channel.name.substringBefore(" • ") else channel.name
                     Row(
                         Modifier.fillMaxWidth()
-                            .background(Panel, RoundedCornerShape(12.dp))
-                            .border(1.dp, Blue.copy(.2f), RoundedCornerShape(12.dp))
-                            .clickable { onPlay(channel, visible) }
-                            .padding(12.dp),
+                            .background(Panel, RoundedCornerShape(14.dp))
+                            .border(1.dp, Blue.copy(.2f), RoundedCornerShape(14.dp))
+                            .clickable { selectedItem = channel }
+                            .padding(11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!channel.logo.isNullOrBlank()) {
                             AsyncImage(
                                 model = channel.logo,
-                                contentDescription = channel.name,
-                                modifier = Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Fit
+                                contentDescription = displayTitle,
+                                modifier = Modifier.size(width = 72.dp, height = 94.dp).clip(RoundedCornerShape(9.dp))
+                                    .background(Color(0xFF202842)),
+                                contentScale = ContentScale.Crop
                             )
                         } else {
-                            Icon(categoryIcon(title), contentDescription = null, tint = Blue, modifier = Modifier.size(42.dp))
+                            Box(Modifier.size(width = 72.dp, height = 94.dp).background(Color(0xFF202842), RoundedCornerShape(9.dp)),
+                                contentAlignment = Alignment.Center) {
+                                Icon(categoryIcon(title), contentDescription = null, tint = Blue, modifier = Modifier.size(34.dp))
+                            }
                         }
                         Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text(channel.category, color = Muted, fontSize = 11.sp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(displayTitle, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Text(channel.category, color = Muted, fontSize = 11.sp, maxLines = 2)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                channel.releaseYear?.let { Text(it, color = Muted, fontSize = 10.sp) }
+                                channel.rating?.let { Text("★ $it", color = Color(0xFFE9BE68), fontSize = 10.sp) }
+                            }
+                            Text(if (title == "Séries") "Voir les saisons et épisodes" else "Voir les détails",
+                                color = Color(0xFFE9BE68), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Blue)
                     }
                 }
             }
         }
+    }
+
+    selectedItem?.let { item ->
+        val isSeries = title == "Séries"
+        val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
+        val episodes = if (isSeries) matching.filter {
+            "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" == groupKey
+        } else listOf(item)
+        AlertDialog(
+            onDismissRequest = { selectedItem = null },
+            title = { Text(if (isSeries) item.groupName ?: item.name.substringBefore(" • ") else item.name) },
+            text = {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    if (!item.logo.isNullOrBlank()) AsyncImage(
+                        model = item.logo, contentDescription = item.groupName ?: item.name,
+                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item.releaseYear?.let { Text(it, color = Muted, fontSize = 11.sp) }
+                        item.rating?.let { Text("★ $it", color = Color(0xFFE9BE68), fontSize = 11.sp) }
+                    }
+                    if (item.synopsis.isNotBlank()) Text(item.synopsis, color = Color.White, fontSize = 12.sp)
+                    if (isSeries) {
+                        Text("${episodes.size} épisodes disponibles", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        episodes.groupBy { it.seasonNumber ?: "1" }.toList()
+                            .sortedBy { it.first.toIntOrNull() ?: 9999 }
+                            .forEach { (season, seasonItems) ->
+                                Text("Saison $season", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                                seasonItems.forEach { episode ->
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFF202842)).clickable {
+                                            selectedItem = null
+                                            onPlay(episode, episodes)
+                                        }.padding(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Blue)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(episode.episodeTitle ?: episode.name.substringAfter(" • ", episode.name),
+                                            color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                        Text("Lire", color = Color(0xFFE9BE68), fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                    }
+                }
+            },
+            confirmButton = {
+                if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
+                else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
+            },
+            dismissButton = { if (!isSeries) TextButton(onClick = { selectedItem = null }) { Text("Fermer") } }
+        )
     }
 }
 

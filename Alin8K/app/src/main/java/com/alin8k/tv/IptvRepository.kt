@@ -86,7 +86,18 @@ object IptvRepository {
                 val name = item.optString("name").ifBlank { "فيلم" }
                 val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
                 val group = item.optString("category_name").ifBlank { "أفلام" }
-                result.add(TvChannel(name, "$base/movie/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$ext", "أفلام • $group", logo))
+                result.add(TvChannel(
+                    name = name,
+                    url = "$base/movie/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$ext",
+                    category = "أفلام • $group",
+                    logo = logo,
+                    mediaKind = "movie",
+                    contentId = id,
+                    groupName = name,
+                    synopsis = item.optString("plot").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+                    rating = item.optString("rating").takeIf { it.isNotBlank() && it != "null" },
+                    releaseYear = item.optString("releasedate").takeIf { it != "null" && it.length >= 4 }?.take(4)
+                ))
             }
             result
         }.getOrDefault(emptyList())
@@ -116,7 +127,23 @@ object IptvRepository {
                         val ext = safeExtension(episode.optString("container_extension"), "mp4")
                         val episodeTitle = episode.optString("title").ifBlank { "الحلقة ${episodeIndex + 1}" }
                         val url = "$base/series/${pathSegment(source.username)}/${pathSegment(source.password)}/$episodeId.$ext"
-                        result.add(TvChannel("$seriesName • $episodeTitle", url, "مسلسلات • $category • موسم $seasonKey", cover))
+                        val seriesInfo = info.optJSONObject("info")
+                        result.add(TvChannel(
+                            name = "$seriesName • $episodeTitle",
+                            url = url,
+                            category = "مسلسلات • $category • موسم $seasonKey",
+                            logo = cover,
+                            mediaKind = "series_episode",
+                            contentId = episodeId,
+                            groupId = seriesId,
+                            groupName = seriesName,
+                            synopsis = seriesInfo?.optString("plot").orEmpty().takeIf { it != "null" }.orEmpty(),
+                            rating = series.optString("rating").takeIf { it.isNotBlank() && it != "null" }
+                                ?: seriesInfo?.optString("rating")?.takeIf { it.isNotBlank() && it != "null" },
+                            releaseYear = seriesInfo?.optString("releaseDate")?.takeIf { it.isNotBlank() && it != "null" && it.length >= 4 }?.take(4),
+                            seasonNumber = seasonKey,
+                            episodeTitle = episodeTitle
+                        ))
                     }
                 }
             }
@@ -345,5 +372,14 @@ data class TvChannel(
     val url: String,
     val category: String = "عام",
     val logo: String? = null,
-    val sourceId: Int = 0
+    val sourceId: Int = 0,
+    val mediaKind: String = "live",
+    val contentId: String? = null,
+    val groupId: String? = null,
+    val groupName: String? = null,
+    val synopsis: String = "",
+    val rating: String? = null,
+    val releaseYear: String? = null,
+    val seasonNumber: String? = null,
+    val episodeTitle: String? = null
 )
