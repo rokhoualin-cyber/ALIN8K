@@ -1,6 +1,13 @@
 package com.alin8k.tv
 
 import android.os.Bundle
+import android.graphics.Bitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.delay
+import fi.iki.elonen.NanoHTTPD
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
@@ -103,6 +110,29 @@ fun Alin8KApp() {
         channelLibraryStore.saveRecent(recentChannels)
     }
     var showAdd by remember { mutableStateOf(false) }
+    var showPhonePairing by remember { mutableStateOf(false) }
+    var phonePairingUrl by remember { mutableStateOf<String?>(null) }
+    val phonePairingServer = remember(appContext) { PhoneSubscriptionServer() }
+    DisposableEffect(phonePairingServer) {
+        runCatching { phonePairingServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
+        phonePairingUrl = phonePairingServer.pairingUrl()
+        onDispose { phonePairingServer.stop() }
+    }
+    LaunchedEffect(phonePairingServer) {
+        while (true) {
+            val received = phonePairingServer.takePending()
+            if (received != null) {
+                val nextId = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1
+                val newItem = Subscription(nextId, received.name, received.type, received.address,
+                    received.username, received.password, "وصل من الهاتف • بانتظار التحقق")
+                subscriptions = subscriptions + newItem
+                subscriptionStore.save(subscriptions)
+                showPhonePairing = false
+                selected = "Paramètres"
+            }
+            delay(600)
+        }
+    }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val activeChannels = remember(channels, selectedSubscriptionId) {
@@ -257,7 +287,8 @@ fun Alin8KApp() {
                 }
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).apply() },
-                        onAdd = { showAdd = true }, onEdit = { item -> if (!item.isOfficial) editing = item },
+                        onAdd = { showAdd = true }, onAddFromPhone = { showPhonePairing = true },
+                        onEdit = { item -> if (!item.isOfficial) editing = item },
                         onDelete = { item -> if (!item.isOfficial) subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item ->
                             scope.launch {
@@ -339,6 +370,7 @@ fun Alin8KApp() {
             }
         }
     }
+    if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
         val updated = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
         subscriptionStore.save(updated)
@@ -353,6 +385,40 @@ fun Alin8KApp() {
             editing = null
         }
     }
+}
+
+@Composable
+fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
+    val qrBitmap = remember(url) {
+        url?.let { runCatching {
+            val matrix = QRCodeWriter().encode(it, BarcodeFormat.QR_CODE, 560, 560)
+            Bitmap.createBitmap(560, 560, Bitmap.Config.ARGB_8888).also { bitmap ->
+                for (x in 0 until 560) for (y in 0 until 560) {
+                    bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                }
+            }
+        }.getOrNull() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ربط الهاتف بالتلفاز • ROKHOU") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("1. خلي الهاتف والتلفاز على نفس شبكة Wi-Fi.", color = Muted)
+                Text("2. صوّر هذا الرمز بكاميرا الهاتف.", color = Color.White)
+                if (qrBitmap != null) {
+                    Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR لربط الهاتف بالتلفاز",
+                        modifier = Modifier.size(230.dp))
+                } else {
+                    Text("تعذر تحديد عنوان التلفاز على الشبكة. تأكد من اتصال التلفاز بالـ Wi-Fi ثم أعد فتح النافذة.", color = Pink)
+                }
+                Text("3. افتح الصفحة وابعث بيانات اشتراكك؛ ستصل تلقائياً إلى التلفاز.", color = Muted)
+                Text("لا تشارك رمز QR مع أشخاص آخرين.", color = Color(0xFFE7C66A), fontSize = 11.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+    )
 }
 
 @Composable
@@ -685,7 +751,8 @@ private fun SubscriptionHealthPill(isWorking: Boolean?) {
 }
 
 @Composable
-fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit, onAdd: () -> Unit, onEdit: (Subscription) -> Unit,
+fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit,
+    onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("THÈMES & ARRIÈRE-PLANS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -702,7 +769,14 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                 Text("Gestion des abonnements", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("Formats : Xtream, M3U/M3U8 et Stalker Portal", color = Muted, fontSize = 12.sp)
             }
-            Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Ajouter une source") }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Ajouter une source") }
+                OutlinedButton(onClick = onAddFromPhone) {
+                    Icon(Icons.Default.QrCode2, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Ajouter avec le téléphone")
+                }
+            }
         }
         if (subscriptions.isEmpty()) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
