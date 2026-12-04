@@ -257,13 +257,9 @@ fun HomePage(onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boo
             TextButton(onClick = onLoad, enabled = !loading) { Text(if (loading) "Chargement…" else "Actualiser") }
         }
         val brands = listOf("Netflix", "Prime Video", "Shahid", "Disney+", "Apple TV")
-        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
-            modifier = Modifier.fillMaxWidth().height(300.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            userScrollEnabled = false
-        ) { items(brands.size) { index -> PlatformBrandCard(brands[index]) { onSelect("Plateforme: " + brands[index]) } } }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(brands) { brand -> PlatformBrandCard(brand) { onSelect("Plateforme: " + brand) } }
+        }
         Text("Explorer les catégories", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(listOf("TV en direct", "Sport", "Jeunesse", "Coran", "Favoris", "Récemment vus", "Paramètres")) { name -> CategoryCard(name) { onSelect(name) } }
