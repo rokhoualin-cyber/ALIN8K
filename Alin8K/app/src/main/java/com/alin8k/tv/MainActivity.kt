@@ -67,8 +67,15 @@ fun Alin8KApp() {
     var quranSection by remember { mutableStateOf<String?>(null) }
     val appContext = LocalContext.current.applicationContext
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
+    val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
     var subscriptions by remember { mutableStateOf(subscriptionStore.load()) }
+    var favoriteChannels by remember { mutableStateOf(channelLibraryStore.loadFavorites()) }
+    var recentChannels by remember { mutableStateOf(channelLibraryStore.loadRecent()) }
     LaunchedEffect(subscriptions) { subscriptionStore.save(subscriptions) }
+    LaunchedEffect(favoriteChannels, recentChannels) {
+        channelLibraryStore.saveFavorites(favoriteChannels)
+        channelLibraryStore.saveRecent(recentChannels)
+    }
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
@@ -129,9 +136,20 @@ fun Alin8KApp() {
                     "القرآن الكريم" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }) }
                     "الرئيسية" -> HomePage(onSelect = { selected = it })
                     "استعراض المحتوى" -> BrowsePage(onSelect = { selected = it })
-                    "المفضلة" -> SimpleLibraryPage("المفضلة", "لم تضف أي عنصر إلى المفضلة بعد.", Icons.Default.Favorite, onBrowse = { selected = "استعراض المحتوى" })
-                    "آخر المشاهدة" -> SimpleLibraryPage("آخر المشاهدة", "سيظهر هنا المحتوى الذي تشاهده بعد تشغيله.", Icons.Default.History, onBrowse = { selected = "استعراض المحتوى" })
+                    "المفضلة" -> ChannelLibraryPage("المفضلة", favoriteChannels, Icons.Default.Favorite,
+                        onPlay = { channel -> playChannel(appContext, channel) },
+                        onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
+                        onBrowse = { selected = "Live TV" })
+                    "آخر المشاهدة" -> ChannelLibraryPage("آخر المشاهدة", recentChannels, Icons.Default.History,
+                        onPlay = { channel -> playChannel(appContext, channel) },
+                        onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
+                        onBrowse = { selected = "Live TV" })
                     "Live TV" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
+                        favorites = favoriteChannels.map { it.url }.toSet(),
+                        onToggleFavorite = { channel ->
+                            favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
+                                else listOf(channel) + favoriteChannels
+                        },
                         onLoad = {
                             val source = subscriptions.firstOrNull()
                             if (source == null) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
@@ -143,10 +161,8 @@ fun Alin8KApp() {
                             }
                         },
                         onPlay = { channel ->
-                            appContext.startActivity(Intent(appContext, PlaybackActivity::class.java).apply {
-                                putExtra("stream_url", channel.url); putExtra("stream_title", channel.name)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            })
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel)
                         })
                     else -> FeaturePage(selected, listOf("استعراض المحتوى", "المفضلة", "آخر المشاهدة"), "هذا القسم سيُربط بمكتبة مزودك في مراحل التطوير التالية.")
                 }
@@ -256,6 +272,56 @@ fun BrowsePage(onSelect: (String) -> Unit) {
     }
 }
 
+private fun playChannel(context: android.content.Context, channel: TvChannel) {
+    context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
+        putExtra("stream_url", channel.url)
+        putExtra("stream_title", channel.name)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    })
+}
+
+@Composable
+fun ChannelLibraryPage(
+    title: String,
+    channels: List<TvChannel>,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onPlay: (TvChannel) -> Unit,
+    onRemove: (TvChannel) -> Unit,
+    onBrowse: () -> Unit
+) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("$title • ${channels.size}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        if (channels.isEmpty()) {
+            Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(26.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (title == "المفضلة") "لم تحفظ قنوات في المفضلة بعد." else "لم تشاهد أي قناة بعد.", color = Muted)
+                    Button(onClick = onBrowse) { Text("استعراض القنوات") }
+                }
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(channels, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(13.dp)).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(channel.category, color = Muted, fontSize = 11.sp)
+                        }
+                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue) }
+                        IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", tint = Pink) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun SimpleLibraryPage(title: String, message: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onBrowse: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 28.dp),
@@ -358,7 +424,8 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 
 @Composable
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
-    error: String?, onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
+    error: String?, favorites: Set<String>, onToggleFavorite: (TvChannel) -> Unit,
+    onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by remember { mutableStateOf("الكل") }
     val categories = remember(channels) { listOf("الكل") + channels.map { it.category }.distinct().sorted() }
     val visibleChannels = if (selectedCategory == "الكل") channels else channels.filter { it.category == selectedCategory }
@@ -412,6 +479,10 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         Column(Modifier.weight(1f)) {
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(channel.category, color = Muted, fontSize = 11.sp)
+                        }
+                        IconButton(onClick = { onToggleFavorite(channel) }) {
+                            Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "إضافة للمفضلة", tint = if (channel.url in favorites) Pink else Muted)
                         }
                         IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue) }
                     }
