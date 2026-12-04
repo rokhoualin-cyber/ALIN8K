@@ -22,6 +22,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -187,7 +188,7 @@ private val sections = listOf(
     "Sport" to Icons.Default.SportsSoccer, "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
     "Explorer" to Icons.Default.Explore, "Recherche" to Icons.Default.Search, "Favoris" to Icons.Default.Favorite,
-    "Récemment vus" to Icons.Default.History, "Paramètres" to Icons.Default.Settings
+    "Récemment vus" to Icons.Default.History, "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
 
 @Composable
@@ -501,6 +502,8 @@ fun Alin8KApp() {
                             protectedSections = updated
                             parentalPrefs.edit().putStringSet("locked_sections", updated).apply()
                         })
+                    "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = { channel -> scheduleSportsReminder(activity ?: appContext, channel) })
+                    "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
@@ -2317,6 +2320,77 @@ private fun rokhSearchTerms(query: String): List<String> {
 }
 
 @Composable
+fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("RAPPELS SPORTIFS", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Text("اختَر قناة رياضية واضبط تذكيراً محلياً بعد 15 دقيقة.", color = Muted, fontSize = 12.sp)
+        if (channels.isEmpty()) {
+            Text("لم نعثر على قنوات رياضية في الاشتراك الحالي. حمّل قائمة القنوات أو جرّب اشتراكاً آخر.", color = Muted)
+        } else {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(channels.distinctBy { it.url }, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.SportsSoccer, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(channel.category, color = Muted, fontSize = 10.sp)
+                        }
+                        Button(onClick = { onSchedule(channel) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                            Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("تذكير 15 د", fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Text("التذكير محلي على هذا الجهاز، وليس جدول مباريات مباشراً من المزوّد.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+fun WatchPartyPage(channels: List<TvChannel>) {
+    val context = LocalContext.current
+    var selected by remember(channels) { mutableStateOf(channels.firstOrNull()) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("ROKHOU WATCH PARTY", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Text("اختَر المحتوى وابعث دعوة لأصدقائك باش تشاهدوا نفس البرنامج.", color = Muted, fontSize = 12.sp)
+        if (channels.isEmpty()) {
+            Text("حمّل اشتراكاً يحتوي على قنوات أو أفلام أو مسلسلات أولاً.", color = Muted)
+        } else {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(channels.distinctBy { it.url }, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().background(if (selected?.url == channel.url) Color(0xFF26314A) else Panel, RoundedCornerShape(10.dp))
+                        .clickable { selected = channel }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (channel.mediaKind == "live") Icons.Default.LiveTv else Icons.Default.Movie,
+                            null, tint = Color(0xFFE9BE68))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.groupName ?: channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(channel.category, color = Muted, fontSize = 10.sp)
+                        }
+                        if (selected?.url == channel.url) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFFE9BE68))
+                    }
+                }
+            }
+            Button(onClick = {
+                val channel = selected ?: return@Button
+                val invite = "دعوة مشاهدة من ROKHOU CINEMA\nالمحتوى: ${channel.groupName ?: channel.name}\nافتح التطبيق واختر نفس المحتوى. استعمل اشتراكك وبيانات الدخول الخاصة بك؛ لم تتم مشاركة رابط الاشتراك."
+                val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, invite) }
+                context.startActivity(Intent.createChooser(send, "إرسال دعوة Watch Party"))
+            }, enabled = selected != null, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.GroupAdd, null)
+                Spacer(Modifier.width(7.dp))
+                Text("إرسال دعوة")
+            }
+        }
+        Text("هذه دعوة مشاركة فقط؛ مزامنة التشغيل والدردشة المباشرة بين الأجهزة تتطلب خادماً مشتركاً غير مفعّل حالياً.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
 fun GlobalSearchPage(
     channels: List<TvChannel>,
     favorites: Set<String>,
@@ -2324,6 +2398,11 @@ fun GlobalSearchPage(
     onPlay: (TvChannel) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            query = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        }
+    }
     val normalized = query.trim()
     val terms = remember(normalized) { rokhSearchTerms(normalized) }
     val results = remember(channels, terms) {
@@ -2363,9 +2442,22 @@ fun GlobalSearchPage(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
             singleLine = true, placeholder = { Text("مثلاً: أكشن، رعب، كوميديا، كرة القدم…") },
             leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFE9BE68)) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                Icon(Icons.Default.Close, contentDescription = "Effacer")
-            } }
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        val speechIntent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-DZ")
+                            putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "قل ماذا تريد أن تشاهد")
+                        }
+                        runCatching { speechLauncher.launch(speechIntent) }
+                            .onFailure { android.widget.Toast.makeText(context, "التعرّف الصوتي غير متاح على هذا الجهاز", android.widget.Toast.LENGTH_SHORT).show() }
+                    }) { Icon(Icons.Default.Mic, contentDescription = "البحث الصوتي", tint = Color(0xFFE9BE68)) }
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Effacer")
+                    }
+                }
+            }
         )
         if (normalized.isBlank()) {
             Text("اكتشف حسب مزاجك", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
