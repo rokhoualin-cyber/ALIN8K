@@ -242,11 +242,16 @@ fun Alin8KApp() {
                 try {
                     // Publish live TV as soon as it is fetched; VOD/series catalogue may take longer.
                     val liveChannels = IptvRepository.load(source)
-                    if (liveChannels.isEmpty()) {
-                        throw IllegalStateException("Le fournisseur n'a retourné aucune chaîne TV.")
-                    }
                     loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
                     channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
+
+                    // VOD and series may be available even when the provider has no live channels.
+                    val extraContent = IptvRepository.loadExtras(source)
+                    loaded.addAll(extraContent.map { it.copy(sourceId = source.id) })
+                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
+                    if (liveChannels.isEmpty() && extraContent.isEmpty()) {
+                        throw IllegalStateException("Le fournisseur n'a retourné ni chaînes TV ni films/séries.")
+                    }
                     subscriptions = subscriptions.map {
                         if (it.id == source.id) it.copy(
                             status = "Connexion réussie",
@@ -255,10 +260,6 @@ fun Alin8KApp() {
                             lastTestAt = System.currentTimeMillis()
                         ) else it
                     }
-
-                    val extraContent = IptvRepository.loadExtras(source)
-                    loaded.addAll(extraContent.map { it.copy(sourceId = source.id) })
-                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                 } catch (e: Exception) {
                     val reason = (e.message ?: "تعذر الاتصال").take(160)
                     failures.add(source.name + ": " + reason)
@@ -313,8 +314,7 @@ fun Alin8KApp() {
             if (selected != "Accueil") {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(themeSurface(selectedTheme).copy(alpha = .96f))
-                    .border(1.dp, themeAccent(selectedTheme).copy(alpha = .42f))
+                    .background(Color.Transparent)
                     .padding(horizontal = 22.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -331,8 +331,6 @@ fun Alin8KApp() {
                         val active = selected == name
                         Row(
                             Modifier
-                                .background(if (active) themeAccent(selectedTheme).copy(alpha = .20f) else Color.Transparent, RoundedCornerShape(22.dp))
-                                .border(if (active) 1.dp else 0.dp, if (active) themeAccent(selectedTheme) else Color.Transparent, RoundedCornerShape(22.dp))
                                 .clickable { navigateToSection(name) }
                                 .focusable()
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -357,17 +355,18 @@ fun Alin8KApp() {
             }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (selected != "Accueil") SectionBackdrop(selected)
+                val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
+                if (selected != "Accueil") SectionBackdrop(visualSection)
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
                     Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
                 )).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 if (selected != "Accueil") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ROKHOU  •  ${sectionEyebrow(selected)}", color = sectionAccent(selected), fontSize = 10.sp, letterSpacing = 1.7.sp)
-                        Text(selected, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                        Text("ROKHOU  •  ${sectionEyebrow(visualSection)}", color = sectionAccent(visualSection), fontSize = 10.sp, letterSpacing = 1.7.sp)
+                        Text(visualSection, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
                     }
-                    Text(sectionTagline(selected), color = sectionAccent(selected), fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    Text(sectionTagline(visualSection), color = sectionAccent(visualSection), fontSize = 10.sp, letterSpacing = 1.2.sp)
                 }
                 Spacer(Modifier.height(18.dp))
                 }
@@ -420,14 +419,20 @@ fun Alin8KApp() {
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
-                        onPlay = { channel -> playChannel(appContext, channel) },
+                        onPlay = { channel ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel)
+                        },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
                     "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels, Icons.Default.History,
-                        onPlay = { channel -> playChannel(appContext, channel) },
+                        onPlay = { channel ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel)
+                        },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
-                    "TV en direct" -> ChannelsPage(activeChannels, subscriptions, loadingChannels, channelError,
+                    "TV en direct" -> ChannelsPage(activeChannels.filter { it.mediaKind == "live" }, subscriptions, loadingChannels, channelError,
                         favorites = favoriteChannels.map { it.url }.toSet(),
                         selectedSubscriptionId = selectedSubscriptionId,
                         onSelectSubscription = { id ->
@@ -720,66 +725,63 @@ private fun platformTerms(platform: String): List<String> = when (platform) {
 }
 
 @Composable
-fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, error: String?, onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
+fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, error: String?,
+    onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
     var query by rememberSaveable(platform) { mutableStateOf("") }
     val terms = remember(platform) { platformTerms(platform) }
     val matching = remember(channels, platform) {
-        channels.filter { ch -> val value = (ch.name + " " + ch.category).lowercase(); terms.any { value.contains(it.lowercase()) } }
-    }
-    val visible = remember(matching, query) { if (query.isBlank()) matching else matching.filter { it.name.contains(query, true) || it.category.contains(query, true) } }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(platform, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("${matching.size} عنصر متاح في اشتراكك", color = Muted, fontSize = 12.sp)
-            }
-            Button(onClick = onLoad, enabled = !loading) { Icon(Icons.Default.Refresh, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(if (loading) "Chargement…" else "Actualiser") }
+        channels.filter { ch ->
+            val value = (ch.name + " " + ch.category).lowercase(Locale.ROOT)
+            terms.any { value.contains(it.lowercase(Locale.ROOT)) }
         }
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Rechercher dans $platform") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
+    }
+    val visible = remember(matching, query) {
+        if (query.isBlank()) matching else matching.filter { it.name.contains(query, true) || it.category.contains(query, true) }
+    }
+    val accent = sectionAccent("Plateforme: $platform")
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("ROKHOU • STREAMING COLLECTION", color = accent, fontSize = 9.sp,
+                    letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+                Text(platform, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                Text("${matching.size} programmes identifiés dans votre catalogue", color = Muted, fontSize = 11.sp)
+            }
+            TextButton(onClick = onLoad, enabled = !loading) {
+                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent)
+                Text("Actualiser", color = accent)
+            }
+        }
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Rechercher dans $platform") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         when {
-            channels.isEmpty() && !loading -> Text("أضف اشتراكاً ثم حدّث المحتوى لعرض العناصر المتاحة.", color = Muted)
-            matching.isEmpty() -> Text("لا توجد قنوات أو مجموعات باسم $platform في اشتراكك حالياً.", color = Muted)
-            visible.isEmpty() -> Text("لا توجد نتائج مطابقة.", color = Muted)
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(visible, key = { it.url }) { ch ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(13.dp)).clickable { onPlay(ch) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = ch.name, modifier = Modifier.size(48.dp), contentScale = ContentScale.Fit)
-                        else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Blue, modifier = Modifier.size(42.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) { Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold); Text(ch.category, color = Muted, fontSize = 11.sp) }
-                        Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue)
+            channels.isEmpty() && !loading -> Text("Ajoutez un abonnement puis actualisez le catalogue.", color = Muted)
+            matching.isEmpty() -> Text("Aucun contenu de cette plateforme n’a été identifié dans les noms ou catégories du fournisseur.",
+                color = Muted, fontSize = 12.sp)
+            visible.isEmpty() -> Text("Aucun résultat correspondant.", color = Muted)
+            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                items(visible, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().clickable { onPlay(channel) }.focusable().padding(vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
+                            modifier = Modifier.size(width = 92.dp, height = 62.dp), contentScale = ContentScale.Fit)
+                        else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent, modifier = Modifier.size(35.dp))
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(channel.category, color = Muted, fontSize = 10.sp)
+                        }
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Lire", tint = accent)
                     }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .20f)))
                 }
             }
         }
     }
 }
-
-@Composable
-fun CategoryCard(name: String, onClick: () -> Unit) {
-    val color = when (name) {
-        "TV en direct" -> Blue; "Films" -> Purple; "Séries" -> Pink
-        "Sport" -> Color(0xFF36D6A0); else -> Blue.copy(.8f)
-    }
-    Column(
-        Modifier.width(145.dp).height(112.dp)
-            .background(Brush.linearGradient(listOf(color.copy(.52f), Color(0xFF17264A), Color(0xFF0A1026))), RoundedCornerShape(18.dp))
-            .border(1.dp, color.copy(.65f), RoundedCornerShape(18.dp))
-            .clickable { onClick() }.focusable().padding(14.dp),
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        Box(Modifier.size(44.dp).background(Brush.radialGradient(listOf(color.copy(.48f), color.copy(.08f))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            Icon(categoryIcon(name), contentDescription = name, tint = Color.White, modifier = Modifier.size(29.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("OPEN SECTION  ›", color = color, fontSize = 9.sp, letterSpacing = 1.sp)
-    }
-}
-
-
 
 private fun sectionAccent(section: String): Color = when (section) {
     "TV en direct" -> Color(0xFF55D9F2)
@@ -790,9 +792,17 @@ private fun sectionAccent(section: String): Color = when (section) {
     "Paramètres" -> Color(0xFF9DBBFF)
     "Favoris" -> Color(0xFFFF7E9D)
     "Récemment vus" -> Color(0xFF80D8D0)
-    "Coran" -> Color(0xFF9ED6A5)
+    "Coran", "قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار" -> Color(0xFF9ED6A5)
     "Explorer" -> Color(0xFFB5C7FF)
-    else -> Color(0xFFE7C66A)
+    "Ramadan" -> Color(0xFFE7C66A)
+    else -> when {
+        section.startsWith("Plateforme: Netflix") -> Color(0xFFE50914)
+        section.startsWith("Plateforme: Prime Video") -> Color(0xFF00A8E0)
+        section.startsWith("Plateforme: Disney+") -> Color(0xFF78A7FF)
+        section.startsWith("Plateforme: Shahid") -> Color(0xFFFFC400)
+        section.startsWith("Plateforme: Apple TV") -> Color.White
+        else -> Color(0xFFE7C66A)
+    }
 }
 
 private fun sectionEyebrow(section: String): String = when (section) {
@@ -800,11 +810,14 @@ private fun sectionEyebrow(section: String): String = when (section) {
     "Films" -> "CINEMA • MOVIE LIBRARY"
     "Séries" -> "SERIES • EPISODES"
     "Sport" -> "SPORT • LIVE ACTION"
+    "Jeunesse" -> "KIDS • FAMILY CHANNELS"
+    "Ramadan" -> "RAMADAN • SPIRITUAL PROGRAMMES"
     "Paramètres" -> "CONTROL CENTER • SETTINGS"
     "Favoris" -> "YOUR PERSONAL COLLECTION"
     "Récemment vus" -> "CONTINUE WATCHING"
     "Coran" -> "QURAN • SPIRITUAL"
-    else -> "ROKHOU • PREMIUM EXPERIENCE"
+    "Explorer" -> "DISCOVER • ALL YOUR UNIVERSES"
+    else -> if (section.startsWith("Plateforme:")) "STREAMING • COLLECTION" else section
 }
 
 private fun sectionTagline(section: String): String = when (section) {
@@ -812,10 +825,14 @@ private fun sectionTagline(section: String): String = when (section) {
     "Films" -> "LE GRAND ÉCRAN CHEZ VOUS"
     "Séries" -> "VOS HISTOIRES, À VOTRE RYTHME"
     "Sport" -> "VIVEZ CHAQUE MOMENT"
+    "Jeunesse" -> "UN MONDE DE DÉCOUVERTES"
+    "Ramadan" -> "UN MOMENT DE PAIX ET DE PARTAGE"
     "Paramètres" -> "PERSONNALISEZ VOTRE EXPÉRIENCE"
     "Favoris" -> "VOS CONTENUS PRÉFÉRÉS"
     "Récemment vus" -> "REPRENEZ LÀ OÙ VOUS EN ÉTIEZ"
-    else -> "DÉCOUVREZ VOTRE UNIVERS"
+    "Coran" -> "LECTURE • RÉCITATION • SPIRITUALITÉ"
+    "Explorer" -> "VOTRE CONTENU, VOTRE UNIVERS"
+    else -> if (section.startsWith("Plateforme:")) "VOS PROGRAMMES À LA UNE" else "DÉCOUVREZ VOTRE UNIVERS"
 }
 
 @Composable
@@ -829,17 +846,23 @@ private fun SectionBackdrop(section: String) {
         "Paramètres" -> "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2200&q=85"
         "Favoris" -> "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=2200&q=85"
         "Récemment vus" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2200&q=85"
-        "Coran" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2200&q=85"
+        "Coran", "قارئ القرآن الكريم" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2200&q=85"
+        "المصحف الشريف" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2200&q=85"
+        "مواقيت الصلاة" -> "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=85"
+        "الأذكار" -> "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=85"
+        "Ramadan" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2200&q=85"
+        "Explorer" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85"
+        "Plateforme: Netflix" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2200&q=85"
+        "Plateforme: Prime Video" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2200&q=85"
+        "Plateforme: Disney+" -> "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2200&q=85"
+        "Plateforme: Shahid" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2200&q=85"
+        "Plateforme: Apple TV" -> "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2200&q=85"
         else -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85"
     }
     val accent = sectionAccent(section)
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(
-            model = image,
-            contentDescription = "Arrière-plan ${section}",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        AsyncImage(model = image, contentDescription = "Arrière-plan $section",
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xDD050914), Color(0x99050914), Color(0xF2050914)))
         ))
@@ -866,27 +889,38 @@ private fun categoryIcon(name: String) = when (name) {
 
 @Composable
 fun BrowsePage(onSelect: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Explorez les catégories", color = Muted, fontSize = 13.sp)
-        listOf(
-            Triple("TV en direct", "Télévision en direct", Icons.Default.LiveTv),
-            Triple("Films", "Bibliothèque de films", Icons.Default.Movie),
-            Triple("Séries", "Séries et épisodes", Icons.Default.Theaters),
-            Triple("Sport", "Chaînes et programmes sportifs", Icons.Default.SportsSoccer),
-            Triple("Jeunesse", "Programmes jeunesse", Icons.Default.ChildCare)
-        ).forEach { (name, description, icon) ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
-                .border(1.dp, Blue.copy(.25f), RoundedCornerShape(15.dp))
-                .clickable { onSelect(name) }.focusable().padding(18.dp),
+    val destinations = listOf(
+        Triple("TV en direct", "CHAÎNES • DIRECT ET BOUQUETS", Icons.Default.LiveTv),
+        Triple("Films", "CINÉMA • AFFICHES ET COLLECTIONS", Icons.Default.Movie),
+        Triple("Séries", "SÉRIES • SAISONS ET ÉPISODES", Icons.Default.Theaters),
+        Triple("Sport", "SPORT • CHAÎNES ET RENCONTRES", Icons.Default.SportsSoccer),
+        Triple("Jeunesse", "JEUNESSE • DESSINS ANIMÉS", Icons.Default.ChildCare),
+        Triple("Ramadan", "RAMADAN • PROGRAMMES SPÉCIAUX", Icons.Default.Mosque),
+        Triple("Coran", "CORAN • LECTURE ET RÉCITATION", Icons.Default.MenuBook)
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Text("ROKHOU / EXPLORER", color = sectionAccent("Explorer"), fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("Choisissez votre univers", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+        Text("Chaque rubrique possède son propre univers visuel et sa navigation.", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(18.dp))
+        destinations.forEachIndexed { index, destination ->
+            val (name, subtitle, icon) = destination
+            Row(Modifier.fillMaxWidth().clickable { onSelect(name) }.focusable().padding(vertical = 15.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(description, color = Muted, fontSize = 12.sp)
+                Text((index + 1).toString().padStart(2, '0'), color = sectionAccent(name),
+                    fontSize = 17.sp, fontWeight = FontWeight.Light, modifier = Modifier.width(42.dp))
+                Icon(icon, contentDescription = null, tint = sectionAccent(name), modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(15.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(subtitle, color = Muted, fontSize = 9.sp, letterSpacing = 1.1.sp)
                 }
-                Icon(Icons.Default.ChevronRight, contentDescription = "فتح", tint = Blue)
+                Icon(Icons.Default.ArrowForward, contentDescription = "Ouvrir $name",
+                    tint = sectionAccent(name), modifier = Modifier.size(19.dp))
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .12f)))
         }
     }
 }
@@ -917,54 +951,69 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
 }
 
 @Composable
-fun ChannelLibraryPage(
-    title: String,
-    channels: List<TvChannel>,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onPlay: (TvChannel) -> Unit,
-    onRemove: (TvChannel) -> Unit,
-    onBrowse: () -> Unit
-) {
+fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
+    icon: androidx.compose.ui.graphics.vector.ImageVector, onPlay: (TvChannel) -> Unit,
+    onRemove: (TvChannel) -> Unit, onBrowse: () -> Unit) {
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var query by rememberSaveable(title) { mutableStateOf("") }
+    val accent = if (title == "Favoris") Color(0xFFFF7E9D) else Color(0xFF80D8D0)
     val context = LocalContext.current
+    val visible = remember(channels, query) {
+        if (query.isBlank()) channels else channels.filter { it.name.contains(query, true) || it.category.contains(query, true) }
+    }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(10.dp))
-            Text("$title • ${channels.size}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (quadSelection.size == 4) {
-                Button(onClick = { playQuadChannels(context, quadSelection) }) {
-                    Text("Lancer Quad View")
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(if (title == "Favoris") "VOTRE COLLECTION PERSONNELLE" else "REPRENDRE LA LECTURE",
+                    color = accent, fontSize = 9.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+                Text(if (title == "Favoris") "Mes favoris" else "Récemment regardés",
+                    color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text("${channels.size} éléments enregistrés", color = Muted, fontSize = 11.sp)
+            }
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
+            if (quadSelection.size == 4) TextButton(onClick = { playQuadChannels(context, quadSelection) }) {
+                Icon(Icons.Default.GridView, contentDescription = null, tint = accent); Text("Quad View", color = accent)
             }
         }
         if (channels.isEmpty()) {
-            Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(26.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (title == "Favoris") "Aucune chaîne dans vos favoris." else "Aucun contenu récemment regardé.", color = Muted)
-                    Button(onClick = onBrowse) { Text("Explorer les chaînes") }
-                }
+            Column(Modifier.fillMaxWidth().padding(top = 35.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(48.dp))
+                Text(if (title == "Favoris") "Votre collection est encore vide." else "Aucun contenu regardé récemment.",
+                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Ajoutez des chaînes ou lancez un programme pour le retrouver ici.", color = Muted, fontSize = 11.sp)
+                TextButton(onClick = onBrowse) { Text("Explorer le contenu", color = accent) }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(channels, key = { it.url }) { channel ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(13.dp)).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text(channel.category, color = Muted, fontSize = 11.sp)
+            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, label = { Text("Rechercher dans $title") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
+            if (visible.isEmpty()) Text("Aucun résultat correspondant.", color = Muted)
+            else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                items(visible, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
+                            modifier = Modifier.size(width = 82.dp, height = 58.dp), contentScale = ContentScale.Crop)
+                        else Icon(when (channel.mediaKind) {
+                            "movie" -> Icons.Default.Movie
+                            "series_episode" -> Icons.Default.Theaters
+                            else -> Icons.Default.LiveTv
+                        }, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(channel.groupName ?: channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
-                        val isQuadSelected = quadSelection.any { it.url == channel.url }
+                        val chosen = quadSelection.any { it.url == channel.url }
                         IconButton(onClick = {
-                            quadSelection = if (isQuadSelected) quadSelection.filterNot { it.url == channel.url }
+                            quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
                                 else if (quadSelection.size < 4) quadSelection + channel else quadSelection.drop(1) + channel
-                        }) { Icon(if (isQuadSelected) Icons.Default.CheckCircle else Icons.Default.AddBox,
-                            contentDescription = "Sélection Quad View", tint = if (isQuadSelected) Blue else Muted) }
-                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue) }
-                        IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer", tint = Pink) }
+                        }) { Icon(if (chosen) Icons.Default.CheckCircle else Icons.Default.AddBox,
+                            contentDescription = "Sélection Quad View", tint = if (chosen) accent else Muted) }
+                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = accent) }
+                        IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Retirer", tint = Pink) }
                     }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .18f)))
                 }
             }
         }
@@ -1074,18 +1123,17 @@ fun ThemeSelectionDialog(selectedTheme: String, onSelect: (String) -> Unit) {
 
 @Composable
 private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF171A2C)).border(1.dp, Color(0x55E9BE68), RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Muted, fontSize = 11.sp)
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = Muted, fontSize = 11.sp)
+            }
+            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = if (expanded) "Réduire" else "Développer", tint = Color(0xFFE9BE68))
         }
-        Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = if (expanded) "Réduire" else "Développer", tint = Color(0xFFE9BE68))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x44E9BE68)))
     }
 }
 
@@ -1216,7 +1264,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                         subscriptions.forEach { source ->
                             val started = System.currentTimeMillis()
                             try {
-                                val found = IptvRepository.load(source)
+                                val found = IptvRepository.loadAll(source)
                                 lines.add("✓ ${source.name} : ${found.size} éléments • ${System.currentTimeMillis() - started} ms")
                             } catch (error: Exception) {
                                 lines.add("✕ ${source.name} : ${(error.message ?: "Erreur inconnue").take(110)}")
@@ -1746,199 +1794,274 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 
 
 private fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
-    val value = "${channel.category} ${channel.name}".lowercase()
+    when (section) {
+        "Films" -> if (channel.mediaKind == "movie") return true
+        "Séries" -> if (channel.mediaKind == "series_episode") return true
+    }
+    val value = "${channel.category} ${channel.name}".lowercase(Locale.ROOT)
     val terms = when (section) {
-        "Films" -> listOf("movie", "movies", "film", "films", "vod", "Films", "فيلم", "أفلام", "سينما")
-        "Séries" -> listOf("series", "serial", "season", "مسلسل", "Séries", "دراما")
-        "Sport" -> listOf("sport", "sports", "bein", "ssc", "football", "soccer", "رياضة", "رياضى", "كرة")
-        "Jeunesse" -> listOf("kids", "children", "cartoon", "animation", "أطفال", "طفل", "كرتون")
-        "Ramadan" -> listOf("ramadan", "Ramadan", "قرآن", "quran", "islam", "اسلام")
+        "Films" -> listOf("movie", "movies", "film", "films", "vod", "cinema", "cinéma", "فيلم", "أفلام", "سينما")
+        "Séries" -> listOf("series", "serial", "season", "episode", "مسلسل", "مسلسلات", "séries", "دراما")
+        "Sport" -> listOf("sport", "sports", "bein", "ssc", "football", "soccer", "espn", "eurosport", "sport tv", "f1", "formula 1", "رياضة", "رياضى", "كرة")
+        "Jeunesse" -> listOf("kids", "children", "cartoon", "animation", "junior", "jeunesse", "family", "nickelodeon", "boomerang", "tiji", "أطفال", "طفل", "كرتون")
+        "Ramadan" -> listOf("ramadan", "رمضان", "قرآن", "quran", "islam", "اسلام", "islamic")
         else -> emptyList()
     }
     return terms.any { value.contains(it) }
 }
 
 @Composable
-fun MediaCategoryPage(
-    title: String,
-    channels: List<TvChannel>,
-    loading: Boolean,
-    error: String?,
-    onLoad: () -> Unit,
-    onPlay: (TvChannel, List<TvChannel>) -> Unit
-) {
+fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean, error: String?,
+    onLoad: () -> Unit, onPlay: (TvChannel, List<TvChannel>) -> Unit) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
+    val isSeries = title == "Séries"
     val matching = remember(channels, title) { channels.filter { channelMatchesSection(it, title) } }
-    val displayItems = remember(matching, title) {
-        if (title == "Séries") {
-            matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
-                .values.mapNotNull { it.firstOrNull() }
-        } else matching
+    val displayItems = remember(matching, isSeries) {
+        if (isSeries) matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
+            .values.mapNotNull { it.firstOrNull() } else matching
     }
-    val visible = remember(displayItems, query, title) {
+    val visible = remember(displayItems, query) {
         if (query.isBlank()) displayItems else displayItems.filter {
-            it.name.contains(query, ignoreCase = true) ||
-                (it.groupName ?: "").contains(query, ignoreCase = true) ||
-                it.category.contains(query, ignoreCase = true)
+            it.name.contains(query, true) || (it.groupName ?: "").contains(query, true) || it.category.contains(query, true)
         }
     }
+    val accent = sectionAccent(title)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(if (title == "Séries") "${displayItems.size} séries • ${matching.size} épisodes" else "${matching.size} éléments dans votre abonnement",
-                    color = Muted, fontSize = 12.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(when (title) {
+                    "Films" -> "CINÉMA • COLLECTION"
+                    "Séries" -> "SÉRIES • PARCOURS ET ÉPISODES"
+                    "Sport" -> "SPORT • ACTION EN DIRECT"
+                    "Jeunesse" -> "FAMILLE • UNIVERS JEUNESSE"
+                    "Ramadan" -> "RAMADAN • PROGRAMMES CHOISIS"
+                    else -> "ROKHOU • MÉDIATHÈQUE"
+                }, color = accent, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                Text(when (title) {
+                    "Films" -> "Le grand écran"
+                    "Séries" -> "Vos séries"
+                    "Sport" -> "Toute l’action"
+                    "Jeunesse" -> "Place à l’imagination"
+                    "Ramadan" -> "Le rendez-vous du mois"
+                    else -> title
+                }, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
+                    else "${matching.size} programmes disponibles", color = Muted, fontSize = 11.sp)
             }
-            Button(onClick = onLoad, enabled = !loading) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(if (loading) "Chargement…" else "Actualiser le contenu")
+            TextButton(onClick = onLoad, enabled = !loading) {
+                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent)
+                Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 11.sp)
             }
         }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("Rechercher dans $title") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
-        )
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text(when (title) {
+                "Films" -> "Rechercher un film"
+                "Séries" -> "Rechercher une série"
+                "Sport" -> "Rechercher une chaîne ou un sport"
+                "Jeunesse" -> "Rechercher un programme jeunesse"
+                "Ramadan" -> "Rechercher dans les programmes"
+                else -> "Rechercher"
+            }) }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
-            Text("Chargez votre abonnement pour afficher le contenu de cette rubrique.", color = Muted)
-        } else if (displayItems.isEmpty()) {
-            Text("Aucun élément classé ici. Le catalogue dépend du contenu proposé par votre fournisseur.", color = Muted)
+            Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
         } else if (visible.isEmpty()) {
-            Text("Aucun résultat correspondant.", color = Muted)
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(visible, key = {
-                    if (title == "Séries") "series:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}"
-                    else it.url
-                }) { channel ->
-                    val displayTitle = if (title == "Séries") channel.groupName ?: channel.name.substringBefore(" • ") else channel.name
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(Panel, RoundedCornerShape(14.dp))
-                            .border(1.dp, Blue.copy(.2f), RoundedCornerShape(14.dp))
-                            .clickable { selectedItem = channel }
-                            .padding(11.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (!channel.logo.isNullOrBlank()) {
-                            AsyncImage(
-                                model = channel.logo,
-                                contentDescription = displayTitle,
-                                modifier = Modifier.size(width = 72.dp, height = 94.dp).clip(RoundedCornerShape(9.dp))
-                                    .background(Color(0xFF202842)),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Box(Modifier.size(width = 72.dp, height = 94.dp).background(Color(0xFF202842), RoundedCornerShape(9.dp)),
-                                contentAlignment = Alignment.Center) {
-                                Icon(categoryIcon(title), contentDescription = null, tint = Blue, modifier = Modifier.size(34.dp))
+            Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(categoryIcon(title), contentDescription = null, tint = accent, modifier = Modifier.size(32.dp))
+                Text(if (query.isBlank()) "Aucun contenu disponible dans cette rubrique." else "Aucun résultat pour cette recherche.",
+                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Le contenu dépend des groupes et des données de votre fournisseur.", color = Muted, fontSize = 11.sp)
+            }
+        } else when (title) {
+            "Films" -> {
+                Text("À L’AFFICHE • ${visible.size} TITRES", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    contentPadding = PaddingValues(end = 12.dp, bottom = 12.dp)) {
+                    items(visible, key = { it.url }) { film ->
+                        Column(Modifier.width(150.dp).clickable { selectedItem = film }.focusable(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
+                                modifier = Modifier.fillMaxWidth().height(210.dp), contentScale = ContentScale.Crop)
+                            else Box(Modifier.fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Movie, contentDescription = null, tint = accent, modifier = Modifier.size(40.dp))
+                            }
+                            Text(film.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                film.releaseYear?.let { Text(it, color = Muted, fontSize = 10.sp) }
+                                film.rating?.let { Text("★ $it", color = accent, fontSize = 10.sp) }
                             }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(displayTitle, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2)
-                            Text(channel.category, color = Muted, fontSize = 11.sp, maxLines = 2)
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                channel.releaseYear?.let { Text(it, color = Muted, fontSize = 10.sp) }
-                                channel.rating?.let { Text("★ $it", color = Color(0xFFE9BE68), fontSize = 10.sp) }
-                            }
-                            Text(if (title == "Séries") "Voir les saisons et épisodes" else "Voir les détails",
-                                color = Color(0xFFE9BE68), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Blue)
                     }
                 }
             }
-        }
-    }
-
-    selectedItem?.let { item ->
-        val isSeries = title == "Séries"
-        val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
-        val episodes = if (isSeries) matching.filter {
-            "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" == groupKey
-        } else listOf(item)
-        AlertDialog(
-            onDismissRequest = { selectedItem = null },
-            title = { Text(if (isSeries) item.groupName ?: item.name.substringBefore(" • ") else item.name) },
-            text = {
-                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    if (!item.logo.isNullOrBlank()) AsyncImage(
-                        model = item.logo, contentDescription = item.groupName ?: item.name,
-                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item.releaseYear?.let { Text(it, color = Muted, fontSize = 11.sp) }
-                        item.rating?.let { Text("★ $it", color = Color(0xFFE9BE68), fontSize = 11.sp) }
-                    }
-                    if (item.synopsis.isNotBlank()) Text(item.synopsis, color = Color.White, fontSize = 12.sp)
-                    if (isSeries) {
-                        Text("${episodes.size} épisodes disponibles", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        episodes.groupBy { it.seasonNumber ?: "1" }.toList()
-                            .sortedBy { it.first.toIntOrNull() ?: 9999 }
-                            .forEach { (season, seasonItems) ->
-                                Text("Saison $season", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                                seasonItems.forEach { episode ->
-                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFF202842)).clickable {
-                                            selectedItem = null
-                                            onPlay(episode, episodes)
-                                        }.padding(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Blue)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(episode.episodeTitle ?: episode.name.substringAfter(" • ", episode.name),
-                                            color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
-                                        Text("Lire", color = Color(0xFFE9BE68), fontSize = 10.sp)
-                                    }
-                                }
+            "Séries" -> {
+                Text("VOTRE SÉLECTION • SAISONS ET ÉPISODES", color = accent, fontSize = 9.sp,
+                    letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    items(visible, key = { "series:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
+                        Row(Modifier.fillMaxWidth().clickable { selectedItem = serie }.focusable().padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
+                                modifier = Modifier.size(width = 132.dp, height = 82.dp), contentScale = ContentScale.Crop)
+                            else Icon(Icons.Default.Theaters, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
+                            Spacer(Modifier.width(15.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(serie.groupName ?: serie.name.substringBefore(" • "), color = Color.White,
+                                    fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                Text(serie.category, color = Muted, fontSize = 10.sp, maxLines = 2)
+                                Text("VOIR LES ÉPISODES  →", color = accent, fontSize = 9.sp, letterSpacing = 1.sp)
                             }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .22f)))
                     }
                 }
-            },
-            confirmButton = {
-                if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
-                else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
-            },
-            dismissButton = { if (!isSeries) TextButton(onClick = { selectedItem = null }) { Text("Fermer") } }
-        )
+            }
+            "Sport" -> {
+                Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp, letterSpacing = 1.3.sp,
+                    fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    items(visible, key = { it.url }) { channel ->
+                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("LIVE", color = Color(0xFFFF6578), fontSize = 9.sp, fontWeight = FontWeight.Black,
+                                modifier = Modifier.width(45.dp))
+                            if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
+                            else Icon(Icons.Default.SportsSoccer, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text(channel.category, color = Muted, fontSize = 10.sp)
+                            }
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Lire", tint = accent)
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .12f)))
+                    }
+                }
+            }
+            "Jeunesse" -> {
+                Text("DÉCOUVRIR • APPRENDRE • S’AMUSER", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    items(visible, key = { it.url }) { channel ->
+                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.ChildCare, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(channel.category, color = Muted, fontSize = 10.sp)
+                            }
+                            Text("REGARDER", color = accent, fontSize = 9.sp, letterSpacing = .8.sp)
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .2f)))
+                    }
+                }
+            }
+            "Ramadan" -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Mosque, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text("PROGRAMMES DU RAMADAN", color = accent, fontSize = 10.sp,
+                        letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                }
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    items(visible, key = { it.url }) { channel ->
+                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("☾", color = accent, fontSize = 24.sp, modifier = Modifier.width(42.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(channel.category, color = Muted, fontSize = 10.sp)
+                            }
+                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent)
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .18f)))
+                    }
+                }
+            }
+            else -> LazyColumn(Modifier.weight(1f)) {
+                items(visible, key = { it.url }) { channel ->
+                    Text(channel.name, Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.padding(14.dp), color = Color.White)
+                }
+            }
+        }
+        selectedItem?.let { item ->
+            val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
+            val episodes = if (isSeries) matching.filter {
+                "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" == groupKey
+            }.sortedWith(compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name })) else listOf(item)
+            AlertDialog(
+                onDismissRequest = { selectedItem = null },
+                title = { Text(if (isSeries) item.groupName ?: item.name.substringBefore(" • ") else item.name) },
+                text = {
+                    Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.groupName ?: item.name,
+                            modifier = Modifier.fillMaxWidth().height(160.dp), contentScale = ContentScale.Crop)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item.releaseYear?.let { Text(it, color = Muted, fontSize = 11.sp) }
+                            item.rating?.let { Text("★ $it", color = accent, fontSize = 11.sp) }
+                        }
+                        if (item.synopsis.isNotBlank()) Text(item.synopsis, color = Color.White, fontSize = 12.sp)
+                        if (isSeries) {
+                            Text("${episodes.size} épisodes disponibles", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            episodes.groupBy { it.seasonNumber ?: "1" }.toList().sortedBy { it.first.toIntOrNull() ?: 9999 }
+                                .forEach { (season, seasonItems) ->
+                                    Text("SAISON $season", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    seasonItems.forEachIndexed { index, episode ->
+                                        Row(Modifier.fillMaxWidth().clickable { selectedItem = null; onPlay(episode, episodes) }
+                                            .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text((index + 1).toString().padStart(2, '0'), color = accent, modifier = Modifier.width(34.dp))
+                                            Text(episode.episodeTitle ?: episode.name.substringAfter(" • ", episode.name),
+                                                color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                            Icon(Icons.Default.PlayArrow, contentDescription = "Lire l’épisode", tint = accent)
+                                        }
+                                    }
+                                }
+                        }
+                    }
+                },
+                confirmButton = {
+                    if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
+                    else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
+                },
+                dismissButton = { if (!isSeries) TextButton(onClick = { selectedItem = null }) { Text("Fermer") } }
+            )
+        }
     }
 }
 
 @Composable
 fun QuranHubPage(openSection: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("القرآن الكريم والأذكار", color = Muted, fontSize = 14.sp)
-        listOf(
-            Triple("قارئ القرآن الكريم", "استمع إلى التلاوات القرآنية", Icons.Default.Headphones),
-            Triple("المصحف الشريف", "تصفح سور وآيات القرآن الكريم", Icons.Default.MenuBook),
-            Triple("مواقيت الصلاة", "تابع أوقات الصلاة حسب مدينتك", Icons.Default.Schedule),
-            Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite)
-        ).forEach { (name, description, icon) ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF123B61), Color(0xFF28204F), Color(0xFF17152F))), RoundedCornerShape(16.dp))
-                    .border(1.dp, Blue.copy(.3f), RoundedCornerShape(16.dp))
-                    .clickable { openSection(name) }.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(icon, contentDescription = name, tint = Blue, modifier = Modifier.size(28.dp))
+    val items = listOf(
+        Triple("قارئ القرآن الكريم", "استمع إلى التلاوات القرآنية", Icons.Default.Headphones),
+        Triple("المصحف الشريف", "تصفح سور وآيات القرآن الكريم", Icons.Default.MenuBook),
+        Triple("مواقيت الصلاة", "تابع أوقات الصلاة حسب مدينتك", Icons.Default.Schedule),
+        Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite)
+    )
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Text("وَاذْكُر رَبَّكَ كَثِيرًا", color = Color(0xFF9ED6A5), fontSize = 12.sp)
+        Text("القرآن الكريم والأذكار", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("التلاوة والمصحف ومواقيت الصلاة", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(20.dp))
+        items.forEachIndexed { index, item ->
+            Row(Modifier.fillMaxWidth().clickable { openSection(item.first) }.focusable().padding(vertical = 17.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text((index + 1).toString().padStart(2, '0'), color = Color(0xFF9ED6A5),
+                    fontSize = 16.sp, modifier = Modifier.width(42.dp))
+                Icon(item.third, contentDescription = item.first, tint = Color(0xFF9ED6A5), modifier = Modifier.size(27.dp))
                 Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(description, color = Muted, fontSize = 12.sp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(item.first, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = Muted, fontSize = 11.sp)
                 }
-                Icon(Icons.Default.ChevronRight, contentDescription = "فتح", tint = Blue)
+                Icon(Icons.Default.ArrowForward, contentDescription = "فتح", tint = Color(0xFF9ED6A5))
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x339ED6A5)))
         }
     }
 }
