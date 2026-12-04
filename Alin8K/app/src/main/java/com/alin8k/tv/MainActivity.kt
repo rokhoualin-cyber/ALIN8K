@@ -263,7 +263,7 @@ fun Alin8KApp() {
         
         onDispose { phonePairingServer.stop() }
     }
-    LaunchedEffect(phonePairingServer) {
+    LaunchedEffect(phonePairingServer, activeProfile) {
         while (true) {
             val received = phonePairingServer.takePending()
             if (received != null) {
