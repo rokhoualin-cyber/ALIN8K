@@ -206,6 +206,7 @@ fun Alin8KApp() {
                                 else listOf(channel) + favoriteChannels
                         },
                         onLoad = loadChannels,
+                        onPlayQuad = { selectedChannels -> playQuadChannels(appContext, selectedChannels) },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel)
@@ -412,7 +413,17 @@ fun BrowsePage(onSelect: (String) -> Unit) {
     }
 }
 
-private fun playChannel(context: android.content.Context, channel: TvChannel) {
+private fun playQuadChannels(context: android.content.Context, channels: List<TvChannel>) {
+    val selected = channels.take(4)
+    if (selected.size < 2) return
+    context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
+        putStringArrayListExtra("quad_urls", ArrayList(selected.map { it.url }))
+        putStringArrayListExtra("quad_titles", ArrayList(selected.map { it.name }))
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    })
+}
+
+fun playChannel(context: android.content.Context, channel: TvChannel) {
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putExtra("stream_url", channel.url)
         putExtra("stream_title", channel.name)
@@ -453,6 +464,11 @@ fun ChannelLibraryPage(
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(channel.category, color = Muted, fontSize = 11.sp)
                         }
+                        IconButton(onClick = {
+                            quadSelection = if (isQuadSelected) quadSelection.filterNot { it.url == channel.url }
+                                else if (quadSelection.size < 4) quadSelection + channel else quadSelection.drop(1) + channel
+                        }) { Icon(if (isQuadSelected) Icons.Default.CheckCircle else Icons.Default.AddBox,
+                            contentDescription = "Sélection Quad View", tint = if (isQuadSelected) Blue else Muted) }
                         IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = Blue) }
                         IconButton(onClick = { onRemove(channel) }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer", tint = Pink) }
                     }
@@ -665,8 +681,9 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 @Composable
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
     error: String?, favorites: Set<String>, onToggleFavorite: (TvChannel) -> Unit,
-    onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
+    onLoad: () -> Unit, onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by remember { mutableStateOf("Tout") }
+    var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
     val visibleChannels = if (selectedCategory == "Tout") channels else channels.filter { it.category == selectedCategory }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -675,10 +692,18 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 Text("Télévision en direct", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(if (channels.isEmpty()) "Connectez une source pour charger les chaînes" else "${channels.size} chaînes chargées", color = Muted, fontSize = 12.sp)
             }
-            Button(onClick = onLoad, enabled = !loading && subscriptions.isNotEmpty()) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null)
-                Spacer(Modifier.width(6.dp)); Text(if (loading) "Chargement…" else "Charger les chaînes")
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(onClick = onLoad, enabled = !loading && subscriptions.isNotEmpty()) {
+                    if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(6.dp)); Text(if (loading) "Chargement…" else "Charger les chaînes")
+                }
+                if (quadSelection.isNotEmpty()) {
+                    TextButton(onClick = { onPlayQuad(quadSelection.take(4)) }, enabled = quadSelection.size >= 2) {
+                        Icon(Icons.Default.GridView, contentDescription = null)
+                        Text("Quad View (${quadSelection.size}/4)")
+                    }
+                }
             }
         }
         if (error != null) Text(error, color = Pink, fontSize = 13.sp)
@@ -700,8 +725,9 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visibleChannels, key = { it.url }) { channel ->
+                    val isQuadSelected = quadSelection.any { it.url == channel.url }
                     Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF18294B), Color(0xFF11152D))), RoundedCornerShape(14.dp))
-                        .border(1.dp, Blue.copy(.18f), RoundedCornerShape(14.dp))
+                        .border(if (isQuadSelected) 2.dp else 1.dp, if (isQuadSelected) Blue else Blue.copy(.18f), RoundedCornerShape(14.dp))
                         .clickable { onPlay(channel) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) {
                             AsyncImage(
