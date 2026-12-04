@@ -1189,7 +1189,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit,
     pinConfigured: Boolean, lockedSections: Set<String>, onSetPin: (String) -> Unit,
     onToggleProtection: (String, Boolean) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf("themes") }
+    var expanded by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val diagnosticScope = rememberCoroutineScope()
     var diagnosticsRunning by remember { mutableStateOf(false) }
@@ -1208,9 +1208,58 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
         Text("CENTRE DE CONTRÔLE ROKHOU", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         Text("Personnalisez votre expérience de divertissement depuis des rubriques simples et indépendantes.", color = Muted, fontSize = 12.sp)
 
-        SettingsSectionHeader("PROFILS UTILISATEURS", "Bibliothèques de favoris et historique séparés", expanded == "profiles") {
-            expanded = if (expanded == "profiles") "" else "profiles"
+        val settingsTiles = listOf(
+            Triple("profiles", "PROFILS", "Utilisateurs"),
+            Triple("themes", "THÈMES", "Arrière-plans"),
+            Triple("playback", "LECTEUR", "Vidéo & audio"),
+            Triple("weather", "HEURE", "Affichage"),
+            Triple("network", "RÉSEAU", "Diagnostic"),
+            Triple("security", "SÉCURITÉ", "Code PIN"),
+            Triple("subscriptions", "SOURCES", "Abonnements"),
+            Triple("system", "SYSTÈME", "Informations")
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            settingsTiles.chunked(4).forEach { tileRow ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tileRow.forEach { (key, title, subtitle) ->
+                        val active = expanded == key
+                        Column(
+                            Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(14.dp))
+                                .background(if (active) Color(0xFF302719) else Panel)
+                                .border(
+                                    if (active) 2.dp else 1.dp,
+                                    if (active) Color(0xFFE9BE68) else Purple.copy(alpha = .28f),
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .clickable { expanded = if (active) "" else key }
+                                .padding(horizontal = 9.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            val tileIcon = when (key) {
+                                "profiles" -> Icons.Default.People
+                                "themes" -> Icons.Default.Palette
+                                "playback" -> Icons.Default.PlayCircle
+                                "weather" -> Icons.Default.AccessTime
+                                "network" -> Icons.Default.NetworkCheck
+                                "security" -> Icons.Default.Security
+                                "subscriptions" -> Icons.Default.PlaylistPlay
+                                else -> Icons.Default.Info
+                            }
+                            Icon(tileIcon, contentDescription = null,
+                                tint = if (active) Color(0xFFE9BE68) else Muted,
+                                modifier = Modifier.size(21.dp))
+                            Spacer(Modifier.height(4.dp))
+                            Text(title, color = Color.White, fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
+
+
         if (expanded == "profiles") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1230,9 +1279,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("THÈMES & ARRIÈRE-PLANS", "Six univers visuels • aperçu et application", expanded == "themes") {
-            expanded = if (expanded == "themes") "" else "themes"
-        }
+
         if (expanded == "themes") {
             Text("Choisissez l’ambiance de toute l’application.", color = Muted, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
@@ -1260,9 +1307,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("LECTURE & MULTIMÉDIA", "Options du lecteur pour les chaînes, films et séries", expanded == "playback") {
-            expanded = if (expanded == "playback") "" else "playback"
-        }
+
         if (expanded == "playback") {
             val context = LocalContext.current
             val prefs = remember(context) { context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
@@ -1293,9 +1338,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("MÉTÉO, HEURE & AFFICHAGE", "Ville, météo et éléments visibles sur l’accueil", expanded == "weather") {
-            expanded = if (expanded == "weather") "" else "weather"
-        }
+
         if (expanded == "weather") {
             val connectivity = context.getSystemService(ConnectivityManager::class.java)
             val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
@@ -1312,9 +1355,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("CONNEXION & DIAGNOSTIC", "Test du réseau et des sources IPTV", expanded == "network") {
-            expanded = if (expanded == "network") "" else "network"
-        }
+
         if (expanded == "network") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Diagnostic de connexion", color = Color.White, fontWeight = FontWeight.Bold)
@@ -1353,9 +1394,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("PROTECTION & CONTRÔLE PARENTAL", "Code PIN et verrouillage des catégories", expanded == "security") {
-            expanded = if (expanded == "security") "" else "security"
-        }
+
         if (expanded == "security") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
@@ -1381,9 +1420,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("ABONNEMENTS & SOURCES", "${subscriptions.size} source(s) • Xtream, M3U/M3U8 et Stalker", expanded == "subscriptions") {
-            expanded = if (expanded == "subscriptions") "" else "subscriptions"
-        }
+
         if (expanded == "subscriptions") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAdd, modifier = Modifier.weight(1f)) {
@@ -1449,9 +1486,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
 
-        SettingsSectionHeader("SYSTÈME & INFORMATIONS", "Version, mises à jour et maintenance", expanded == "system") {
-            expanded = if (expanded == "system") "" else "system"
-        }
+
         if (expanded == "system") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("ROKHOU IPTV PREMIUM", color = Color.White, fontWeight = FontWeight.Bold)
