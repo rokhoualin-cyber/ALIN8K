@@ -445,11 +445,18 @@ fun ChannelLibraryPage(
     onRemove: (TvChannel) -> Unit,
     onBrowse: () -> Unit
 ) {
+    var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(10.dp))
-            Text("$title • ${channels.size}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("$title • ${channels.size}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (quadSelection.size >= 2) {
+                Button(onClick = { playQuadChannels(context, quadSelection) }) {
+                    Text("Lancer Quad View")
+                }
+            }
         }
         if (channels.isEmpty()) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(26.dp), contentAlignment = Alignment.Center) {
@@ -469,6 +476,7 @@ fun ChannelLibraryPage(
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(channel.category, color = Muted, fontSize = 11.sp)
                         }
+                        val isQuadSelected = quadSelection.any { it.url == channel.url }
                         IconButton(onClick = {
                             quadSelection = if (isQuadSelected) quadSelection.filterNot { it.url == channel.url }
                                 else if (quadSelection.size < 4) quadSelection + channel else quadSelection.drop(1) + channel
