@@ -113,6 +113,11 @@ fun Alin8KApp() {
         }
     }
 
+    val sourceSignature = subscriptions.joinToString("|") { "${it.id}:${it.type}:${it.address}:${it.username}" }
+    LaunchedEffect(sourceSignature) {
+        if (subscriptions.isNotEmpty() && channels.isEmpty() && !loadingChannels) loadChannels()
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background, surface = Panel,
         primary = when (selectedTheme) { "Cinéma" -> Color(0xFFFFB547); "Océan" -> Color(0xFF26D7D0); "Améthyste" -> Color(0xFFB58CFF); "Or" -> Color(0xFFE7C66A); else -> Blue },
@@ -661,15 +666,28 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
             Button(onClick = {
                 val cleanName = name.trim()
                 val cleanAddress = address.trim()
+                val pastedUri = runCatching { Uri.parse(cleanAddress) }.getOrNull()
+                val queryUser = pastedUri?.getQueryParameter("username").orEmpty()
+                val queryPassword = pastedUri?.getQueryParameter("password").orEmpty()
+                val detectedM3u = cleanAddress.contains(".m3u", true) || cleanAddress.contains(".m3u8", true) || cleanAddress.contains("type=m3u", true)
+                val detectedXtream = queryUser.isNotBlank() && queryPassword.isNotBlank()
+                val finalType = when {
+                    type == "Stalker" -> "Stalker"
+                    detectedM3u -> "M3U"
+                    else -> "Xtream"
+                }
+                val finalAddress = if (detectedXtream) "${pastedUri?.scheme}://${pastedUri?.authority}" else cleanAddress.substringBefore("/get.php", cleanAddress).substringBefore("/player_api.php")
+                val finalUser = if (detectedXtream) queryUser else username.trim()
+                val finalPassword = if (detectedXtream) queryPassword else password
                 when {
                     cleanName.isEmpty() -> validationError = "Saisissez un nom pour cette source."
                     cleanAddress.isEmpty() -> validationError = "Saisissez ou collez l’URL de la source."
-                    type == "Xtream" && username.isBlank() -> validationError = "Saisissez le nom d’utilisateur."
-                    type == "Xtream" && password.isBlank() -> validationError = "Saisissez le mot de passe."
-                    type == "Stalker" && !username.trim().matches(Regex("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}")) -> validationError = "Saisissez une adresse MAC valide."
+                    finalType == "Xtream" && finalUser.isBlank() -> validationError = "Saisissez le nom d’utilisateur Xtream."
+                    finalType == "Xtream" && finalPassword.isBlank() -> validationError = "Saisissez le mot de passe Xtream."
+                    finalType == "Stalker" && !finalUser.matches(Regex("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}")) -> validationError = "Saisissez une adresse MAC valide."
                     else -> onSave(Subscription(
-                        existing?.id ?: 0, cleanName, type, cleanAddress,
-                        username.trim(), password, "Non vérifié"
+                        existing?.id ?: 0, cleanName, finalType, finalAddress,
+                        finalUser, finalPassword, "Enregistré • à vérifier"
                     ))
                 }
             }) { Text("Enregistrer") }
