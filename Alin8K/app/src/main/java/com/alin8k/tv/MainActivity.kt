@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,7 +97,9 @@ fun Alin8KApp() {
                             .clickable { selected = name }.focusable().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.size(38.dp).background(if (active) Brush.linearGradient(listOf(Color(0xFF0B9ED0), Color(0xFF713BD0))) else Brush.linearGradient(listOf(Color(0xFF1C3158), Color(0xFF302047))), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {\n                            Icon(icon, contentDescription = name, tint = Color.White, modifier = Modifier.size(22.dp))\n                        }
+                        Box(Modifier.size(38.dp).background(if (active) Brush.linearGradient(listOf(Color(0xFF0B9ED0), Color(0xFF713BD0))) else Brush.linearGradient(listOf(Color(0xFF1C3158), Color(0xFF302047))), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                            Icon(icon, contentDescription = name, tint = Color.White, modifier = Modifier.size(22.dp))
+                        }
                         Spacer(Modifier.width(10.dp))
                         Text(name, color = if (active) Color.White else Muted, fontSize = 13.sp, maxLines = 1, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
                     }
@@ -200,7 +204,9 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
             .clickable { onClick() }.focusable().padding(14.dp),
         verticalArrangement = Arrangement.Bottom
     ) {
-        Box(Modifier.size(44.dp).background(Brush.radialGradient(listOf(color.copy(.48f), color.copy(.08f))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {\n            Icon(categoryIcon(name), contentDescription = name, tint = Color.White, modifier = Modifier.size(29.dp))\n        }
+        Box(Modifier.size(44.dp).background(Brush.radialGradient(listOf(color.copy(.48f), color.copy(.08f))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Icon(categoryIcon(name), contentDescription = name, tint = Color.White, modifier = Modifier.size(29.dp))
+        }
         Spacer(Modifier.height(8.dp))
         Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("OPEN SECTION  ›", color = color, fontSize = 9.sp, letterSpacing = 1.sp)
@@ -353,6 +359,9 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 @Composable
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
     error: String?, onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
+    var selectedCategory by remember { mutableStateOf("الكل") }
+    val categories = remember(channels) { listOf("الكل") + channels.map { it.category }.distinct().sorted() }
+    val visibleChannels = if (selectedCategory == "الكل") channels else channels.filter { it.category == selectedCategory }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -366,16 +375,39 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
         }
         if (error != null) Text(error, color = Pink, fontSize = 13.sp)
+        if (channels.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(categories) { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category) }
+                    )
+                }
+            }
+        }
         if (channels.isEmpty() && !loading) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
                 Text("لا توجد قنوات معروضة حالياً. أضف اشتراكاً ثم اضغط تحميل القنوات.", color = Muted)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(channels, key = { it.url }) { channel ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(13.dp))
-                        .clickable { onPlay(channel) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue)
+                items(visibleChannels, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF18294B), Color(0xFF11152D))), RoundedCornerShape(14.dp))
+                        .border(1.dp, Blue.copy(.18f), RoundedCornerShape(14.dp))
+                        .clickable { onPlay(channel) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!channel.logo.isNullOrBlank()) {
+                            AsyncImage(
+                                model = channel.logo,
+                                contentDescription = "شعار ${channel.name}",
+                                modifier = Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(10.dp)),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else {
+                            Box(Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(27.dp))
+                            }
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
