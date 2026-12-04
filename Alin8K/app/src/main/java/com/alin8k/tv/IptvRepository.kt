@@ -53,7 +53,35 @@ object IptvRepository {
                 }
             }
         }.getOrDefault(emptyList())
-        live + movies
+        val seriesEpisodes = runCatching {
+            val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
+            buildList {
+                for (i in 0 until minOf(seriesJson.length(), 100)) {
+                    val series = seriesJson.optJSONObject(i) ?: continue
+                    val seriesId = series.optString("series_id")
+                    if (seriesId.isBlank() || seriesId == "null") continue
+                    val seriesName = series.optString("name").ifBlank { "مسلسل" }
+                    val cover = series.optString("cover").takeIf { it.startsWith("http") }
+                    val category = series.optString("category_name").ifBlank { "مسلسلات" }
+                    val info = runCatching { JSONObject(getText("$base/player_api.php?$auth&action=get_series_info&series_id=$seriesId")) }.getOrNull() ?: continue
+                    val episodes = info.optJSONObject("episodes") ?: continue
+                    val seasonKeys = episodes.keys()
+                    while (seasonKeys.hasNext()) {
+                        val seasonKey = seasonKeys.next()
+                        val season = episodes.optJSONArray(seasonKey) ?: continue
+                        for (episodeIndex in 0 until season.length()) {
+                            val episode = season.optJSONObject(episodeIndex) ?: continue
+                            val episodeId = episode.optString("id").ifBlank { episode.optString("stream_id") }
+                            if (episodeId.isBlank() || episodeId == "null") continue
+                            val ext = episode.optString("container_extension").ifBlank { "mp4" }
+                            val episodeTitle = episode.optString("title").ifBlank { "الحلقة " + (episodeIndex + 1) }
+                            add(TvChannel(seriesName + " • " + episodeTitle, "$base/series/${subscription.username}/${subscription.password}/$episodeId.$ext", "مسلسلات • $category • موسم $seasonKey", cover))
+                        }
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+        live + movies + seriesEpisodes
     }
 
     private fun getText(address: String): String {
