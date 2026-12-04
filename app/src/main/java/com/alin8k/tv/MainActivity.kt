@@ -287,6 +287,26 @@ fun Alin8KApp() {
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var pendingSportsReminder by remember { mutableStateOf<TvChannel?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingSportsReminder
+        pendingSportsReminder = null
+        if (granted && pending != null) {
+            scheduleSportsReminder(activity ?: appContext, pending)
+        } else if (!granted) {
+            android.widget.Toast.makeText(appContext, "يجب السماح بالإشعارات لاستقبال التذكير الرياضي.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val requestSportsReminder: (TvChannel) -> Unit = { channel ->
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            appContext.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingSportsReminder = channel
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            scheduleSportsReminder(activity ?: appContext, channel)
+        }
+    }
     val loadChannels: () -> Unit = {
         if (subscriptions.isEmpty()) channelError = "Ajoutez d’abord une source Xtream ou M3U dans les paramètres."
         else scope.launch {
@@ -505,7 +525,7 @@ fun Alin8KApp() {
                             protectedSections = updated
                             parentalPrefs.edit().putStringSet("locked_sections", updated).apply()
                         })
-                    "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = { channel -> scheduleSportsReminder(activity ?: appContext, channel) })
+                    "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
