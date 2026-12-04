@@ -91,7 +91,7 @@ object EpgRepository {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("XMLTV HTTP $code")
             val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = false }.newPullParser()
-            parser.setInput(connection.inputStream, null)
+            connection.inputStream.use { parser.setInput(it, null) }
             var event = parser.eventType
             var programmeChannel = ""
             var startValue = ""

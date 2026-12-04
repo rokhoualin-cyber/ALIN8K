@@ -388,16 +388,17 @@ fun Alin8KApp() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         Column(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))) {
-            if (selected != "Accueil") {
             Row(
                 Modifier.fillMaxWidth()
                     .background(Color.Transparent)
                     .padding(horizontal = 22.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.width(175.dp)) {
-                    Text("ROKHOU", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("IPTV  •  PREMIUM 4K", color = themeAccent(selectedTheme), fontSize = 9.sp, letterSpacing = 2.sp)
+                if (selected != "Accueil") {
+                    Column(Modifier.width(175.dp)) {
+                        Text("ROKHOU", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                        Text("IPTV  •  PREMIUM 4K", color = themeAccent(selectedTheme), fontSize = 9.sp, letterSpacing = 2.sp)
+                    }
                 }
                 LazyRow(
                     Modifier.weight(1f),
@@ -430,7 +431,6 @@ fun Alin8KApp() {
                     Text("Abonnement", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
                 if (selected != "Accueil") SectionBackdrop(visualSection)
@@ -451,17 +451,13 @@ fun Alin8KApp() {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, defaultSubscriptionId = selectedSubscriptionId,
                         profiles = profiles, activeProfile = activeProfile,
                         onSwitchProfile = { name ->
-                            if (name == "Principal" && activeProfile != "Principal") {
-                                pendingProfileSwitch = name
-                                profileSwitchPin = ""
-                                profileSwitchError = null
-                            } else {
-                                channelLibraryStore.saveFavorites(favoriteChannels)
-                                channelLibraryStore.saveRecent(recentChannels)
-                                activeProfile = name
-                                profilePrefs.edit().putString("active_profile", name).apply()
-                                selected = "Accueil"
-                            }
+                            channelLibraryStore.saveFavorites(favoriteChannels)
+                            channelLibraryStore.saveRecent(recentChannels)
+                            activeProfile = name
+                            profilePrefs.edit().putString("active_profile", name).apply()
+                            selected = "Accueil"
+                            pendingProfileSwitch = null
+                            profileSwitchPin = ""
                         },
                         onAddProfile = { name ->
                             if (profiles.size < 5 && profiles.none { it.equals(name, true) }) {
