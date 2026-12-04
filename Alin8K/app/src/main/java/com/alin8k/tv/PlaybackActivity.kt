@@ -1,7 +1,10 @@
 package com.alin8k.tv
 
 import android.app.PictureInPictureParams
+import android.content.pm.ActivityInfo
 import android.os.Build
+import android.view.View
+import android.view.WindowManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -38,6 +41,7 @@ class PlaybackActivity : ComponentActivity() {
     }
 
     private val players = mutableListOf<ExoPlayer>()
+    private var movieMode = false
     private val retryHandler = Handler(Looper.getMainLooper())
     private val retryAttempts = mutableMapOf<ExoPlayer, Int>()
     private var playbackError by mutableStateOf<String?>(null)
@@ -45,6 +49,12 @@ class PlaybackActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentPlayback = WeakReference(this)
+        movieMode = intent.getStringExtra("media_kind") == "movie"
+        if (movieMode) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            hideMovieSystemBars()
+        }
         val urls = intent.getStringArrayListExtra("quad_urls")?.filter { it.isNotBlank() }.orEmpty()
         val titles = intent.getStringArrayListExtra("quad_titles").orEmpty()
         val queueUrls = intent.getStringArrayListExtra("queue_urls")?.filter { it.isNotBlank() }.orEmpty()
@@ -59,6 +69,10 @@ class PlaybackActivity : ComponentActivity() {
             "zoom" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
+        // Movies use the whole display; zoom crops only the excess edges to avoid letterboxing.
+        val effectiveResizeMode = if (movieMode) {
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        } else resizeMode
         streams.forEach { url ->
             players.add(ExoPlayer.Builder(this).build().also { player ->
                 player.addListener(object : Player.Listener {
@@ -97,17 +111,60 @@ class PlaybackActivity : ComponentActivity() {
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             var expandedTile by remember { mutableIntStateOf(-1) }
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Column(Modifier.fillMaxSize().background(Color.Black)) {
+                if (movieMode && streams.size == 1) {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        AndroidView(
+                            factory = { context ->
+                                PlayerView(context).apply {
+                                    player = players.first()
+                                    useController = true
+                                    this.resizeMode = effectiveResizeMode
+                                    setControllerShowTimeoutMs(4500)
+                                    setKeepContentOnPlayerReset(true)
+                                    findViewById<View>(androidx.media3.ui.R.id.exo_prev)?.visibility = View.GONE
+                                    findViewById<View>(androidx.media3.ui.R.id.exo_next)?.visibility = View.GONE
+                                }
+                            },
+                            update = { it.player = players.first() },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        TextButton(
+                            onClick = { finish() },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
+                                .padding(12.dp)
+                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                        ) {
+                            Text("رجوع", color = Color.White)
+                        }
+                        playbackError?.let { message ->
+                            Row(
+                                Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                    .fillMaxWidth().padding(16.dp)
+                                    .background(Color(0xCC171717), RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(message, color = Color(0xFFFFB4AB), modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                }) { Text("إعادة المحاولة") }
+                            }
+                        }
+                    }
+                } else Column(Modifier.fillMaxSize().background(Color.Black)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (streams.size == 4) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
-                        if (streams.size == 1) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
+                        if (streams.size == 1 && !movieMode) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
                         if (streams.size == 4 && expandedTile >= 0) {
                             TextButton(onClick = { expandedTile = -1 }) { Text("Retour aux 4 écrans") }
                         }
                     }
                     if (streams.size == 1) {
-                        AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = resizeMode } },
+                        AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = effectiveResizeMode } },
                             modifier = Modifier.fillMaxWidth().weight(1f))
                         playbackError?.let { message ->
                             Row(
@@ -132,7 +189,7 @@ class PlaybackActivity : ComponentActivity() {
                                         AndroidView(factory = { context -> PlayerView(context).apply {
                                             player = players[expandedTile]
                                             useController = true
-                                            this.resizeMode = resizeMode
+                                            this.resizeMode = effectiveResizeMode
                                         } }, modifier = Modifier.fillMaxSize())
                                         Text(titles.getOrNull(expandedTile) ?: "Chaîne ${expandedTile + 1}",
                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
@@ -150,7 +207,7 @@ class PlaybackActivity : ComponentActivity() {
                                                         AndroidView(factory = { context -> PlayerView(context).apply {
                                                             player = players[index]
                                                             useController = false
-                                                            this.resizeMode = resizeMode
+                                                            this.resizeMode = effectiveResizeMode
                                                         } }, modifier = Modifier.fillMaxSize())
                                                         Text(titles.getOrNull(index) ?: "Chaîne ${index + 1}",
                                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
@@ -168,7 +225,7 @@ class PlaybackActivity : ComponentActivity() {
                             }
                         }
                     }
-                    if (streams.size == 1) {
+                    if (streams.size == 1 && !movieMode) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly) {
                             OutlinedButton(onClick = {
@@ -195,12 +252,27 @@ class PlaybackActivity : ComponentActivity() {
                             }, enabled = queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) { Text("التالية ⏭") }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
-                        Button(onClick = { finish() }) { Text("رجوع للقائمة") }
+                    if (!movieMode) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
+                            Button(onClick = { finish() }) { Text("رجوع للقائمة") }
+                        }
                     }
                 }
             }
         }
+    }
+
+
+    @Suppress("DEPRECATION")
+    private fun hideMovieSystemBars() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
     }
 
     private fun stopAndFinish() {
