@@ -1333,6 +1333,11 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     var selectedCategory by remember { mutableStateOf("Tout") }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
+    var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
+    var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
+    var epgLoading by remember { mutableStateOf(false) }
+    var epgError by remember { mutableStateOf<String?>(null) }
+    val epgScope = rememberCoroutineScope()
     val context = LocalContext.current
     val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
     LaunchedEffect(categories) {
@@ -1478,6 +1483,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
                         if (isPreview) Text("معاينة", color = Color(0xFFE7C66A), fontSize = 10.sp)
+                        IconButton(onClick = { epgChannel = channel; epgPrograms = emptyList(); epgError = null; epgLoading = true; epgScope.launch { val source = subscriptions.firstOrNull { it.id == channel.sourceId }; if (source == null || !source.type.equals("Xtream", true)) { epgError = "دليل البرامج متاح حالياً لمصادر Xtream التي توفر بيانات EPG."; epgLoading = false } else { runCatching { EpgRepository.shortPrograms(source, channel) }.onSuccess { epgPrograms = it }.onFailure { epgError = it.message ?: "تعذر تحميل دليل البرامج" }; epgLoading = false } } }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.CalendarMonth, contentDescription = "دليل البرامج EPG", tint = Color(0xFFE7C66A)) }
                         IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(36.dp)) {
                             Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Ajouter aux favoris", tint = if (channel.url in favorites) Pink else Muted)
@@ -1489,6 +1495,31 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 }
             }
         }
+    }
+
+    epgChannel?.let { channel ->
+        AlertDialog(
+            onDismissRequest = { epgChannel = null },
+            title = { Text("دليل البرامج • ${channel.name}") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("البرامج الحالية والقادمة", color = Color(0xFFE7C66A), fontSize = 12.sp)
+                    if (epgLoading) CircularProgressIndicator()
+                    if (epgError != null) Text(epgError!!, color = Pink, fontSize = 12.sp)
+                    if (!epgLoading && epgError == null && epgPrograms.isEmpty()) Text("لا توجد برامج متاحة حالياً من المزوّد.", color = Muted)
+                    epgPrograms.forEach { program ->
+                        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(program.title, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("${program.startLabel}  —  ${program.endLabel}", color = Color(0xFFE7C66A), fontSize = 11.sp)
+                            if (program.description.isNotBlank()) Text(program.description, color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { epgChannel = null }) { Text("إغلاق") } }
+        )
     }
 }
 
