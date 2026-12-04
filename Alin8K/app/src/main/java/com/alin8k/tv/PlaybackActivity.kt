@@ -170,8 +170,9 @@ class PlaybackActivity : ComponentActivity() {
         }
     }
 
+    // PiP is user-controlled only. Do not create a floating mini-window merely
+    // because the user presses Home or switches apps; this avoids unexpected overlays.
     override fun onUserLeaveHint() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && players.size == 1) enterPip()
         super.onUserLeaveHint()
     }
 
