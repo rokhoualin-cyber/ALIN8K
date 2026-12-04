@@ -1,6 +1,10 @@
 package com.alin8k.tv
 
 import android.os.Bundle
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -547,6 +551,29 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
+    val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val scanned = result.contents?.trim().orEmpty()
+        if (scanned.isNotBlank()) {
+            val uri = runCatching { Uri.parse(scanned) }.getOrNull()
+            val scannedUser = uri?.getQueryParameter("username")
+            val scannedPassword = uri?.getQueryParameter("password")
+            val scannedMac = uri?.getQueryParameter("mac")
+            when {
+                scanned.contains("|") && scanned.substringBefore("|").startsWith("http", true) -> {
+                    address = scanned.substringBefore("|").trim(); username = scanned.substringAfter("|").trim(); type = "Stalker"
+                }
+                !scannedMac.isNullOrBlank() -> { address = uri.toString().substringBefore("?"); username = scannedMac; type = "Stalker" }
+                !scannedUser.isNullOrBlank() && !scannedPassword.isNullOrBlank() -> {
+                    address = "${uri?.scheme}://${uri?.authority}"; username = scannedUser; password = scannedPassword; type = "Xtream"
+                }
+                scanned.startsWith("http", true) -> {
+                    address = scanned
+                    if (scanned.contains(".m3u", true) || scanned.contains(".m3u8", true)) type = "M3U"
+                }
+                else -> validationError = "QR code non reconnu. Utilisez un QR Xtream, M3U ou Stalker."
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -578,6 +605,13 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     Icon(Icons.Default.ContentPaste, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text("Coller le lien")
+                }
+                OutlinedButton(onClick = {
+                    qrLauncher.launch(ScanOptions().setPrompt("Scannez le QR de votre abonnement").setBeepEnabled(false).setOrientationLocked(false))
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text("Scanner un QR code")
                 }
                 if (type == "Xtream" || type == "Stalker") {
                     OutlinedTextField(
