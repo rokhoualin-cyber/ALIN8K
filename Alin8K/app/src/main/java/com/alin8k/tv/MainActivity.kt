@@ -388,3 +388,59 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         }
     }
 }
+
+
+@Composable
+fun QuranHubPage(openSection: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("القرآن الكريم والأذكار", color = Muted, fontSize = 14.sp)
+        listOf(
+            Triple("قارئ القرآن الكريم", "استمع إلى التلاوات القرآنية", Icons.Default.Headphones),
+            Triple("المصحف الشريف", "تصفح سور وآيات القرآن الكريم", Icons.Default.MenuBook),
+            Triple("مواقيت الصلاة", "تابع أوقات الصلاة حسب مدينتك", Icons.Default.Schedule),
+            Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite)
+        ).forEach { (name, description, icon) ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF142447), Color(0xFF17132D))), RoundedCornerShape(16.dp))
+                    .border(1.dp, Blue.copy(.3f), RoundedCornerShape(16.dp))
+                    .clickable { openSection(name) }.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(icon, contentDescription = name, tint = Blue, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(description, color = Muted, fontSize = 12.sp)
+                }
+                Icon(Icons.Default.ChevronRight, contentDescription = "فتح", tint = Blue)
+            }
+        }
+    }
+}
+
+@Composable
+fun QuranDetailPage(section: String, onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Default.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(54.dp))
+        Text(section, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(
+            when (section) {
+                "قارئ القرآن الكريم" -> "واجهة القارئ جاهزة، وسيتم ربط ملفات التلاوة الصوتية بمصدر موثوق."
+                "المصحف الشريف" -> "واجهة المصحف جاهزة، ويحتاج عرض النص الكامل إلى مصدر قرآن موثوق."
+                "مواقيت الصلاة" -> "لإظهار مواقيت دقيقة، يلزم تحديد المدينة أو ربط خدمة مواقيت الصلاة."
+                else -> "الأذكار والتسبيح: ابدأ بذكر الله واجعل لسانك رطباً به."
+            },
+            color = Muted, fontSize = 14.sp
+        )
+        Button(onClick = onBack) {
+            Icon(Icons.Default.ArrowBack, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("رجوع")
+        }
+    }
+}
