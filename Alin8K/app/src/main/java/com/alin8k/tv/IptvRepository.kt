@@ -23,11 +23,25 @@ object IptvRepository {
             uri.path.orEmpty().substringAfterLast('/').equals("player_api.php", true)
 
         if (subscription.type.equals("Stalker", true)) return subscription
+
+        // Port 80 is plain HTTP, not HTTPS. Providers using https://host:80 commonly
+        // fail during TLS negotiation with "Handshake failed". Correct the scheme.
+        val correctedScheme = when {
+            uri.scheme.equals("https", ignoreCase = true) && uri.port == 80 -> "http"
+            uri.scheme.equals("http", ignoreCase = true) && uri.port == 443 -> "https"
+            else -> uri.scheme
+        }
+        val correctedUri = if (correctedScheme != uri.scheme) {
+            uri.buildUpon().scheme(correctedScheme).build()
+        } else {
+            uri
+        }
+
         if (queryUser.isNotBlank() && queryPassword.isNotBlank() && isXtreamPlaylistEndpoint) {
             val server = buildString {
-                append(uri.scheme ?: "http")
+                append(correctedUri.scheme ?: "http")
                 append("://")
-                append(uri.encodedAuthority.orEmpty())
+                append(correctedUri.encodedAuthority.orEmpty())
             }.trimEnd('/')
             return subscription.copy(
                 type = "Xtream",
@@ -36,7 +50,9 @@ object IptvRepository {
                 password = queryPassword
             )
         }
-        return subscription
+
+        val correctedAddress = correctedUri.toString()
+        return if (correctedAddress != address) subscription.copy(address = correctedAddress) else subscription
     }
 
     /**
