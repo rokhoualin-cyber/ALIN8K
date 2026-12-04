@@ -1,9 +1,12 @@
-name: Build ALIN8K APK
+name: Build ALIN8K Release APK
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -11,21 +14,41 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle -p Alin8K assembleDebug
-      - name: Upload APK
+
+      - name: Prepare permanent signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/alin8k-release.jks"
+          test -s "$RUNNER_TEMP/alin8k-release.jks"
+
+      - name: Build signed release APK
+        env:
+          ALIN8K_KEYSTORE_PATH: ${{ runner.temp }}/alin8k-release.jks
+          ALIN8K_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIN8K_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ALIN8K_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle -p Alin8K assembleRelease
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN8K-debug-APK
-          path: Alin8K/app/build/outputs/apk/debug/*.apk
+          name: ALIN8K-release-APK
+          path: Alin8K/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
