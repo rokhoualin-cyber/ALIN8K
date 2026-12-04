@@ -18,7 +18,8 @@ object IptvRepository {
                 append("&type=m3u_plus&output=ts")
             }
             "M3U" -> subscription.address
-            else -> throw IllegalArgumentException("مصادر Stalker Portal غير مدعومة بعد؛ استخدم M3U أو Xtream.")
+            "Stalker" -> return@withContext loadStalker(subscription)
+            else -> throw IllegalArgumentException("نوع المصدر غير معروف.")
         }
         val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000; readTimeout = 25000; requestMethod = "GET"
@@ -84,6 +85,42 @@ object IptvRepository {
         live + movies + seriesEpisodes
     }
 
+    /** Loads an authorized Stalker/MAG portal using the device MAC entered by the user. */
+    private fun loadStalker(subscription: Subscription): List<TvChannel> {
+        val base = subscription.address.trimEnd('/')
+        val mac = subscription.username.trim().uppercase()
+        require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
+        val cookie = "mac=$mac; stb_lang=en; timezone=UTC"
+        fun portalGet(params: String): JSONObject {
+            val connection = (URL("$base/server/load.php?$params").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000; readTimeout = 25000; requestMethod = "GET"
+                setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C)")
+                setRequestProperty("Cookie", cookie); setRequestProperty("Accept", "*/*")
+            }
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299) throw IllegalStateException("Stalker HTTP $code")
+                return JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            } finally { connection.disconnect() }
+        }
+        val handshake = portalGet("type=stb&action=handshake&token=&JsHttpRequest=1-xml")
+        val token = handshake.optJSONObject("js")?.optString("token").orEmpty()
+        if (token.isBlank()) throw IllegalStateException("Le portail Stalker n’a pas accepté cette adresse MAC.")
+        val response = portalGet("type=itv&action=get_all_channels&JsHttpRequest=1-xml")
+        val data = response.optJSONObject("js")?.optJSONArray("data")
+            ?: throw IllegalStateException("Le portail Stalker n’a retourné aucune liste de chaînes.")
+        return buildList {
+            for (i in 0 until data.length()) {
+                val item = data.optJSONObject(i) ?: continue
+                val name = item.optString("name").ifBlank { continue }
+                val cmd = item.optString("cmd").removePrefix("ffmpeg ").trim()
+                if (cmd.isBlank()) continue
+                val logo = item.optString("logo").takeIf { it.startsWith("http") }
+                val category = item.optString("tv_genre_name").ifBlank { "Stalker • TV" }
+                add(TvChannel(name, cmd, category, logo))
+            }
+        }
+    }
     private fun getText(address: String): String {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
