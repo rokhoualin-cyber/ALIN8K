@@ -57,7 +57,8 @@ class MainActivity : ComponentActivity() {
 data class Subscription(
     val id: Int, val name: String, val type: String, val address: String,
     val username: String = "", val password: String = "",
-    val status: String = "Non vérifié"
+    val status: String = "Non vérifié",
+    val isOfficial: Boolean = false
 )
 
 private val sections = listOf(
@@ -172,8 +173,8 @@ fun Alin8KApp() {
                 Spacer(Modifier.height(18.dp))
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).apply() },
-                        onAdd = { showAdd = true }, onEdit = { editing = it },
-                        onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
+                        onAdd = { showAdd = true }, onEdit = { item -> if (!item.isOfficial) editing = item },
+                        onDelete = { item -> if (!item.isOfficial) subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item ->
                             scope.launch {
                                 subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "Vérification…") else it }
@@ -558,10 +559,13 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThe
                             Column(Modifier.weight(1f)) {
                                 Text(sub.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text("${sub.type}  •  ${sub.status}", color = Blue, fontSize = 11.sp)
+                                if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
                             }
                             TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
-                            TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
-                            TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("Supprimer") }
+                            if (!sub.isOfficial) {
+                                TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
+                                TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("Supprimer") }
+                            }
                         }
                         Text(sub.address, color = Muted, fontSize = 11.sp, maxLines = 1)
                     }
