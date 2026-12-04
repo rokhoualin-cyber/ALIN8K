@@ -702,14 +702,27 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 val queryPassword = pastedUri?.getQueryParameter("password").orEmpty()
                 val detectedM3u = cleanAddress.contains(".m3u", true) || cleanAddress.contains(".m3u8", true) || cleanAddress.contains("type=m3u", true)
                 val detectedXtream = queryUser.isNotBlank() && queryPassword.isNotBlank()
+                // Respect the format selected by the user. Only auto-detect M3U when the
+                // pasted URL clearly identifies a playlist; never silently turn an M3U URL
+                // without a .m3u suffix into an Xtream server.
                 val finalType = when {
                     type == "Stalker" -> "Stalker"
+                    type == "M3U" -> "M3U"
                     detectedM3u -> "M3U"
                     else -> "Xtream"
                 }
-                val finalAddress = if (detectedXtream) "${pastedUri?.scheme}://${pastedUri?.authority}" else cleanAddress.substringBefore("/get.php", cleanAddress).substringBefore("/player_api.php")
-                val finalUser = if (detectedXtream) queryUser else username.trim()
-                val finalPassword = if (detectedXtream) queryPassword else password
+                // Keep the complete playlist URL (including query credentials) for M3U.
+                // Only reduce get.php/player_api.php credential URLs to the server root for Xtream.
+                val finalAddress = if (finalType == "Xtream" && detectedXtream) {
+                    "${pastedUri?.scheme}://${pastedUri?.authority}"
+                } else if (finalType == "Xtream") {
+                    cleanAddress.substringBefore("/get.php", cleanAddress)
+                        .substringBefore("/player_api.php").trimEnd('/')
+                } else {
+                    cleanAddress
+                }
+                val finalUser = if (finalType == "Xtream" && detectedXtream) queryUser else username.trim()
+                val finalPassword = if (finalType == "Xtream" && detectedXtream) queryPassword else password
                 when {
                     cleanName.isEmpty() -> validationError = "Saisissez un nom pour cette source."
                     cleanAddress.isEmpty() -> validationError = "Saisissez ou collez l’URL de la source."
