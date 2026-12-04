@@ -211,6 +211,15 @@ fun Alin8KApp() {
     var profileSwitchPin by rememberSaveable { mutableStateOf("") }
     var profileSwitchError by rememberSaveable { mutableStateOf<String?>(null) }
     val profileAccessStore = remember(appContext) { ProfileAccessStore(appContext) }
+    var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
+    val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
+    val profilePrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_profiles", android.content.Context.MODE_PRIVATE) }
+    var profiles by remember {
+        mutableStateOf(profilePrefs.getStringSet("profiles", setOf("Principal")).orEmpty().toList().ifEmpty { listOf("Principal") }.sorted())
+    }
+    var activeProfile by rememberSaveable {
+        mutableStateOf(profilePrefs.getString("active_profile", "Principal") ?: "Principal")
+    }
     var profileLockedSections by remember(activeProfile) {
         mutableStateOf(profileAccessStore.loadLockedSections(activeProfile))
     }
@@ -226,15 +235,6 @@ fun Alin8KApp() {
                 pinError = null
             }
         } else selected = destination
-    }
-    var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
-    val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
-    val profilePrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_profiles", android.content.Context.MODE_PRIVATE) }
-    var profiles by remember {
-        mutableStateOf(profilePrefs.getStringSet("profiles", setOf("Principal")).orEmpty().toList().ifEmpty { listOf("Principal") }.sorted())
-    }
-    var activeProfile by rememberSaveable {
-        mutableStateOf(profilePrefs.getString("active_profile", "Principal") ?: "Principal")
     }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
