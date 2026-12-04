@@ -401,16 +401,11 @@ fun Alin8KApp() {
                             scope.launch {
                                 subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "Vérification…") else it }
                                 try {
-                                    val liveFound = IptvRepository.load(item)
-                                    val extraFound = IptvRepository.loadExtras(item)
-                                    if (liveFound.isEmpty() && extraFound.isEmpty()) {
-                                        throw IllegalStateException("Le fournisseur n'a retourné aucun contenu TV, film ou série.")
-                                    }
+                                    IptvRepository.checkConnection(item)
                                     subscriptions = subscriptions.map {
                                         if (it.id == item.id) it.copy(
                                             status = "Connexion réussie",
                                             isWorking = true,
-                                            channelCount = liveFound.count { channel -> channel.mediaKind == "live" },
                                             lastTestAt = System.currentTimeMillis()
                                         ) else it
                                     }
@@ -1338,8 +1333,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                         subscriptions.forEach { source ->
                             val started = System.currentTimeMillis()
                             try {
-                                val found = IptvRepository.loadAll(source)
-                                lines.add("✓ ${source.name} : ${found.size} éléments • ${System.currentTimeMillis() - started} ms")
+                                val result = IptvRepository.checkConnection(source)
+                                lines.add("✓ ${source.name} : $result • ${System.currentTimeMillis() - started} ms")
                             } catch (error: Exception) {
                                 lines.add("✕ ${source.name} : ${(error.message ?: "Erreur inconnue").take(110)}")
                             }
