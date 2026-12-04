@@ -2,6 +2,10 @@ package com.alin8k.tv
 
 import android.os.Bundle
 import android.net.Uri
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -751,6 +755,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         val scanned = result.contents?.trim().orEmpty()
         if (scanned.isNotBlank()) {
@@ -772,6 +777,16 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 }
                 else -> validationError = "QR code non reconnu. Utilisez un QR Xtream, M3U ou Stalker."
             }
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            qrLauncher.launch(ScanOptions().setPrompt("Scannez le QR de votre abonnement").setBeepEnabled(false).setOrientationLocked(false))
+        } else {
+            validationError = "Autorisez l’accès à la caméra pour scanner le QR code."
         }
     }
 
@@ -807,7 +822,11 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     Text("Coller le lien")
                 }
                 OutlinedButton(onClick = {
-                    qrLauncher.launch(ScanOptions().setPrompt("Scannez le QR de votre abonnement").setBeepEnabled(false).setOrientationLocked(false))
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        qrLauncher.launch(ScanOptions().setPrompt("Scannez le QR de votre abonnement").setBeepEnabled(false).setOrientationLocked(false))
+                    } else {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
                 }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.QrCodeScanner, contentDescription = null)
                     Spacer(Modifier.width(7.dp))
