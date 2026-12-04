@@ -179,7 +179,8 @@ data class Subscription(
     val isOfficial: Boolean = false,
     val isWorking: Boolean? = null,
     val channelCount: Int = 0,
-    val lastTestAt: Long? = null
+    val lastTestAt: Long? = null,
+    val xmltvUrl: String = ""
 )
 
 private val sections = listOf(
@@ -1848,6 +1849,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     var address by rememberSaveable { mutableStateOf(existing?.address ?: "") }
     var username by rememberSaveable { mutableStateOf(existing?.username ?: "") }
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
+    var xmltvUrl by rememberSaveable { mutableStateOf(existing?.xmltvUrl ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
     val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
@@ -1911,6 +1913,13 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     Icon(Icons.Default.QrCodeScanner, contentDescription = null)
                     Spacer(Modifier.width(7.dp))
                     Text("Scanner un QR code")
+                }
+                if (type == "M3U") {
+                    OutlinedTextField(
+                        value = xmltvUrl, onValueChange = { xmltvUrl = it; validationError = null },
+                        label = { Text("URL du guide TV XMLTV (optionnel)") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
                 }
                 if (type == "Xtream" || type == "Stalker") {
                     OutlinedTextField(
@@ -1979,7 +1988,8 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     finalType == "Stalker" && !finalUser.matches(Regex("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}")) -> validationError = "Saisissez une adresse MAC valide."
                     else -> onSave(Subscription(
                         existing?.id ?: 0, cleanName, finalType, finalAddress,
-                        finalUser, finalPassword, "Enregistré • à vérifier"
+                        finalUser, finalPassword, "Enregistré • à vérifier",
+                        xmltvUrl = if (finalType == "M3U") xmltvUrl.trim() else existing?.xmltvUrl.orEmpty()
                     ))
                 }
             }) { Text("Enregistrer") }
@@ -2272,7 +2282,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                                 tint = if (isQuadSelected) Color(0xFFE9BE68) else Blue
                             )
                         }
-                        IconButton(onClick = { epgChannel = channel; epgPrograms = emptyList(); epgError = null; epgLoading = true; epgScope.launch { val source = subscriptions.firstOrNull { it.id == channel.sourceId }; if (source == null || !source.type.equals("Xtream", true)) { epgError = "دليل البرامج متاح حالياً لمصادر Xtream التي توفر بيانات EPG."; epgLoading = false } else { runCatching { EpgRepository.shortPrograms(source, channel) }.onSuccess { epgPrograms = it }.onFailure { epgError = it.message ?: "تعذر تحميل دليل البرامج" }; epgLoading = false } } }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.CalendarMonth, contentDescription = "دليل البرامج EPG", tint = Color(0xFFE7C66A)) }
+                        IconButton(onClick = { epgChannel = channel; epgPrograms = emptyList(); epgError = null; epgLoading = true; epgScope.launch { val source = subscriptions.firstOrNull { it.id == channel.sourceId }; if (source == null) { epgError = "تعذر العثور على الاشتراك."; epgLoading = false } else { runCatching { EpgRepository.shortPrograms(source, channel) }.onSuccess { epgPrograms = it }.onFailure { epgError = it.message ?: "تعذر تحميل دليل البرامج" }; epgLoading = false } } }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.CalendarMonth, contentDescription = "دليل البرامج EPG", tint = Color(0xFFE7C66A)) }
                         IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(36.dp)) {
                             Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Ajouter aux favoris", tint = if (channel.url in favorites) Pink else Muted)

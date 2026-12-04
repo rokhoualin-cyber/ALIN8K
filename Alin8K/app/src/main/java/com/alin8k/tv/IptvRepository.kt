@@ -427,6 +427,8 @@ object IptvRepository {
         var title = "قناة"
         var logo: String? = null
         var group = "عام"
+        var tvgId: String? = null
+        val tvgIdRegex = Regex("""tvg-id\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
         val logoRegex = Regex("""tvg-logo\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
         val nameRegex = Regex("""tvg-name\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
         val groupRegex = Regex("""group-title\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
@@ -439,6 +441,7 @@ object IptvRepository {
                     val displayTitle = if (comma >= 0) line.substring(comma + 1).trim() else ""
                     val tvgName = nameRegex.find(line)?.groupValues?.getOrNull(1).orEmpty().trim()
                     title = displayTitle.ifBlank { tvgName }.ifBlank { "قناة ${result.size + 1}" }
+                    tvgId = tvgIdRegex.find(line)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
                     logo = logoRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
                     group = groupRegex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "عام"
                 }
@@ -463,12 +466,14 @@ object IptvRepository {
                             logo = logo,
                             mediaKind = mediaKind,
                             groupName = if (mediaKind == "series_episode") title.substringBefore(" • ") else title,
-                            episodeTitle = if (mediaKind == "series_episode") title.substringAfter(" • ", title) else null
+                            episodeTitle = if (mediaKind == "series_episode") title.substringAfter(" • ", title) else null,
+                            tvgId = tvgId
                         ))
                     }
                     title = "قناة"
                     logo = null
                     group = "عام"
+                    tvgId = null
                 }
             }
         }
@@ -517,5 +522,6 @@ data class TvChannel(
     val rating: String? = null,
     val releaseYear: String? = null,
     val seasonNumber: String? = null,
-    val episodeTitle: String? = null
+    val episodeTitle: String? = null,
+    val tvgId: String? = null
 )

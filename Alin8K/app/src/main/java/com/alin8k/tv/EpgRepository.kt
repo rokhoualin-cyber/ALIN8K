@@ -10,6 +10,7 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.xmlpull.v1.XmlPullParserFactory
 
 data class EpgProgram(
     val title: String,
@@ -18,12 +19,13 @@ data class EpgProgram(
     val endLabel: String
 )
 
-/** Reads the short EPG supplied by an authorized Xtream provider. */
+/** Reads provider EPG data from Xtream or an optional XMLTV feed. */
 object EpgRepository {
     suspend fun shortPrograms(source: Subscription, channel: TvChannel): List<EpgProgram> =
         withContext(Dispatchers.IO) {
+            if (source.xmltvUrl.isNotBlank()) return@withContext xmltvPrograms(source.xmltvUrl, channel)
             require(source.type.equals("Xtream", true)) {
-                "دليل البرامج متاح حالياً لمصادر Xtream."
+                "أضف رابط XMLTV لهذا الاشتراك أو استخدم مصدر Xtream."
             }
             val streamId = Regex("/(\\d+)(?:\\.[A-Za-z0-9]+)?(?:$|[?])")
                 .find(Uri.parse(channel.url).encodedPath.orEmpty())?.groupValues?.get(1)
@@ -74,4 +76,61 @@ object EpgRepository {
                 connection.disconnect()
             }
         }
+
+    private fun xmltvPrograms(feedUrl: String, channel: TvChannel): List<EpgProgram> {
+        val channelId = channel.tvgId?.trim().orEmpty()
+        require(channelId.isNotBlank()) { "هذه القناة لا تحتوي على tvg-id في قائمة M3U." }
+        val connection = (URL(feedUrl.trim()).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 30000
+            requestMethod = "GET"
+            setRequestProperty("Accept", "application/xml, text/xml, */*")
+            setRequestProperty("User-Agent", "ROKHOU-Android")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("XMLTV HTTP $code")
+            val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = false }.newPullParser()
+            connection.inputStream.use { parser.setInput(it, null) }
+            var event = parser.eventType
+            var programmeChannel = ""
+            var startValue = ""
+            var stopValue = ""
+            var title = ""
+            var description = ""
+            val results = mutableListOf<EpgProgram>()
+            while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT && results.size < 30) {
+                when (event) {
+                    org.xmlpull.v1.XmlPullParser.START_TAG -> when (parser.name.lowercase(Locale.ROOT)) {
+                        "programme" -> {
+                            programmeChannel = parser.getAttributeValue(null, "channel").orEmpty()
+                            startValue = parser.getAttributeValue(null, "start").orEmpty()
+                            stopValue = parser.getAttributeValue(null, "stop").orEmpty()
+                            title = ""
+                            description = ""
+                        }
+                        "title" -> if (programmeChannel == channelId) title = parser.nextText().trim()
+                        "desc" -> if (programmeChannel == channelId) description = parser.nextText().trim()
+                    }
+                    org.xmlpull.v1.XmlPullParser.END_TAG -> if (parser.name.equals("programme", true) &&
+                        programmeChannel == channelId && title.isNotBlank()) {
+                        results.add(EpgProgram(title, description, xmltvClock(startValue), xmltvClock(stopValue)))
+                    }
+                }
+                event = parser.next()
+            }
+            return results
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun xmltvClock(value: String): String {
+        val trimmed = value.trim()
+        if (trimmed.isBlank()) return "--:--"
+        val normalized = if (Regex("[+-]\\d{4}$").containsMatchIn(trimmed)) trimmed else "$trimmed +0000"
+        val parsed = runCatching { SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US).parse(normalized) }.getOrNull()
+            ?: return "--:--"
+        return SimpleDateFormat("HH:mm", Locale.getDefault()).format(parsed)
+    }
 }

@@ -56,6 +56,7 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
                 put("name", item.name)
                 put("type", item.type)
                 put("address", item.address)
+                put("xmltvUrl", item.xmltvUrl)
                 put("username", item.username)
                 put("password", item.password)
                 put("status", item.status)
@@ -80,6 +81,7 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
                 name = o.optString("name"),
                 type = o.optString("type", "M3U"),
                 address = o.optString("address"),
+                xmltvUrl = o.optString("xmltvUrl"),
                 username = o.optString("username"),
                 password = o.optString("password"),
                 status = o.optString("status", "Non vérifié"),
