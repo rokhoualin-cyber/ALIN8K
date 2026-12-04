@@ -3,6 +3,8 @@ package com.alin8k.tv
 import android.app.PictureInPictureParams
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -34,7 +38,9 @@ class PlaybackActivity : ComponentActivity() {
     }
 
     private val players = mutableListOf<ExoPlayer>()
-    private var pipRequested = false
+    private val retryHandler = Handler(Looper.getMainLooper())
+    private val retryAttempts = mutableMapOf<ExoPlayer, Int>()
+    private var playbackError by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +61,32 @@ class PlaybackActivity : ComponentActivity() {
         }
         streams.forEach { url ->
             players.add(ExoPlayer.Builder(this).build().also { player ->
+                player.addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        val attempt = (retryAttempts[player] ?: 0) + 1
+                        retryAttempts[player] = attempt
+                        playbackError = if (attempt <= 2) {
+                            "تعذّر الاتصال بالبث، جارٍ إعادة المحاولة ($attempt/2)…"
+                        } else {
+                            "تعذّر تشغيل البث. تحقق من الرابط أو اتصال الإنترنت."
+                        }
+                        if (attempt <= 2) {
+                            retryHandler.postDelayed({
+                                if (!isFinishing && !isDestroyed && players.contains(player)) {
+                                    player.prepare()
+                                    player.playWhenReady = true
+                                }
+                            }, 1200L * attempt)
+                        }
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) {
+                            retryAttempts[player] = 0
+                            playbackError = null
+                        }
+                    }
+                })
                 player.setMediaItem(MediaItem.fromUri(url))
                 player.prepare()
                 player.playWhenReady = autoStart
@@ -77,6 +109,20 @@ class PlaybackActivity : ComponentActivity() {
                     if (streams.size == 1) {
                         AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = resizeMode } },
                             modifier = Modifier.fillMaxWidth().weight(1f))
+                        playbackError?.let { message ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(message, color = Color(0xFFFFB4AB), modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
+                                    players.first().prepare()
+                                    players.first().playWhenReady = true
+                                }) { Text("إعادة المحاولة") }
+                            }
+                        }
                     } else {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
                             Column(Modifier.fillMaxWidth(.94f).heightIn(max = 720.dp).fillMaxHeight(.92f)) {
@@ -128,6 +174,8 @@ class PlaybackActivity : ComponentActivity() {
                             OutlinedButton(onClick = {
                                 if (queueUrls.isNotEmpty() && queueIndex > 0) {
                                     queueIndex--
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
                                     players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
@@ -137,6 +185,8 @@ class PlaybackActivity : ComponentActivity() {
                             OutlinedButton(onClick = {
                                 if (queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) {
                                     queueIndex++
+                                    retryAttempts[players.first()] = 0
+                                    playbackError = null
                                     players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
@@ -178,8 +228,10 @@ class PlaybackActivity : ComponentActivity() {
 
     override fun onStop() { super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
     override fun onDestroy() {
+        retryHandler.removeCallbacksAndMessages(null)
         players.forEach { runCatching { it.release() } }
         players.clear()
+        retryAttempts.clear()
         if (currentPlayback.get() === this) currentPlayback.clear()
         super.onDestroy()
     }
