@@ -67,9 +67,10 @@ private val sections = listOf(
 
 @Composable
 fun Alin8KApp() {
+    val appContext = LocalContext.current.applicationContext
+    var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "Neon") ?: "Neon") }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
-    val appContext = LocalContext.current.applicationContext
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
     var subscriptions by remember { mutableStateOf(subscriptionStore.load()) }
@@ -109,10 +110,17 @@ fun Alin8KApp() {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        background = Background, surface = Panel, primary = Blue,
-        secondary = Purple, onBackground = Color.White, onSurface = Color.White
+        background = Background, surface = Panel,
+        primary = when (selectedTheme) { "Cinéma" -> Color(0xFFFFB547); "Océan" -> Color(0xFF26D7D0); "Améthyste" -> Color(0xFFB58CFF); "Or" -> Color(0xFFE7C66A); else -> Blue },
+        secondary = when (selectedTheme) { "Cinéma" -> Color(0xFFCF5A38); "Océan" -> Color(0xFF2877A8); "Améthyste" -> Color(0xFF7542C8); "Or" -> Color(0xFF99732E); else -> Purple }, onBackground = Color.White, onSurface = Color.White
     )) {
-        Row(Modifier.fillMaxSize().background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF030817), 0.28f to Color(0xFF102B50), 0.58f to Color(0xFF241344), 0.82f to Color(0xFF101A39), 1.0f to Color(0xFF030817))))) {
+        Row(Modifier.fillMaxSize().background(Brush.linearGradient(when (selectedTheme) {
+            "Cinéma" -> listOf(Color(0xFF160D0B), Color(0xFF432015), Color(0xFF20131C), Color(0xFF08090F))
+            "Océan" -> listOf(Color(0xFF031A28), Color(0xFF07506A), Color(0xFF102C50), Color(0xFF030D1B))
+            "Améthyste" -> listOf(Color(0xFF170D2B), Color(0xFF45236B), Color(0xFF21153D), Color(0xFF090817))
+            "Or" -> listOf(Color(0xFF1B1609), Color(0xFF51401A), Color(0xFF292015), Color(0xFF090A10))
+            else -> listOf(Color(0xFF030817), Color(0xFF102B50), Color(0xFF241344), Color(0xFF030817))
+        }))) {
             Column(
                 Modifier.width(205.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xF20A1630), Color(0xF21B2145), Color(0xF20B1028)))).verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -154,26 +162,26 @@ fun Alin8KApp() {
                 }
                 Spacer(Modifier.height(18.dp))
                 when (selected) {
-                    "Paramètres" -> SettingsPage(subscriptions,
+                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).apply() },
                         onAdd = { showAdd = true }, onEdit = { editing = it },
                         onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
                         onCheck = { item ->
                             scope.launch {
-                                subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جارٍ الفحص...") else it }
+                                subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "Vérification…") else it }
                                 try {
                                     val found = IptvRepository.load(item)
                                     subscriptions = subscriptions.map {
-                                        if (it.id == item.id) it.copy(status = "اتصال ناجح • ${found.size} قناة") else it
+                                        if (it.id == item.id) it.copy(status = "Connexion réussie • ${found.size} chaînes") else it
                                     }
                                 } catch (e: Exception) {
                                     val reason = e.message ?: "خطأ غير معروف"
                                     subscriptions = subscriptions.map {
-                                        if (it.id == item.id) it.copy(status = "فشل الاتصال: $reason") else it
+                                        if (it.id == item.id) it.copy(status = "Échec de connexion : $reason") else it
                                     }
                                 }
                             }
                         })
-                    "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("تلاوة سورة " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
+                    "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = { selected = it }, channels = channels, loading = loadingChannels, onLoad = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel)
@@ -485,18 +493,15 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
 }
 
 @Composable
-fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (Subscription) -> Unit,
+fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit, onAdd: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val context = LocalContext.current
-        var selectedTheme by remember { mutableStateOf(context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "Neon") ?: "Neon") }
         Text("THÈMES & ARRIÈRE-PLANS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text("Choisissez l’ambiance de votre interface. Votre choix est conservé.", color = Muted, fontSize = 12.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf("Neon", "Cinéma", "Océan", "Améthyste", "Or")) { theme ->
                 FilterChip(selected = selectedTheme == theme, onClick = {
-                    selectedTheme = theme
-                    context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).apply()
+                    onThemeChange(theme)
                 }, label = { Text(theme) })
             }
         }
@@ -577,7 +582,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 if (type == "Xtream") {
                     OutlinedTextField(
                         value = username, onValueChange = { username = it; validationError = null },
-                        label = { Text("اسم المستخدم") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                        label = { Text("Nom d’utilisateur") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                     TextButton(onClick = {
                         val pasted = clipboard.getText()?.text?.trim().orEmpty()
@@ -586,7 +591,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     }) { Text("Coller le nom d’utilisateur") }
                     OutlinedTextField(
                         value = password, onValueChange = { password = it; validationError = null },
-                        label = { Text("كلمة المرور") }, singleLine = true,
+                        label = { Text("Mot de passe") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()
                     )
                     TextButton(onClick = {
@@ -616,9 +621,9 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                         username.trim(), password, "Non vérifié"
                     ))
                 }
-            }) { Text("حفظ الاشتراك") }
+            }) { Text("Enregistrer") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
 }
 
@@ -633,7 +638,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Télévision en direct", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(if (channels.isEmpty()) "Connectez une source pour charger les chaînes" else "${channels.size} قناة محمّلة", color = Muted, fontSize = 12.sp)
+                Text(if (channels.isEmpty()) "Connectez une source pour charger les chaînes" else "${channels.size} chaînes chargées", color = Muted, fontSize = 12.sp)
             }
             Button(onClick = onLoad, enabled = !loading && subscriptions.isNotEmpty()) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -727,7 +732,7 @@ fun MediaCategoryPage(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("${matching.size} عنصر من قائمة اشتراكك", color = Muted, fontSize = 12.sp)
+                Text("${matching.size} éléments dans votre abonnement", color = Muted, fontSize = 12.sp)
             }
             Button(onClick = onLoad, enabled = !loading) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -746,11 +751,11 @@ fun MediaCategoryPage(
         )
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
-            Text("حمّل قائمة الاشتراك أولاً لعرض محتوى هذا القسم.", color = Muted)
+            Text("Chargez votre abonnement pour afficher le contenu de cette rubrique.", color = Muted)
         } else if (matching.isEmpty()) {
-            Text("لم نجد عناصر مصنّفة هنا في القائمة الحالية. قد تختلف أسماء المجموعات حسب مزوّد الخدمة.", color = Muted)
+            Text("Aucun élément classé ici. Les groupes dépendent de votre fournisseur.", color = Muted)
         } else if (visible.isEmpty()) {
-            Text("لا توجد نتائج مطابقة للبحث.", color = Muted)
+            Text("Aucun résultat correspondant.", color = Muted)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visible, key = { it.url }) { channel ->
