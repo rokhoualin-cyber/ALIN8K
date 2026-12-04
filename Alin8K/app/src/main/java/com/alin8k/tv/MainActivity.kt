@@ -438,6 +438,7 @@ fun Alin8KApp() {
                                 channelLibraryStore.saveRecent(recentChannels)
                                 activeProfile = name
                                 profilePrefs.edit().putString("active_profile", name).apply()
+                                selected = "Accueil"
                             }
                         },
                         onAddProfile = { name ->
@@ -649,6 +650,7 @@ fun Alin8KApp() {
                         channelLibraryStore.saveRecent(recentChannels)
                         activeProfile = target
                         profilePrefs.edit().putString("active_profile", target).apply()
+                        selected = "Accueil"
                         pendingProfileSwitch = null
                         profileSwitchPin = ""
                     } else profileSwitchError = "رمز PIN غير صحيح."
