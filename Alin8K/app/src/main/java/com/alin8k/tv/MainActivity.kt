@@ -19,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
@@ -63,8 +65,8 @@ private val sections = listOf(
 
 @Composable
 fun Alin8KApp() {
-    var selected by remember { mutableStateOf("الرئيسية") }
-    var quranSection by remember { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf("الرئيسية") }
+    var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val appContext = LocalContext.current.applicationContext
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
@@ -132,7 +134,22 @@ fun Alin8KApp() {
                     "الإعدادات" -> SettingsPage(subscriptions,
                         onAdd = { showAdd = true }, onEdit = { editing = it },
                         onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
-                        onCheck = { item -> subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جاهز للفحص عند ربط المزود") else it } })
+                        onCheck = { item ->
+                            scope.launch {
+                                subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جارٍ الفحص...") else it }
+                                try {
+                                    val found = IptvRepository.load(item)
+                                    subscriptions = subscriptions.map {
+                                        if (it.id == item.id) it.copy(status = "اتصال ناجح • ${found.size} قناة") else it
+                                    }
+                                } catch (e: Exception) {
+                                    val reason = e.message ?: "خطأ غير معروف"
+                                    subscriptions = subscriptions.map {
+                                        if (it.id == item.id) it.copy(status = "فشل الاتصال: $reason") else it
+                                    }
+                                }
+                            }
+                        })
                     "القرآن الكريم" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }) }
                     "الرئيسية" -> HomePage(onSelect = { selected = it })
                     "استعراض المحتوى" -> BrowsePage(onSelect = { selected = it })
@@ -363,7 +380,7 @@ fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("إدارة الاشتراكات", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Xtream • M3U / M3U8 • Stalker", color = Muted, fontSize = 12.sp)
+                Text("الصيغ المدعومة: Xtream و M3U / M3U8", color = Muted, fontSize = 12.sp)
             }
             Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("إضافة اشتراك") }
         }
@@ -406,14 +423,14 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("اسم الاشتراك") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("Xtream", "M3U", "Stalker").forEach { option ->
+                    listOf("Xtream", "M3U").forEach { option ->
                         FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option) })
                     }
                 }
                 OutlinedTextField(address, { address = it }, label = { Text(if (type == "M3U") "رابط M3U" else "رابط الخادم / Portal") }, singleLine = true)
                 if (type != "M3U") {
                     OutlinedTextField(username, { username = it }, label = { Text("اسم المستخدم") }, singleLine = true)
-                    OutlinedTextField(password, { password = it }, label = { Text("كلمة المرور") }, singleLine = true)
+                    OutlinedTextField(password, { password = it }, label = { Text("كلمة المرور") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 }
             }
         },
