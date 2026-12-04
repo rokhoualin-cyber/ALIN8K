@@ -78,9 +78,9 @@ fun Alin8KApp() {
         background = Background, surface = Panel, primary = Blue,
         secondary = Purple, onBackground = Color.White, onSurface = Color.White
     )) {
-        Row(Modifier.fillMaxSize().background(Background)) {
+        Row(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF050713), Color(0xFF101B36), Color(0xFF170D2B), Color(0xFF050713))))) {
             Column(
-                Modifier.width(190.dp).fillMaxHeight().background(Color(0xFF090B1B)).verticalScroll(rememberScrollState()).padding(14.dp),
+                Modifier.width(205.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFF090D20), Color(0xFF10152D), Color(0xFF090B1B)))).verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("ALIN", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
@@ -92,12 +92,12 @@ fun Alin8KApp() {
                         Modifier.fillMaxWidth()
                             .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF123B69), Color(0xFF30164F))) else Brush.horizontalGradient(listOf(Panel, Panel)), RoundedCornerShape(14.dp))
                             .border(if (active) 1.dp else 0.dp, if (active) Blue.copy(.8f) else Color.Transparent, RoundedCornerShape(14.dp))
-                            .clickable { selected = name }.focusable().padding(horizontal = 12.dp, vertical = 13.dp),
+                            .clickable { selected = name }.focusable().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(icon, null, tint = if (active) Blue else Muted, modifier = Modifier.size(19.dp))
+                        Icon(icon, contentDescription = name, tint = if (active) Blue else Muted, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(name, color = if (active) Color.White else Muted, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                        Text(name, color = if (active) Color.White else Muted, fontSize = 13.sp, maxLines = 1, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
                 Spacer(Modifier.height(18.dp))
@@ -108,7 +108,7 @@ fun Alin8KApp() {
                 }
                 Text("واجهة تلفزيونية • إصدار 1.0", color = Muted, fontSize = 10.sp)
             }
-            Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 22.dp)) {
+            Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF080B1B), Color(0xFF0C1530), Color(0xFF120D25), Color(0xFF070817)))).padding(horizontal = 28.dp, vertical = 22.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ALIN8K  /  ${selected.uppercase()}", color = Blue, fontSize = 11.sp, letterSpacing = 2.sp)
@@ -195,14 +195,31 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
     }
     Column(
         Modifier.width(145.dp).height(112.dp)
-            .background(Brush.linearGradient(listOf(color.copy(.25f), Panel)), RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(color.copy(.34f), Color(0xFF11152D), Color(0xFF090B1B))), RoundedCornerShape(18.dp))
             .border(1.dp, color.copy(.65f), RoundedCornerShape(18.dp))
             .clickable { onClick() }.focusable().padding(14.dp),
         verticalArrangement = Arrangement.Bottom
     ) {
+        Icon(categoryIcon(name), contentDescription = name, tint = color, modifier = Modifier.size(27.dp))
+        Spacer(Modifier.height(8.dp))
         Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("OPEN SECTION  ›", color = color, fontSize = 9.sp, letterSpacing = 1.sp)
     }
+}
+
+
+private fun categoryIcon(name: String) = when (name) {
+    "Live TV" -> Icons.Default.LiveTv
+    "أفلام" -> Icons.Default.Movie
+    "مسلسلات" -> Icons.Default.Theaters
+    "Sport" -> Icons.Default.SportsSoccer
+    "Kids" -> Icons.Default.ChildCare
+    "رمضان" -> Icons.Default.Mosque
+    "القرآن الكريم" -> Icons.Default.MenuBook
+    "المفضلة" -> Icons.Default.Favorite
+    "آخر المشاهدة" -> Icons.Default.History
+    "الإعدادات" -> Icons.Default.Settings
+    else -> Icons.Default.Explore
 }
 
 
@@ -254,11 +271,13 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(note, color = Muted, fontSize = 13.sp)
         items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
-                .border(1.dp, Blue.copy(.22f), RoundedCornerShape(15.dp)).padding(18.dp),
+            Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF151A37), Color(0xFF101329), Color(0xFF111027))), RoundedCornerShape(15.dp))
+                .border(1.dp, Blue.copy(.30f), RoundedCornerShape(15.dp)).padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("0${index + 1}", color = Blue, fontSize = 13.sp)
-                Spacer(Modifier.width(18.dp))
+                Icon(categoryIcon(item), contentDescription = item, tint = Blue, modifier = Modifier.size(23.dp))
+                Spacer(Modifier.width(14.dp))
+                Text("0${index + 1}", color = Blue, fontSize = 12.sp)
+                Spacer(Modifier.width(12.dp))
                 Text(item, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
