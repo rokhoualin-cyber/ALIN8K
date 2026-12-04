@@ -1,0 +1,315 @@
+package com.alin8k.tv
+
+import android.os.Bundle
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Background = Color(0xFF070817)
+private val Panel = Color(0xFF11132A)
+private val Blue = Color(0xFF16C8FF)
+private val Purple = Color(0xFF9A4DFF)
+private val Pink = Color(0xFFFF3D9A)
+private val Muted = Color(0xFF9DA6C8)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { Alin8KApp() }
+    }
+}
+
+data class Subscription(
+    val id: Int, val name: String, val type: String, val address: String,
+    val username: String = "", val password: String = "",
+    val status: String = "لم يتم الفحص"
+)
+
+private val sections = listOf(
+    "الرئيسية" to Icons.Default.Home, "Live TV" to Icons.Default.LiveTv,
+    "أفلام" to Icons.Default.Movie, "مسلسلات" to Icons.Default.Theaters,
+    "Sport" to Icons.Default.SportsSoccer, "Kids" to Icons.Default.ChildCare,
+    "رمضان" to Icons.Default.Mosque, "القرآن الكريم" to Icons.Default.MenuBook,
+    "الإعدادات" to Icons.Default.Settings
+)
+
+@Composable
+fun Alin8KApp() {
+    var selected by remember { mutableStateOf("الرئيسية") }
+    val appContext = LocalContext.current.applicationContext
+    val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
+    var subscriptions by remember { mutableStateOf(subscriptionStore.load()) }
+    LaunchedEffect(subscriptions) { subscriptionStore.save(subscriptions) }
+    var showAdd by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Subscription?>(null) }
+    var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var loadingChannels by remember { mutableStateOf(false) }
+    var channelError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = Background, surface = Panel, primary = Blue,
+        secondary = Purple, onBackground = Color.White, onSurface = Color.White
+    )) {
+        Row(Modifier.fillMaxSize().background(Background)) {
+            Column(
+                Modifier.width(190.dp).fillMaxHeight().background(Color(0xFF090B1B)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("ALIN", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text("8K  PREMIUM", color = Blue, fontSize = 11.sp, letterSpacing = 3.sp)
+                Spacer(Modifier.height(18.dp))
+                sections.forEach { (name, icon) ->
+                    val active = selected == name
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF123B69), Color(0xFF30164F))) else Brush.horizontalGradient(listOf(Panel, Panel)), RoundedCornerShape(14.dp))
+                            .border(if (active) 1.dp else 0.dp, if (active) Blue.copy(.8f) else Color.Transparent, RoundedCornerShape(14.dp))
+                            .clickable { selected = name }.focusable().padding(horizontal = 12.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(icon, null, tint = if (active) Blue else Muted, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(name, color = if (active) Color.White else Muted, fontSize = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("واجهة تلفزيونية • إصدار 1.0", color = Muted, fontSize = 10.sp)
+            }
+            Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 22.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ALIN8K  /  ${selected.uppercase()}", color = Blue, fontSize = 11.sp, letterSpacing = 2.sp)
+                        Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("NEON PREMIUM", color = Pink, fontSize = 11.sp, letterSpacing = 2.sp)
+                }
+                Spacer(Modifier.height(18.dp))
+                when (selected) {
+                    "الإعدادات" -> SettingsPage(subscriptions,
+                        onAdd = { showAdd = true }, onEdit = { editing = it },
+                        onDelete = { item -> subscriptions = subscriptions.filterNot { it.id == item.id } },
+                        onCheck = { item -> subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "جاهز للفحص عند ربط المزود") else it } })
+                    "القرآن الكريم" -> FeaturePage("القرآن الكريم", listOf("قارئ القرآن", "المصحف الشريف", "مواقيت الصلاة", "الأذكار"), "واجهة القسم جاهزة؛ يلزم ربط مصادر المحتوى قبل التشغيل الفعلي.")
+                    "الرئيسية" -> HomePage(onSelect = { selected = it })
+                    "Live TV" -> ChannelsPage(channels, subscriptions, loadingChannels, channelError,
+                        onLoad = {
+                            val source = subscriptions.firstOrNull()
+                            if (source == null) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
+                            else scope.launch {
+                                loadingChannels = true; channelError = null
+                                try { channels = IptvRepository.load(source); if (channels.isEmpty()) channelError = "لم يتم العثور على قنوات في المصدر." }
+                                catch (e: Exception) { channelError = e.message ?: "تعذر تحميل القنوات." }
+                                finally { loadingChannels = false }
+                            }
+                        },
+                        onPlay = { channel ->
+                            appContext.startActivity(Intent(appContext, PlaybackActivity::class.java).apply {
+                                putExtra("stream_url", channel.url); putExtra("stream_title", channel.name)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            })
+                        })
+                    else -> FeaturePage(selected, listOf("استعراض المحتوى", "المفضلة", "آخر المشاهدة"), "هذا القسم سيُربط بمكتبة مزودك في مراحل التطوير التالية.")
+                }
+            }
+        }
+    }
+    if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
+        subscriptions = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
+        showAdd = false
+    }
+    editing?.let { current ->
+        SubscriptionDialog(current, onDismiss = { editing = null }) { changed ->
+            subscriptions = subscriptions.map { if (it.id == current.id) changed.copy(id = current.id) else it }
+            editing = null
+        }
+    }
+}
+
+@Composable
+fun HomePage(onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(190.dp).shadow(16.dp, RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF071C42), Color(0xFF32104A), Color(0xFF090B20))), RoundedCornerShape(24.dp))
+                .border(1.dp, Brush.linearGradient(listOf(Blue, Purple, Pink)), RoundedCornerShape(24.dp)).padding(26.dp)
+        ) {
+            Column(Modifier.align(Alignment.CenterStart)) {
+                Text("عالم الترفيه يبدأ هنا", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("قنوات مباشرة • أفلام • مسلسلات • رياضة", color = Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(15.dp))
+                Text("ALIN8K  /  YOUR ENTERTAINMENT HUB", color = Blue, fontSize = 10.sp, letterSpacing = 2.sp)
+            }
+            Box(Modifier.align(Alignment.CenterEnd).size(120.dp).background(Brush.radialGradient(listOf(Purple.copy(.8f), Color.Transparent)))) {}
+        }
+        Text("استكشف الأقسام", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(listOf("Live TV", "أفلام", "مسلسلات", "Sport", "Kids", "رمضان", "القرآن الكريم", "الإعدادات")) { name ->
+                CategoryCard(name) { onSelect(name) }
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryCard(name: String, onClick: () -> Unit) {
+    val color = when (name) {
+        "Live TV" -> Blue; "أفلام" -> Purple; "مسلسلات" -> Pink
+        "Sport" -> Color(0xFF36D6A0); else -> Blue.copy(.8f)
+    }
+    Column(
+        Modifier.width(145.dp).height(112.dp)
+            .background(Brush.linearGradient(listOf(color.copy(.25f), Panel)), RoundedCornerShape(18.dp))
+            .border(1.dp, color.copy(.65f), RoundedCornerShape(18.dp))
+            .clickable { onClick() }.focusable().padding(14.dp),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("OPEN SECTION  ›", color = color, fontSize = 9.sp, letterSpacing = 1.sp)
+    }
+}
+
+@Composable
+fun FeaturePage(title: String, items: List<String>, note: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(note, color = Muted, fontSize = 13.sp)
+        items.forEachIndexed { index, item ->
+            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
+                .border(1.dp, Blue.copy(.22f), RoundedCornerShape(15.dp)).padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("0${index + 1}", color = Blue, fontSize = 13.sp)
+                Spacer(Modifier.width(18.dp))
+                Text(item, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (Subscription) -> Unit,
+    onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("إدارة الاشتراكات", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Xtream • M3U / M3U8 • Stalker", color = Muted, fontSize = 12.sp)
+            }
+            Button(onClick = onAdd) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("إضافة اشتراك") }
+        }
+        if (subscriptions.isEmpty()) {
+            Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
+                Text("لا توجد اشتراكات بعد. أضف مصدرك للبدء.", color = Muted)
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(subscriptions, key = { it.id }) { sub ->
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                        .border(1.dp, Purple.copy(.3f), RoundedCornerShape(16.dp)).padding(15.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(sub.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text("${sub.type}  •  ${sub.status}", color = Blue, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { onCheck(sub) }) { Text("فحص") }
+                            TextButton(onClick = { onEdit(sub) }) { Text("تعديل") }
+                            TextButton(onClick = { onDelete(sub) }, colors = ButtonDefaults.textButtonColors(contentColor = Pink)) { Text("حذف") }
+                        }
+                        Text(sub.address, color = Muted, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (Subscription) -> Unit) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var type by remember { mutableStateOf(existing?.type ?: "Xtream") }
+    var address by remember { mutableStateOf(existing?.address ?: "") }
+    var username by remember { mutableStateOf(existing?.username ?: "") }
+    var password by remember { mutableStateOf(existing?.password ?: "") }
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(if (existing == null) "إضافة اشتراك" else "تعديل الاشتراك") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("اسم الاشتراك") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("Xtream", "M3U", "Stalker").forEach { option ->
+                        FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option) })
+                    }
+                }
+                OutlinedTextField(address, { address = it }, label = { Text(if (type == "M3U") "رابط M3U" else "رابط الخادم / Portal") }, singleLine = true)
+                if (type != "M3U") {
+                    OutlinedTextField(username, { username = it }, label = { Text("اسم المستخدم") }, singleLine = true)
+                    OutlinedTextField(password, { password = it }, label = { Text("كلمة المرور") }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (name.isNotBlank() && address.isNotBlank()) onSave(Subscription(existing?.id ?: 0, name, type, address, username, password)) }) { Text("حفظ") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+    )
+}
+
+@Composable
+fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
+    error: String?, onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("القنوات المباشرة", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(if (channels.isEmpty()) "اربط مصدرك لتحميل قائمة القنوات" else "${channels.size} قناة محمّلة", color = Muted, fontSize = 12.sp)
+            }
+            Button(onClick = onLoad, enabled = !loading && subscriptions.isNotEmpty()) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = null)
+                Spacer(Modifier.width(6.dp)); Text(if (loading) "جار التحميل" else "تحميل القنوات")
+            }
+        }
+        if (error != null) Text(error, color = Pink, fontSize = 13.sp)
+        if (channels.isEmpty() && !loading) {
+            Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
+                Text("لا توجد قنوات معروضة حالياً. أضف اشتراكاً ثم اضغط تحميل القنوات.", color = Muted)
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(channels, key = { it.url }) { channel ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(13.dp))
+                        .clickable { onPlay(channel) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(channel.category, color = Muted, fontSize = 11.sp)
+                        }
+                        IconButton(onClick = { onPlay(channel) }) { Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue) }
+                    }
+                }
+            }
+        }
+    }
+}
