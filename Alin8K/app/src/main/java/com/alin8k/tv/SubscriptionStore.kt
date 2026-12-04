@@ -16,11 +16,18 @@ import javax.crypto.spec.GCMParameterSpec
  * Stores user IPTV source details encrypted with an AES-256 key held by Android Keystore.
  * Existing plaintext preferences are migrated to encrypted storage on first successful read.
  */
-class SubscriptionStore(context: Context) {
+class SubscriptionStore(context: Context, profileName: String = "Principal") {
     // Never overwrite an unreadable encrypted payload with an empty list.
     private var readFailed = false
-    private val prefs = context.getSharedPreferences("alin8k_sources", Context.MODE_PRIVATE)
-    private val alias = "alin8k_subscription_v1"
+    private val isPrincipal = profileName == "Principal"
+    private val profileToken = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(profileName.toByteArray(Charsets.UTF_8))
+        .take(8).joinToString("") { "%02x".format(it) }
+    private val prefs = context.getSharedPreferences(
+        if (isPrincipal) "alin8k_sources" else "alin8k_sources_$profileToken",
+        Context.MODE_PRIVATE
+    )
+    private val alias = if (isPrincipal) "alin8k_subscription_v1" else "alin8k_subscription_v1_$profileToken"
 
     fun load(): List<Subscription> {
         val raw = prefs.getString("items", "[]") ?: "[]"
@@ -28,9 +35,9 @@ class SubscriptionStore(context: Context) {
             if (raw.startsWith("enc:")) {
                 parse(JSONArray(decrypt(raw.removePrefix("enc:"))))
             } else {
-                // Migrate legacy plaintext data only after a complete successful parse.
+                // Only the owner profile inherits the existing shared list; other profiles start empty.
                 val legacyItems = parse(JSONArray(raw))
-                runCatching { save(legacyItems) }.onFailure { readFailed = true }
+                if (isPrincipal) runCatching { save(legacyItems) }.onFailure { readFailed = true }
                 legacyItems
             }
         } catch (_: Exception) {

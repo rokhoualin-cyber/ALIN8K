@@ -213,7 +213,6 @@ fun Alin8KApp() {
     var profileSwitchError by rememberSaveable { mutableStateOf<String?>(null) }
     val profileAccessStore = remember(appContext) { ProfileAccessStore(appContext) }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
-    val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     val profilePrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_profiles", android.content.Context.MODE_PRIVATE) }
     var profiles by remember {
         mutableStateOf(profilePrefs.getStringSet("profiles", setOf("Principal")).orEmpty().toList().ifEmpty { listOf("Principal") }.sorted())
@@ -221,6 +220,8 @@ fun Alin8KApp() {
     var activeProfile by rememberSaveable {
         mutableStateOf(profilePrefs.getString("active_profile", "Principal") ?: "Principal")
     }
+    // Each family profile owns a separate encrypted subscription store.
+    val subscriptionStore = remember(appContext, activeProfile) { SubscriptionStore(appContext, activeProfile) }
     var profileLockedSections by remember(activeProfile) {
         mutableStateOf(profileAccessStore.loadLockedSections(activeProfile))
     }
@@ -239,16 +240,16 @@ fun Alin8KApp() {
     }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
-    var subscriptions by remember {
+    var subscriptions by remember(activeProfile) {
         mutableStateOf(subscriptionStore.load().map { IptvRepository.normalizeSubscription(it) })
     }
     var favoriteChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadFavorites()) }
     var recentChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadRecent()) }
-    var selectedSubscriptionId by rememberSaveable {
-        mutableIntStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
-            .getInt("active_subscription_id", 0))
+    var selectedSubscriptionId by rememberSaveable(activeProfile) {
+        mutableIntStateOf(profilePrefs.getInt("active_subscription_id:$activeProfile",
+            if (activeProfile == "Principal") appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getInt("active_subscription_id", 0) else 0))
     }
-    LaunchedEffect(subscriptions) { subscriptionStore.save(subscriptions) }
+    LaunchedEffect(subscriptions, activeProfile) { subscriptionStore.save(subscriptions) }
     LaunchedEffect(favoriteChannels, recentChannels, activeProfile) {
         channelLibraryStore.saveFavorites(favoriteChannels)
         channelLibraryStore.saveRecent(recentChannels)
@@ -356,8 +357,7 @@ fun Alin8KApp() {
     LaunchedEffect(subscriptions.map { it.id }) {
         if (selectedSubscriptionId != 0 && subscriptions.none { it.id == selectedSubscriptionId }) {
             selectedSubscriptionId = 0
-            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
-                .edit().putInt("active_subscription_id", 0).apply()
+            profilePrefs.edit().putInt("active_subscription_id:$activeProfile", 0).apply()
         }
     }
 
@@ -452,8 +452,7 @@ fun Alin8KApp() {
                         },
                         onSetDefault = { item ->
                             selectedSubscriptionId = item.id
-                            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
-                                .edit().putInt("active_subscription_id", item.id).apply()
+                            profilePrefs.edit().putInt("active_subscription_id:$activeProfile", item.id).apply()
                         },
                         onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
                         onAdd = { showAdd = true }, onAddFromPhone = {
@@ -545,8 +544,7 @@ fun Alin8KApp() {
                         selectedSubscriptionId = selectedSubscriptionId,
                         onSelectSubscription = { id ->
                             selectedSubscriptionId = id
-                            appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
-                                .edit().putInt("active_subscription_id", id).apply()
+                            profilePrefs.edit().putInt("active_subscription_id:$activeProfile", id).apply()
                         },
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
