@@ -2299,6 +2299,23 @@ private fun channelMatchesSection(channel: TvChannel, section: String): Boolean 
 }
 
 
+private fun rokhSearchTerms(query: String): List<String> {
+    val q = normalizeCountryText(query)
+    val groups = listOf(
+        listOf("action", "action movie", "combat", "fight", "اكشن", "أكشن", "قتال", "حرب", "مغامرة", "aventure"),
+        listOf("comedy", "comedie", "humour", "ضحك", "كوميديا", "مضحك", "drôle"),
+        listOf("horror", "horreur", "peur", "رعب", "مخيف", "terreur"),
+        listOf("romance", "romantique", "amour", "رومانسي", "حب"),
+        listOf("drama", "drame", "دراما", "حزين"),
+        listOf("children", "kids", "jeunesse", "enfant", "اطفال", "أطفال", "كرتون", "رسوم"),
+        listOf("sport", "football", "match", "soccer", "كرة", "مباراة", "ماتش"),
+        listOf("news", "information", "actualite", "اخبار", "أخبار", "نشرة")
+    )
+    val mapped = groups.firstOrNull { group -> group.any { normalizeCountryText(it) == q } }
+        ?.flatMap { group -> group.map(::normalizeCountryText) }.orEmpty()
+    return (listOf(q) + mapped).filter { it.isNotBlank() }.distinct()
+}
+
 @Composable
 fun GlobalSearchPage(
     channels: List<TvChannel>,
@@ -2308,31 +2325,101 @@ fun GlobalSearchPage(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val normalized = query.trim()
-    val results = remember(channels, normalized) {
-        if (normalized.isBlank()) emptyList() else channels.filter { channel ->
-            listOf(channel.name, channel.category, channel.groupName.orEmpty(),
-                channel.synopsis, channel.releaseYear.orEmpty(), channel.episodeTitle.orEmpty())
-                .any { it.contains(normalized, ignoreCase = true) }
-        }.take(250)
+    val terms = remember(normalized) { rokhSearchTerms(normalized) }
+    val results = remember(channels, terms) {
+        if (terms.isEmpty()) emptyList() else channels.filter { channel ->
+            val searchable = normalizeCountryText(listOf(
+                channel.name, channel.category, channel.groupName.orEmpty(),
+                channel.synopsis, channel.releaseYear.orEmpty(), channel.episodeTitle.orEmpty()
+            ).joinToString(" "))
+            terms.any { searchable.contains(it) }
+        }.distinctBy { it.url }.take(250)
+    }
+    val suggestions = listOf("Action", "Comédie", "Horreur", "Sport", "Jeunesse")
+    val highlights = remember(channels) {
+        channels.filter { it.mediaKind == "movie" || it.mediaKind == "series_episode" }
+            .sortedByDescending { it.rating?.toFloatOrNull() ?: 0f }
+            .distinctBy { it.groupName ?: it.name }
+            .take(8)
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("RECHERCHE • TOUT LE CATALOGUE", color = Color(0xFFE9BE68),
-            fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-        Text("Trouvez votre programme", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("ROKHOU AI • ASSISTANT DE DÉCOUVERTE", color = Color(0xFFE9BE68),
+                    fontSize = 10.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                Text("Qu’avez-vous envie de regarder ?", color = Color.White,
+                    fontSize = 23.sp, fontWeight = FontWeight.Black)
+            }
+            Box(Modifier.size(46.dp).background(Color(0x33E9BE68), RoundedCornerShape(15.dp))
+                .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(15.dp)),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = "ROKHOU AI",
+                    tint = Color(0xFFE9BE68), modifier = Modifier.size(25.dp))
+            }
+        }
+        Text("بحث ذكي داخل مكتبة اشتراكاتك • عربي • Français • English",
+            color = Muted, fontSize = 11.sp)
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-            singleLine = true, placeholder = { Text("Nom, catégorie, film, série ou chaîne…") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            singleLine = true, placeholder = { Text("مثلاً: أكشن، رعب، كوميديا، كرة القدم…") },
+            leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFE9BE68)) },
             trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
                 Icon(Icons.Default.Close, contentDescription = "Effacer")
             } }
         )
-        Text(when {
-            normalized.isBlank() -> "ابحث في القنوات والأفلام والمسلسلات المتوفرة في اشتراكاتك."
-            results.isEmpty() -> "ما لقينا حتى نتيجة مطابقة."
-            else -> results.size.toString() + " نتيجة"
-        }, color = Muted, fontSize = 12.sp)
-        if (results.isNotEmpty()) {
+        if (normalized.isBlank()) {
+            Text("اكتشف حسب مزاجك", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                suggestions.take(3).forEach { suggestion ->
+                    AssistChip(onClick = { query = suggestion }, label = { Text(suggestion, fontSize = 10.sp) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                suggestions.drop(3).forEach { suggestion ->
+                    AssistChip(onClick = { query = suggestion }, label = { Text(suggestion, fontSize = 10.sp) })
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("اختيارات من مكتبتك", color = Color.White, fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("${highlights.size} programmes", color = Muted, fontSize = 10.sp)
+            }
+            if (highlights.isEmpty()) {
+                Text("أضف اشتراكاً وحمّل المحتوى لتظهر لك اقتراحات من مكتبتك.",
+                    color = Muted, fontSize = 12.sp)
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(highlights, key = { it.url }) { channel ->
+                        Row(
+                            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(12.dp))
+                                .clickable { onPlay(channel) }.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!channel.logo.isNullOrBlank()) AsyncImage(
+                                model = channel.logo, contentDescription = channel.name,
+                                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop
+                            ) else Icon(Icons.Default.Movie, contentDescription = null,
+                                tint = Color(0xFFE9BE68), modifier = Modifier.size(42.dp))
+                            Spacer(Modifier.width(11.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(channel.groupName ?: channel.name, color = Color.White,
+                                    fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                                channel.rating?.let { Text("★ $it", color = Color(0xFFE9BE68), fontSize = 10.sp) }
+                            }
+                            Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
+                                tint = Color(0xFFE9BE68))
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(when {
+                results.isEmpty() -> "ما لقينا حتى نتيجة. جرّب كلمة أخرى أو نوعاً مختلفاً."
+                else -> "${results.size} نتيجة من مكتبتك"
+            }, color = Muted, fontSize = 12.sp)
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(results, key = { it.url }) { channel ->
                     Row(
@@ -2374,6 +2461,8 @@ fun GlobalSearchPage(
                 }
             }
         }
+        Text("الاقتراحات والنتائج مبنية على بيانات اشتراكك المتاحة داخل التطبيق.",
+            color = Muted, fontSize = 9.sp)
     }
 }
 
