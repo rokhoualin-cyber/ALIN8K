@@ -60,6 +60,44 @@ private val Purple = Color(0xFF9A4DFF)
 private val Pink = Color(0xFFFF3D9A)
 private val Muted = Color(0xFF9DA6C8)
 
+private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED", "PLATINUM")
+private fun themeAccent(theme: String) = when (theme) {
+    "GOLDEN CINEMA" -> Color(0xFFE9BE68)
+    "OCEAN BLUE" -> Color(0xFF35C8F2)
+    "ROYAL PURPLE" -> Color(0xFFC19AFF)
+    "EMERALD" -> Color(0xFF55D6A0)
+    "RUBY RED" -> Color(0xFFFF7185)
+    "PLATINUM" -> Color(0xFFD7E0EA)
+    else -> Color(0xFFE9BE68)
+}
+private fun themeSecondary(theme: String) = when (theme) {
+    "GOLDEN CINEMA" -> Color(0xFFB87936)
+    "OCEAN BLUE" -> Color(0xFF176D9A)
+    "ROYAL PURPLE" -> Color(0xFF7044B5)
+    "EMERALD" -> Color(0xFF176D59)
+    "RUBY RED" -> Color(0xFF9C294B)
+    "PLATINUM" -> Color(0xFF68788C)
+    else -> Color(0xFFB87936)
+}
+private fun themeBackground(theme: String) = when (theme) {
+    "GOLDEN CINEMA" -> listOf(Color(0xFF100D0A), Color(0xFF352316), Color(0xFF17121B), Color(0xFF07080D))
+    "OCEAN BLUE" -> listOf(Color(0xFF041522), Color(0xFF07506A), Color(0xFF102E4D), Color(0xFF030B15))
+    "ROYAL PURPLE" -> listOf(Color(0xFF10091F), Color(0xFF39205F), Color(0xFF21143C), Color(0xFF080711))
+    "EMERALD" -> listOf(Color(0xFF061711), Color(0xFF124B3C), Color(0xFF102B27), Color(0xFF050D0B))
+    "RUBY RED" -> listOf(Color(0xFF1A080D), Color(0xFF5A1C2B), Color(0xFF2B111E), Color(0xFF0B070C))
+    "PLATINUM" -> listOf(Color(0xFF0D131B), Color(0xFF354354), Color(0xFF202B39), Color(0xFF080B10))
+    else -> listOf(Color(0xFF100D0A), Color(0xFF352316), Color(0xFF17121B), Color(0xFF07080D))
+}
+private fun themeSurface(theme: String) = when (theme) {
+    "GOLDEN CINEMA" -> Color(0xFF211A15)
+    "OCEAN BLUE" -> Color(0xFF0B2635)
+    "ROYAL PURPLE" -> Color(0xFF211735)
+    "EMERALD" -> Color(0xFF102A23)
+    "RUBY RED" -> Color(0xFF30141E)
+    "PLATINUM" -> Color(0xFF1B2531)
+    else -> Color(0xFF211A15)
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,8 +127,9 @@ private val sections = listOf(
 @Composable
 fun Alin8KApp() {
     val appContext = LocalContext.current.applicationContext
-    var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "Neon") ?: "Neon") }
+    var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA") ?: "GOLDEN CINEMA") }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
+    var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
     val subscriptionStore = remember(appContext) { SubscriptionStore(appContext) }
     val channelLibraryStore = remember(appContext) { ChannelLibraryStore(appContext) }
@@ -217,28 +256,22 @@ fun Alin8KApp() {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        background = Background, surface = Panel,
-        primary = when (selectedTheme) { "Cinéma" -> Color(0xFFFFB547); "Océan" -> Color(0xFF26D7D0); "Améthyste" -> Color(0xFFB58CFF); "Or" -> Color(0xFFE7C66A); else -> Blue },
-        secondary = when (selectedTheme) { "Cinéma" -> Color(0xFFCF5A38); "Océan" -> Color(0xFF2877A8); "Améthyste" -> Color(0xFF7542C8); "Or" -> Color(0xFF99732E); else -> Purple }, onBackground = Color.White, onSurface = Color.White
+        background = themeBackground(selectedTheme).last(), surface = themeSurface(selectedTheme),
+        primary = themeAccent(selectedTheme), secondary = themeSecondary(selectedTheme),
+        onBackground = Color.White, onSurface = Color.White
     )) {
-        Column(Modifier.fillMaxSize().background(Brush.linearGradient(when (selectedTheme) {
-            "Cinéma" -> listOf(Color(0xFF160D0B), Color(0xFF432015), Color(0xFF20131C), Color(0xFF08090F))
-            "Océan" -> listOf(Color(0xFF031A28), Color(0xFF07506A), Color(0xFF102C50), Color(0xFF030D1B))
-            "Améthyste" -> listOf(Color(0xFF170D2B), Color(0xFF45236B), Color(0xFF21153D), Color(0xFF090817))
-            "Or" -> listOf(Color(0xFF1B1609), Color(0xFF51401A), Color(0xFF292015), Color(0xFF090A10))
-            else -> listOf(Color(0xFF030817), Color(0xFF102B50), Color(0xFF241344), Color(0xFF030817))
-        }))) {
+        Column(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))) {
             if (selected != "Accueil") {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Color(0xF2081020))
-                    .border(1.dp, Color(0x44D8B45A))
+                    .background(themeSurface(selectedTheme).copy(alpha = .96f))
+                    .border(1.dp, themeAccent(selectedTheme).copy(alpha = .42f))
                     .padding(horizontal = 22.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.width(175.dp)) {
                     Text("ROKHOU", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("IPTV  •  PREMIUM 4K", color = Color(0xFFE7C66A), fontSize = 9.sp, letterSpacing = 2.sp)
+                    Text("IPTV  •  PREMIUM 4K", color = themeAccent(selectedTheme), fontSize = 9.sp, letterSpacing = 2.sp)
                 }
                 LazyRow(
                     Modifier.weight(1f),
@@ -249,14 +282,14 @@ fun Alin8KApp() {
                         val active = selected == name
                         Row(
                             Modifier
-                                .background(if (active) Color(0xFFB88D3C).copy(alpha = .22f) else Color.Transparent, RoundedCornerShape(22.dp))
-                                .border(if (active) 1.dp else 0.dp, if (active) Color(0xFFE7C66A) else Color.Transparent, RoundedCornerShape(22.dp))
+                                .background(if (active) themeAccent(selectedTheme).copy(alpha = .20f) else Color.Transparent, RoundedCornerShape(22.dp))
+                                .border(if (active) 1.dp else 0.dp, if (active) themeAccent(selectedTheme) else Color.Transparent, RoundedCornerShape(22.dp))
                                 .clickable { selected = name }
                                 .focusable()
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(icon, contentDescription = name, tint = if (active) Color(0xFFE7C66A) else Color(0xFFB7C2D8), modifier = Modifier.size(17.dp))
+                            Icon(icon, contentDescription = name, tint = if (active) themeAccent(selectedTheme) else Color(0xFFB7C2D8), modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(name, color = if (active) Color.White else Color(0xFFB7C2D8), fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                         }
@@ -265,7 +298,7 @@ fun Alin8KApp() {
                 Spacer(Modifier.width(12.dp))
                 Button(
                     onClick = { selected = "Paramètres"; showAdd = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE7C66A), contentColor = Color(0xFF17130A)),
+                    colors = ButtonDefaults.buttonColors(containerColor = themeAccent(selectedTheme), contentColor = Color(0xFF111111)),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -274,11 +307,11 @@ fun Alin8KApp() {
                 }
             }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().then(if (selected == "Accueil") Modifier else Modifier.background(Brush.linearGradient(colorStops = arrayOf(0.0f to Color(0xFF08162D), 0.35f to Color(0xFF111D3D), 0.7f to Color(0xFF1C1235), 1.0f to Color(0xFF070D20)))).padding(horizontal = 28.dp, vertical = 22.dp))) {
+            Column(Modifier.weight(1f).fillMaxWidth().then(if (selected == "Accueil") Modifier else Modifier.background(Brush.linearGradient(colorStops = arrayOf(0.0f to themeBackground(selectedTheme)[0], 0.35f to themeSurface(selectedTheme), 0.7f to themeBackground(selectedTheme)[2], 1.0f to themeBackground(selectedTheme)[3]))).padding(horizontal = 28.dp, vertical = 22.dp))) {
                 if (selected != "Accueil") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("ROKHOU  •  IPTV PREMIUM  /  ${selected.uppercase()}", color = Color(0xFFE7C66A), fontSize = 10.sp, letterSpacing = 1.5.sp)
+                        Text("ROKHOU  •  IPTV PREMIUM  /  ${selected.uppercase()}", color = themeAccent(selectedTheme), fontSize = 10.sp, letterSpacing = 1.5.sp)
                         Text(selected, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     }
                     Text("CINEMA EXPERIENCE", color = Color(0xFFE7C66A), fontSize = 10.sp, letterSpacing = 1.5.sp)
@@ -286,7 +319,7 @@ fun Alin8KApp() {
                 Spacer(Modifier.height(18.dp))
                 }
                 when (selected) {
-                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).apply() },
+                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
                         onAdd = { showAdd = true }, onAddFromPhone = { showPhonePairing = true },
                         onEdit = { item -> if (!item.isOfficial) editing = item },
                         onDelete = { item -> if (!item.isOfficial) subscriptions = subscriptions.filterNot { it.id == item.id } },
@@ -371,6 +404,7 @@ fun Alin8KApp() {
         }
     }
     if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
+    if (showThemePicker) ThemeSelectionDialog(selectedTheme = selectedTheme, onSelect = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply(); showThemePicker = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
         val updated = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
         subscriptionStore.save(updated)
@@ -786,17 +820,76 @@ private fun SubscriptionHealthPill(isWorking: Boolean?) {
 }
 
 @Composable
+fun ThemeSelectionDialog(selectedTheme: String, onSelect: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Bienvenue dans ROKHOU", fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text("Choisissez le design de votre application", color = Muted, fontSize = 12.sp)
+            }
+        },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                themeNames.forEach { theme ->
+                    val accent = themeAccent(theme)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                        .background(Brush.horizontalGradient(listOf(themeSurface(theme), themeBackground(theme)[1], themeBackground(theme)[3])))
+                        .border(1.dp, accent.copy(.55f), RoundedCornerShape(15.dp))
+                        .clickable { onSelect(theme) }.padding(13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(theme, color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                            Text(when(theme) {
+                                "GOLDEN CINEMA" -> "Cinéma de luxe • Or et noir"
+                                "OCEAN BLUE" -> "Futuriste • Bleu et cyan"
+                                "ROYAL PURPLE" -> "Élégant • Violet profond"
+                                "EMERALD" -> "Nature premium • Vert émeraude"
+                                "RUBY RED" -> "Cinéma intense • Rouge rubis"
+                                else -> "Minimaliste • Platine et graphite"
+                            }, color = Muted, fontSize = 10.sp)
+                        }
+                        Box(Modifier.size(34.dp).background(accent, RoundedCornerShape(11.dp)))
+                        Spacer(Modifier.width(9.dp))
+                        Icon(Icons.Default.ArrowForwardIos, contentDescription = "Choisir", tint = accent, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {}
+    )
+}
+
+@Composable
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("THÈMES & ARRIÈRE-PLANS", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text("Choisissez l’ambiance de votre interface. Votre choix est conservé.", color = Muted, fontSize = 12.sp)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(listOf("Neon", "Cinéma", "Océan", "Améthyste", "Or")) { theme ->
-                FilterChip(selected = selectedTheme == theme, onClick = {
-                    onThemeChange(theme)
-                }, label = { Text(theme) })
+        Text("THÈMES & ARRIÈRE-PLANS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text("Six univers visuels complets. Choisissez votre ambiance préférée : chaque thème possède sa propre palette, ses surfaces et son identité.", color = Muted, fontSize = 12.sp)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+            items(themeNames) { theme ->
+                val accent = themeAccent(theme)
+                Column(Modifier.width(205.dp).height(132.dp).clip(RoundedCornerShape(18.dp))
+                    .background(Brush.linearGradient(themeBackground(theme)))
+                    .border(if (selectedTheme == theme) 2.dp else 1.dp, if (selectedTheme == theme) accent else accent.copy(.35f), RoundedCornerShape(18.dp))
+                    .clickable { onThemeChange(theme) }.padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(accent, RoundedCornerShape(50)))
+                        Spacer(Modifier.width(7.dp))
+                        Text(if (selectedTheme == theme) "ACTIF" else "APERÇU", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Spacer(Modifier.weight(1f))
+                        if (selectedTheme == theme) Icon(Icons.Default.CheckCircle, contentDescription = "Sélectionné", tint = accent)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(theme, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            repeat(4) { index -> Box(Modifier.weight(1f).height(8.dp).background(if (index % 2 == 0) accent else themeSecondary(theme), RoundedCornerShape(5.dp))) }
+                        }
+                    }
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
