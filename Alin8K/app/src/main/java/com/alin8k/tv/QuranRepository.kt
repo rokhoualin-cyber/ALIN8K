@@ -26,9 +26,8 @@ object QuranRepository {
     }
 
     suspend fun surahs(): List<QuranSurah> {
-        val data = request("https://api.alquran.cloud/v1/surah").optJSONObject("data")
-            ?: throw IllegalStateException("لم تصل قائمة السور")
-        val array = data.optJSONArray("data") ?: throw IllegalStateException("قائمة السور غير متاحة")
+        val array = request("https://api.alquran.cloud/v1/surah").optJSONArray("data")
+            ?: throw IllegalStateException("قائمة السور غير متاحة")
         return buildList {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
