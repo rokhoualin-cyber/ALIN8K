@@ -23,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -187,12 +189,16 @@ fun Alin8KApp() {
         }
     }
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
-        subscriptions = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
+        val updated = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
+        subscriptionStore.save(updated)
+        subscriptions = updated
         showAdd = false
     }
     editing?.let { current ->
         SubscriptionDialog(current, onDismiss = { editing = null }) { changed ->
-            subscriptions = subscriptions.map { if (it.id == current.id) changed.copy(id = current.id) else it }
+            val updated = subscriptions.map { if (it.id == current.id) changed.copy(id = current.id) else it }
+            subscriptionStore.save(updated)
+            subscriptions = updated
             editing = null
         }
     }
@@ -412,29 +418,89 @@ fun SettingsPage(subscriptions: List<Subscription>, onAdd: () -> Unit, onEdit: (
 
 @Composable
 fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (Subscription) -> Unit) {
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var type by remember { mutableStateOf(existing?.type ?: "Xtream") }
-    var address by remember { mutableStateOf(existing?.address ?: "") }
-    var username by remember { mutableStateOf(existing?.username ?: "") }
-    var password by remember { mutableStateOf(existing?.password ?: "") }
-    AlertDialog(onDismissRequest = onDismiss,
+    var name by rememberSaveable { mutableStateOf(existing?.name ?: "") }
+    var type by rememberSaveable { mutableStateOf(existing?.type ?: "Xtream") }
+    var address by rememberSaveable { mutableStateOf(existing?.address ?: "") }
+    var username by rememberSaveable { mutableStateOf(existing?.username ?: "") }
+    var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val clipboard = LocalClipboardManager.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "إضافة اشتراك" else "تعديل الاشتراك") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("اسم الاشتراك") }, singleLine = true)
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                OutlinedTextField(
+                    value = name, onValueChange = { name = it; validationError = null },
+                    label = { Text("اسم الاشتراك") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("Xtream", "M3U").forEach { option ->
                         FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option) })
                     }
                 }
-                OutlinedTextField(address, { address = it }, label = { Text(if (type == "M3U") "رابط M3U" else "رابط الخادم / Portal") }, singleLine = true)
-                if (type != "M3U") {
-                    OutlinedTextField(username, { username = it }, label = { Text("اسم المستخدم") }, singleLine = true)
-                    OutlinedTextField(password, { password = it }, label = { Text("كلمة المرور") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                OutlinedTextField(
+                    value = address, onValueChange = { address = it; validationError = null },
+                    label = { Text(if (type == "M3U") "رابط M3U" else "رابط الخادم") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = {
+                    val pasted = clipboard.getText()?.text?.trim().orEmpty()
+                    if (pasted.isNotEmpty()) { address = pasted; validationError = null }
+                    else validationError = "الحافظة فارغة. انسخ رابط الاشتراك أولاً."
+                }) {
+                    Icon(Icons.Default.ContentPaste, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("لصق رابط الاشتراك")
                 }
+                if (type == "Xtream") {
+                    OutlinedTextField(
+                        value = username, onValueChange = { username = it; validationError = null },
+                        label = { Text("اسم المستخدم") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = {
+                        val pasted = clipboard.getText()?.text?.trim().orEmpty()
+                        if (pasted.isNotEmpty()) { username = pasted; validationError = null }
+                        else validationError = "الحافظة فارغة."
+                    }) { Text("لصق اسم المستخدم") }
+                    OutlinedTextField(
+                        value = password, onValueChange = { password = it; validationError = null },
+                        label = { Text("كلمة المرور") }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = {
+                        val pasted = clipboard.getText()?.text?.trim().orEmpty()
+                        if (pasted.isNotEmpty()) { password = pasted; validationError = null }
+                        else validationError = "الحافظة فارغة."
+                    }) { Text("لصق كلمة المرور") }
+                }
+                validationError?.let { Text(it, color = Pink, fontSize = 12.sp) }
+                Text(
+                    if (type == "M3U") "الصق رابط قائمة M3U/M3U8 كاملاً." else "أدخل رابط الخادم وبيانات Xtream الخاصة باشتراكك.",
+                    color = Muted, fontSize = 11.sp
+                )
             }
         },
-        confirmButton = { TextButton(onClick = { if (name.isNotBlank() && address.isNotBlank()) onSave(Subscription(existing?.id ?: 0, name, type, address, username, password)) }) { Text("حفظ") } },
+        confirmButton = {
+            Button(onClick = {
+                val cleanName = name.trim()
+                val cleanAddress = address.trim()
+                when {
+                    cleanName.isEmpty() -> validationError = "أدخل اسماً للاشتراك."
+                    cleanAddress.isEmpty() -> validationError = "أدخل رابط الاشتراك أو الصقه."
+                    type == "Xtream" && username.isBlank() -> validationError = "أدخل اسم المستخدم."
+                    type == "Xtream" && password.isBlank() -> validationError = "أدخل كلمة المرور."
+                    else -> onSave(Subscription(
+                        existing?.id ?: 0, cleanName, type, cleanAddress,
+                        username.trim(), password, "لم يتم الفحص"
+                    ))
+                }
+            }) { Text("حفظ الاشتراك") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
     )
 }
