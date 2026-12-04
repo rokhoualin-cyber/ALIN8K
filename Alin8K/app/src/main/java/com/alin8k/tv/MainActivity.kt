@@ -86,6 +86,22 @@ fun Alin8KApp() {
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val loadChannels: () -> Unit = {
+        val source = subscriptions.firstOrNull()
+        if (source == null) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
+        else scope.launch {
+            loadingChannels = true
+            channelError = null
+            try {
+                channels = IptvRepository.load(source)
+                if (channels.isEmpty()) channelError = "لم يتم العثور على قنوات في المصدر."
+            } catch (e: Exception) {
+                channelError = e.message ?: "تعذر تحميل القنوات."
+            } finally {
+                loadingChannels = false
+            }
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background, surface = Panel, primary = Blue,
@@ -169,20 +185,22 @@ fun Alin8KApp() {
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
                                 else listOf(channel) + favoriteChannels
                         },
-                        onLoad = {
-                            val source = subscriptions.firstOrNull()
-                            if (source == null) channelError = "أضف اشتراك Xtream أو رابط M3U من الإعدادات أولاً."
-                            else scope.launch {
-                                loadingChannels = true; channelError = null
-                                try { channels = IptvRepository.load(source); if (channels.isEmpty()) channelError = "لم يتم العثور على قنوات في المصدر." }
-                                catch (e: Exception) { channelError = e.message ?: "تعذر تحميل القنوات." }
-                                finally { loadingChannels = false }
-                            }
-                        },
+                        onLoad = loadChannels,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel)
                         })
+                    "أفلام", "مسلسلات", "Sport", "Kids", "رمضان" -> MediaCategoryPage(
+                        title = selected,
+                        channels = channels,
+                        loading = loadingChannels,
+                        error = channelError,
+                        onLoad = loadChannels,
+                        onPlay = { channel ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel)
+                        }
+                    )
                     else -> FeaturePage(selected, listOf("استعراض المحتوى", "المفضلة", "آخر المشاهدة"), "هذا القسم سيُربط بمكتبة مزودك في مراحل التطوير التالية.")
                 }
             }
@@ -575,6 +593,98 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
 }
 
+
+
+private fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
+    val value = "${channel.category} ${channel.name}".lowercase()
+    val terms = when (section) {
+        "أفلام" -> listOf("movie", "movies", "film", "films", "vod", "أفلام", "فيلم", "سينما")
+        "مسلسلات" -> listOf("series", "serial", "season", "مسلسل", "مسلسلات", "دراما")
+        "Sport" -> listOf("sport", "sports", "bein", "ssc", "football", "soccer", "رياضة", "رياضى", "كرة")
+        "Kids" -> listOf("kids", "children", "cartoon", "animation", "أطفال", "طفل", "كرتون")
+        "رمضان" -> listOf("ramadan", "رمضان", "قرآن", "quran", "islam", "اسلام")
+        else -> emptyList()
+    }
+    return terms.any { value.contains(it) }
+}
+
+@Composable
+fun MediaCategoryPage(
+    title: String,
+    channels: List<TvChannel>,
+    loading: Boolean,
+    error: String?,
+    onLoad: () -> Unit,
+    onPlay: (TvChannel) -> Unit
+) {
+    var query by rememberSaveable(title) { mutableStateOf("") }
+    val matching = remember(channels, title) { channels.filter { channelMatchesSection(it, title) } }
+    val visible = remember(matching, query) {
+        if (query.isBlank()) matching else matching.filter {
+            it.name.contains(query, ignoreCase = true) || it.category.contains(query, ignoreCase = true)
+        }
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("${matching.size} عنصر من قائمة اشتراكك", color = Muted, fontSize = 12.sp)
+            }
+            Button(onClick = onLoad, enabled = !loading) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(if (loading) "جار التحميل" else "تحديث المحتوى")
+            }
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("ابحث في $title") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
+        )
+        error?.let { Text(it, color = Pink, fontSize = 12.sp) }
+        if (channels.isEmpty() && !loading) {
+            Text("حمّل قائمة الاشتراك أولاً لعرض محتوى هذا القسم.", color = Muted)
+        } else if (matching.isEmpty()) {
+            Text("لم نجد عناصر مصنّفة هنا في القائمة الحالية. قد تختلف أسماء المجموعات حسب مزوّد الخدمة.", color = Muted)
+        } else if (visible.isEmpty()) {
+            Text("لا توجد نتائج مطابقة للبحث.", color = Muted)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(visible, key = { it.url }) { channel ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(Panel, RoundedCornerShape(12.dp))
+                            .border(1.dp, Blue.copy(.2f), RoundedCornerShape(12.dp))
+                            .clickable { onPlay(channel) }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!channel.logo.isNullOrBlank()) {
+                            AsyncImage(
+                                model = channel.logo,
+                                contentDescription = channel.name,
+                                modifier = Modifier.size(48.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else {
+                            Icon(categoryIcon(title), contentDescription = null, tint = Blue, modifier = Modifier.size(42.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(channel.category, color = Muted, fontSize = 11.sp)
+                        }
+                        Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Blue)
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun QuranHubPage(openSection: (String) -> Unit) {
