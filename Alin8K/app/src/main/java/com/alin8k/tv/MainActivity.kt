@@ -207,11 +207,24 @@ fun Alin8KApp() {
     var pendingProtectedSection by rememberSaveable { mutableStateOf<String?>(null) }
     var pinInput by rememberSaveable { mutableStateOf("") }
     var pinError by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingProfileSwitch by rememberSaveable { mutableStateOf<String?>(null) }
+    var profileSwitchPin by rememberSaveable { mutableStateOf("") }
+    var profileSwitchError by rememberSaveable { mutableStateOf<String?>(null) }
+    val profileAccessStore = remember(appContext) { ProfileAccessStore(appContext) }
+    var profileLockedSections by remember(activeProfile) {
+        mutableStateOf(profileAccessStore.loadLockedSections(activeProfile))
+    }
     val navigateToSection: (String) -> Unit = { destination ->
-        if (destination in protectedSections && !parentalPinHash.isNullOrBlank()) {
-            pendingProtectedSection = destination
-            pinInput = ""
-            pinError = null
+        val isLocked = destination in protectedSections || destination in profileLockedSections
+        if (isLocked) {
+            if (parentalPinHash.isNullOrBlank()) {
+                selected = "Paramètres"
+                android.widget.Toast.makeText(appContext, "يجب إعداد رمز PIN للوالدين أولاً", android.widget.Toast.LENGTH_LONG).show()
+            } else {
+                pendingProtectedSection = destination
+                pinInput = ""
+                pinError = null
+            }
         } else selected = destination
     }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
@@ -416,10 +429,16 @@ fun Alin8KApp() {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, defaultSubscriptionId = selectedSubscriptionId,
                         profiles = profiles, activeProfile = activeProfile,
                         onSwitchProfile = { name ->
-                            channelLibraryStore.saveFavorites(favoriteChannels)
-                            channelLibraryStore.saveRecent(recentChannels)
-                            activeProfile = name
-                            profilePrefs.edit().putString("active_profile", name).apply()
+                            if (name == "Principal" && activeProfile != "Principal") {
+                                pendingProfileSwitch = name
+                                profileSwitchPin = ""
+                                profileSwitchError = null
+                            } else {
+                                channelLibraryStore.saveFavorites(favoriteChannels)
+                                channelLibraryStore.saveRecent(recentChannels)
+                                activeProfile = name
+                                profilePrefs.edit().putString("active_profile", name).apply()
+                            }
                         },
                         onAddProfile = { name ->
                             profiles = (profiles + name).distinct().sorted()
@@ -463,6 +482,15 @@ fun Alin8KApp() {
                         },
                         pinConfigured = !parentalPinHash.isNullOrBlank(),
                         lockedSections = protectedSections,
+                        profileLockedSections = profileLockedSections,
+                        onToggleProfileProtection = { section, locked ->
+                            val updated = if (locked) profileLockedSections + section else profileLockedSections - section
+                            profileLockedSections = updated
+                            profileAccessStore.saveLockedSections(activeProfile, updated)
+                        },
+                        onVerifyPin = { candidate ->
+                            parentalPinHash?.let { PinSecurity.verify(candidate, it) } == true
+                        },
                         onSetPin = { hash ->
                             parentalPinHash = hash.takeIf { it.isNotBlank() }
                             parentalPrefs.edit().putString("pin_hash", hash).apply()
@@ -591,6 +619,42 @@ fun Alin8KApp() {
                 }) { Text("Déverrouiller") }
             },
             dismissButton = { TextButton(onClick = { pendingProtectedSection = null; pinInput = "" }) { Text("Annuler") } }
+        )
+    }
+    pendingProfileSwitch?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingProfileSwitch = null; profileSwitchPin = "" },
+            title = { Text("Accès parent requis") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Entrez le code PIN du parent pour revenir au profil principal.")
+                    OutlinedTextField(
+                        value = profileSwitchPin,
+                        onValueChange = { profileSwitchPin = it.filter(Char::isDigit).take(4); profileSwitchError = null },
+                        label = { Text("Code PIN parent") }, singleLine = true
+                    )
+                    profileSwitchError?.let { Text(it, color = Pink, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val stored = parentalPinHash
+                    if (!stored.isNullOrBlank() && PinSecurity.verify(profileSwitchPin, stored)) {
+                        if (PinSecurity.needsUpgrade(stored)) {
+                            val upgraded = PinSecurity.hash(profileSwitchPin)
+                            parentalPinHash = upgraded
+                            parentalPrefs.edit().putString("pin_hash", upgraded).apply()
+                        }
+                        channelLibraryStore.saveFavorites(favoriteChannels)
+                        channelLibraryStore.saveRecent(recentChannels)
+                        activeProfile = target
+                        profilePrefs.edit().putString("active_profile", target).apply()
+                        pendingProfileSwitch = null
+                        profileSwitchPin = ""
+                    } else profileSwitchError = "رمز PIN غير صحيح."
+                }) { Text("تأكيد") }
+            },
+            dismissButton = { TextButton(onClick = { pendingProfileSwitch = null; profileSwitchPin = "" }) { Text("إلغاء") } }
         )
     }
     if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
@@ -1224,6 +1288,8 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
 @Composable
 fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defaultSubscriptionId: Int,
     profiles: List<String>, activeProfile: String, onSwitchProfile: (String) -> Unit,
+    profileLockedSections: Set<String>, onToggleProfileProtection: (String, Boolean) -> Unit,
+    onVerifyPin: (String) -> Boolean,
     onAddProfile: (String) -> Unit, onSetDefault: (Subscription) -> Unit, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit,
@@ -1240,6 +1306,9 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
     var pinSetupError by remember { mutableStateOf<String?>(null) }
     var profileDialogOpen by remember { mutableStateOf(false) }
     var profileDraft by rememberSaveable { mutableStateOf("") }
+    var profilePinTarget by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var profilePinInput by rememberSaveable { mutableStateOf("") }
+    var profilePinError by remember { mutableStateOf<String?>(null) }
     val installedVersion = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "غير معروف" }
             .getOrDefault("غير معروف")
@@ -1304,8 +1373,27 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Profil actif : $activeProfile", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                Text("كل ملف يحتفظ بقائمة المفضلة وسجل المشاهدة الخاص به. الاشتراكات وإعدادات الحماية تبقى مشتركة على هذا الجهاز.",
+                Text("كل ملف لديه صلاحيات مستقلة. الأقسام المقفولة لا تفتح إلا برمز الوالدين، والعودة إلى الملف الرئيسي تتطلب الرمز.",
                     color = Muted, fontSize = 11.sp)
+                Text("قفل محتوى هذا الملف • " + activeProfile,
+                    color = Color.White, fontWeight = FontWeight.SemiBold)
+                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(section, color = Color.White, fontSize = 12.sp)
+                            Text(if (section in profileLockedSections) "مقفل برمز الوالدين" else "مسموح",
+                                color = Muted, fontSize = 10.sp)
+                        }
+                        Switch(
+                            checked = section in profileLockedSections,
+                            onCheckedChange = { enabled ->
+                                profilePinTarget = section to enabled
+                                profilePinInput = ""
+                                profilePinError = null
+                            }
+                        )
+                    }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profiles) { profile ->
                         FilterChip(selected = activeProfile == profile, onClick = { onSwitchProfile(profile) },
@@ -1541,6 +1629,33 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             }
         }
     }
+    if (profilePinTarget != null) AlertDialog(
+        onDismissRequest = { profilePinTarget = null; profilePinInput = ""; profilePinError = null },
+        title = { Text("تأكيد صلاحيات الوالدين") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("أدخل رمز الوالدين لتغيير قفل هذا الملف.")
+                OutlinedTextField(
+                    value = profilePinInput,
+                    onValueChange = { profilePinInput = it.filter(Char::isDigit).take(4); profilePinError = null },
+                    label = { Text("رمز PIN") }, singleLine = true
+                )
+                profilePinError?.let { Text(it, color = Pink, fontSize = 11.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val target = profilePinTarget
+                if (target != null && onVerifyPin(profilePinInput)) {
+                    onToggleProfileProtection(target.first, target.second)
+                    profilePinTarget = null
+                    profilePinInput = ""
+                    profilePinError = null
+                } else profilePinError = if (pinConfigured) "رمز PIN غير صحيح." else "قم بإعداد رمز PIN في قسم الأمان أولاً."
+            }, enabled = profilePinInput.length == 4 && pinConfigured) { Text("تأكيد") }
+        },
+        dismissButton = { TextButton(onClick = { profilePinTarget = null; profilePinInput = ""; profilePinError = null }) { Text("إلغاء") } }
+    )
     if (profileDialogOpen) AlertDialog(
         onDismissRequest = { profileDialogOpen = false },
         title = { Text("Créer un profil") },
