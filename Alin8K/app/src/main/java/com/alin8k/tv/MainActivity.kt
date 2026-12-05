@@ -3025,6 +3025,112 @@ private fun rokhSearchTerms(query: String): List<String> {
 }
 
 @Composable
+fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>, onPlay: (TvChannel) -> Unit, onOpenSearch: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val suggestions = remember(channels, recentChannels) {
+        val categories = recentChannels.take(5).map { it.category.substringBefore(" • ") }.filter { it.isNotBlank() }
+        (channels.filter { item -> categories.any { item.category.contains(it, true) } } + channels).distinctBy { it.url }.take(12)
+    }
+    val results = remember(query, channels) {
+        val terms = normalizeCountryText(query).split(" ").filter { it.length > 1 }
+        if (terms.isEmpty()) emptyList() else channels.filter { item ->
+            val text = normalizeCountryText("${item.name} ${item.groupName.orEmpty()} ${item.category} ${item.synopsis}")
+            terms.any { text.contains(it) }
+        }.take(30)
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("AI CINEMA", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("اكتشف ما يستحق المشاهدة", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text("ابحث باسم الفيلم أو بوصف القصة أو النوع داخل مكتبتك.", color = Muted, fontSize = 12.sp)
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("مثلاً: مغامرة في الفضاء، كوميديا…") }, leadingIcon = { Icon(Icons.Default.Search, null) })
+        if (query.isNotBlank()) {
+            Text("النتائج: ${results.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+            results.forEach { item ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { onPlay(item) }.focusable().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.size(56.dp, 72.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) { Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold); Text(item.category, color = Muted, fontSize = 10.sp) }
+                    Icon(Icons.Default.PlayCircle, null, tint = Color(0xFFE9BE68))
+                }
+            }
+            if (results.isEmpty()) Text("لا توجد نتائج مطابقة في بيانات اشتراكك.", color = Muted)
+        } else {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable(onClick = onOpenSearch).focusable().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.ManageSearch, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("البحث في كامل المكتبة", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+            Text("اقتراحات من مكتبتك", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+            suggestions.forEach { item ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { onPlay(item) }.focusable().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.size(56.dp, 72.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) { Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold); Text(item.category, color = Muted, fontSize = 10.sp) }
+                    Icon(Icons.Default.PlayArrow, null, tint = Color(0xFFE9BE68))
+                }
+            }
+        }
+        Text("البحث والاقتراحات هنا محليان ويعتمدان على بيانات المزوّد. الترجمة الحية والمساعد التوليدي يحتاجان خدمة خارجية آمنة ومصرّحاً بها.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+fun LibraryHubPage(favoritesCount: Int, recentCount: Int, onOpenFavorites: () -> Unit, onOpenRecent: () -> Unit, onOpenSettings: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("MA BIBLIOTHÈQUE", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("مساحتك الشخصية للمشاهدة", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("المحتوى والمفضلة والسجل محفوظة حسب الملف الشخصي النشط.", color = Muted, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Card(Modifier.weight(1f).clickable(onClick = onOpenFavorites), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.Favorite, null, tint = Pink); Text("$favoritesCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("المفضلة", color = Muted) }
+            }
+            Card(Modifier.weight(1f).clickable(onClick = onOpenRecent), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.History, null, tint = Color(0xFFE9BE68)); Text("$recentCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("شاهدت مؤخراً", color = Muted) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable(onClick = onOpenSettings).focusable().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.ManageAccounts, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("إدارة الملفات الشخصية من الإعدادات", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun GamesCenterPage() {
+    val questions = listOf(
+        Triple("ما هو الكوكب الأحمر؟", listOf("الزهرة", "المريخ", "المشتري"), 1),
+        Triple("كم عدد ألوان قوس قزح؟", listOf("خمسة", "ستة", "سبعة"), 2),
+        Triple("ما عاصمة الجزائر؟", listOf("وهران", "قسنطينة", "الجزائر"), 2),
+        Triple("ما الحيوان المعروف بسفينة الصحراء؟", listOf("الحصان", "الجمل", "الغزال"), 1),
+        Triple("كم دقيقة في الساعة؟", listOf("30", "60", "90"), 1)
+    )
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var score by rememberSaveable { mutableIntStateOf(0) }
+    var answer by rememberSaveable { mutableIntStateOf(-1) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Text("JEUX & DIVERTISSEMENT", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("تحدّي المعلومات", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("مسابقة ثقافية خفيفة تعمل محلياً ويمكن لعبها بالريموت.", color = Muted, fontSize = 12.sp)
+        if (index >= questions.size) {
+            Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(48.dp))
+            Text("نتيجتك: $score من ${questions.size}", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Button(onClick = { index = 0; score = 0; answer = -1 }) { Text("إعادة اللعب") }
+        } else {
+            Text("السؤال ${index + 1} من ${questions.size} • النقاط: $score", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+            Text(questions[index].first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            questions[index].second.forEachIndexed { i, option ->
+                val correct = questions[index].third == i
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (answer >= 0 && correct) Color(0xFF174B3A) else if (answer == i) Color(0xFF4B2631) else Panel).clickable(enabled = answer < 0) { answer = i; if (correct) score++ }.focusable().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(option, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    if (answer >= 0 && correct) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF7EE0B0))
+                }
+            }
+            if (answer >= 0) {
+                Text(if (answer == questions[index].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[index].second[questions[index].third]}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                Button(onClick = { index++; answer = -1 }) { Text(if (index == questions.lastIndex) "عرض النتيجة" else "السؤال التالي") }
+            }
+        }
+    }
+}
+
+@Composable
 fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("RAPPELS SPORTIFS", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
