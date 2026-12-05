@@ -360,49 +360,59 @@ fun Alin8KApp() {
             channels = emptyList()
             val loaded = mutableListOf<TvChannel>()
             val failures = mutableListOf<String>()
-            subscriptions.forEach { source ->
-                try {
-                    // Publish live TV as soon as it is fetched; VOD/series catalogue may take longer.
-                    val liveChannels = IptvRepository.load(source)
-                    loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
-                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
+            try {
+                subscriptions.forEach { source ->
+                    try {
+                        subscriptions = subscriptions.map {
+                            if (it.id == source.id) it.copy(
+                                status = if (source.type == "M3U") "جاري قراءة قائمة M3U..." else "جاري الاتصال...",
+                                isWorking = null
+                            ) else it
+                        }
+                        val liveChannels = IptvRepository.load(source)
+                        loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
+                        channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
 
-                    // VOD and series may be available even when the provider has no live channels.
-                    val extraContent = IptvRepository.loadExtras(source)
-                    loaded.addAll(extraContent.map { it.copy(sourceId = source.id) })
-                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
-                    if (liveChannels.isEmpty() && extraContent.isEmpty()) {
-                        throw IllegalStateException("Le fournisseur n'a retourné ni chaînes TV ni films/séries.")
+                        // M3U already contains its own live/VOD grouping; it has no Xtream extras API.
+                        val extraContent = IptvRepository.loadExtras(source)
+                        loaded.addAll(extraContent.map { it.copy(sourceId = source.id) })
+                        channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
+                        if (liveChannels.isEmpty() && extraContent.isEmpty()) {
+                            throw IllegalStateException("Le fournisseur n'a retourné aucun contenu.")
+                        }
+                        subscriptions = subscriptions.map {
+                            if (it.id == source.id) it.copy(
+                                status = "Connexion réussie • ${liveChannels.size} éléments",
+                                isWorking = true,
+                                channelCount = liveChannels.size,
+                                lastTestAt = System.currentTimeMillis()
+                            ) else it
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val reason = (e.message ?: "تعذر الاتصال").take(160)
+                        failures.add(source.name + ": " + reason)
+                        subscriptions = subscriptions.map {
+                            if (it.id == source.id) it.copy(
+                                status = "Échec de connexion : $reason",
+                                isWorking = false,
+                                channelCount = 0,
+                                lastTestAt = System.currentTimeMillis()
+                            ) else it
+                        }
+                        channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                     }
-                    subscriptions = subscriptions.map {
-                        if (it.id == source.id) it.copy(
-                            status = "Connexion réussie",
-                            isWorking = true,
-                            channelCount = liveChannels.size,
-                            lastTestAt = System.currentTimeMillis()
-                        ) else it
-                    }
-                } catch (e: Exception) {
-                    val reason = (e.message ?: "تعذر الاتصال").take(160)
-                    failures.add(source.name + ": " + reason)
-                    subscriptions = subscriptions.map {
-                        if (it.id == source.id) it.copy(
-                            status = "Échec de connexion : $reason",
-                            isWorking = false,
-                            channelCount = 0,
-                                            lastTestAt = System.currentTimeMillis()
-                        ) else it
-                    }
-                    channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                 }
+                channelError = when {
+                    failures.isNotEmpty() && channels.isNotEmpty() -> "تم تحميل " + channels.size + " عنصراً، وتعذر تحميل بعض المصادر: " + failures.joinToString(" • ")
+                    failures.isNotEmpty() -> failures.joinToString(" • ")
+                    channels.isEmpty() -> "Aucun contenu trouvé dans les sources."
+                    else -> null
+                }
+            } finally {
+                loadingChannels = false
             }
-            channelError = when {
-                failures.isNotEmpty() && channels.isNotEmpty() -> "تم تحميل " + channels.size + " عنصراً، وتعذر تحميل بعض المصادر: " + failures.joinToString(" • ")
-                failures.isNotEmpty() -> failures.joinToString(" • ")
-                channels.isEmpty() -> "Aucun contenu trouvé dans les sources."
-                else -> null
-            }
-            loadingChannels = false
         }
     }
 
