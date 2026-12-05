@@ -2121,28 +2121,54 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     var xmltvUrl by rememberSaveable { mutableStateOf(existing?.xmltvUrl ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
+    // Parse a complete provider URL when it is pasted or scanned, instead of
+    // leaving Xtream credentials hidden in the address field.
+    val applyProviderLink: (String) -> Unit = { rawValue ->
+        val scanned = rawValue.trim().removeSurrounding("\"")
+        val uri = runCatching { Uri.parse(scanned) }.getOrNull()
+        val path = uri?.lastPathSegment.orEmpty().lowercase(Locale.ROOT)
+        val queryUser = runCatching { uri?.getQueryParameter("username") }.getOrNull().orEmpty()
+        val queryPassword = runCatching { uri?.getQueryParameter("password") }.getOrNull().orEmpty()
+        val queryMac = runCatching { uri?.getQueryParameter("mac") }.getOrNull().orEmpty()
+        val endpointHasXtreamCredentials = path in setOf("get.php", "player_api.php") &&
+            queryUser.isNotBlank() && queryPassword.isNotBlank()
+        when {
+            scanned.contains("|") && scanned.substringBefore("|").startsWith("http", true) -> {
+                address = scanned.substringBefore("|").trim()
+                username = scanned.substringAfter("|").trim()
+                type = "Stalker"
+                validationError = null
+            }
+            queryMac.isNotBlank() -> {
+                address = scanned.substringBefore("?")
+                username = queryMac
+                type = "Stalker"
+                validationError = null
+            }
+            endpointHasXtreamCredentials -> {
+                address = "${uri?.scheme}://${uri?.authority}"
+                username = queryUser
+                password = queryPassword
+                type = "Xtream"
+                validationError = null
+            }
+            scanned.startsWith("http", true) &&
+                (path.endsWith(".m3u") || path.endsWith(".m3u8") ||
+                    scanned.contains("type=m3u", true)) -> {
+                address = scanned
+                type = "M3U"
+                validationError = null
+            }
+            scanned.startsWith("http", true) -> {
+                address = scanned
+                validationError = "رابط السيرفر وحده لا يحتوي بيانات Xtream. الصق رابط get.php الكامل أو أدخل اسم المستخدم وكلمة المرور."
+            }
+            else -> validationError = "الرابط غير معروف. الصق رابط Xtream أو M3U/M3U8 صالحاً."
+        }
+    }
     val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         val scanned = result.contents?.trim().orEmpty()
-        if (scanned.isNotBlank()) {
-            val uri = runCatching { Uri.parse(scanned) }.getOrNull()
-            val scannedUser = uri?.getQueryParameter("username")
-            val scannedPassword = uri?.getQueryParameter("password")
-            val scannedMac = uri?.getQueryParameter("mac")
-            when {
-                scanned.contains("|") && scanned.substringBefore("|").startsWith("http", true) -> {
-                    address = scanned.substringBefore("|").trim(); username = scanned.substringAfter("|").trim(); type = "Stalker"
-                }
-                !scannedMac.isNullOrBlank() -> { address = uri.toString().substringBefore("?"); username = scannedMac; type = "Stalker" }
-                !scannedUser.isNullOrBlank() && !scannedPassword.isNullOrBlank() -> {
-                    address = "${uri?.scheme}://${uri?.authority}"; username = scannedUser; password = scannedPassword; type = "Xtream"
-                }
-                scanned.startsWith("http", true) -> {
-                    address = scanned
-                    if (scanned.contains(".m3u", true) || scanned.contains(".m3u8", true)) type = "M3U"
-                }
-                else -> validationError = "QR code non reconnu. Utilisez un QR Xtream, M3U ou Stalker."
-            }
-        }
+        if (scanned.isNotBlank()) applyProviderLink(scanned)
     }
 
     AlertDialog(
@@ -2169,7 +2195,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 )
                 TextButton(onClick = {
                     val pasted = clipboard.getText()?.text?.trim().orEmpty()
-                    if (pasted.isNotEmpty()) { address = pasted; validationError = null }
+                    if (pasted.isNotEmpty()) applyProviderLink(pasted)
                     else validationError = "Le presse-papiers est vide."
                 }) {
                     Icon(Icons.Default.ContentPaste, contentDescription = null)
