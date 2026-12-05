@@ -403,6 +403,25 @@ fun Alin8KApp() {
     var kidsModeEnabled by remember(activeProfile) {
         mutableStateOf(profilePrefs.getBoolean("kids_mode:$activeProfile", false))
     }
+    val usageDayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    var kidsDailyLimitMinutes by remember(activeProfile) {
+        mutableIntStateOf(profilePrefs.getInt("kids_daily_limit_minutes:$activeProfile", 0).coerceIn(0, 240))
+    }
+    var kidsUsageMinutes by remember(activeProfile, usageDayKey) {
+        mutableIntStateOf(profilePrefs.getInt("kids_usage:$activeProfile:$usageDayKey", 0).coerceAtLeast(0))
+    }
+    var kidsLimitReached by rememberSaveable(activeProfile, usageDayKey) { mutableStateOf(false) }
+    var kidsLimitPin by rememberSaveable { mutableStateOf("") }
+    var kidsLimitPinError by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeProfile, kidsModeEnabled, kidsDailyLimitMinutes, appInForeground) {
+        while (kidsModeEnabled && appInForeground && kidsDailyLimitMinutes > 0 &&
+            kidsUsageMinutes < kidsDailyLimitMinutes) {
+            delay(60_000L)
+            kidsUsageMinutes = (kidsUsageMinutes + 1).coerceAtMost(kidsDailyLimitMinutes)
+            profilePrefs.edit().putInt("kids_usage:$activeProfile:$usageDayKey", kidsUsageMinutes).apply()
+            if (kidsUsageMinutes >= kidsDailyLimitMinutes) kidsLimitReached = true
+        }
+    }
     val navigateToSection: (String) -> Unit = { destination ->
         val kidsSafeDestinations = setOf("Accueil", "Jeunesse", "Coran", "Paramètres")
         if (kidsModeEnabled && destination !in kidsSafeDestinations) {
@@ -739,6 +758,11 @@ fun Alin8KApp() {
                         },
                         pinConfigured = !parentalPinHash.isNullOrBlank(),
                         kidsModeEnabled = kidsModeEnabled,
+                        kidsDailyLimitMinutes = kidsDailyLimitMinutes,
+                        onKidsDailyLimitChange = { minutes ->
+                            kidsDailyLimitMinutes = minutes.coerceIn(0, 240)
+                            profilePrefs.edit().putInt("kids_daily_limit_minutes:$activeProfile", kidsDailyLimitMinutes).apply()
+                        },
                         lockedSections = protectedSections,
                         profileLockedSections = profileLockedSections,
                         onToggleProfileProtection = { section, locked ->
@@ -948,6 +972,40 @@ fun Alin8KApp() {
             textContentColor = Color.White
         )
     }
+    if (kidsLimitReached) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("انتهى وقت المشاهدة اليوم") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("بلغ ملف الأطفال الحد اليومي المحدد. أدخل رمز الوالدين للمتابعة أو إيقاف وضع الأطفال.")
+                    OutlinedTextField(
+                        value = kidsLimitPin,
+                        onValueChange = { kidsLimitPin = it; kidsLimitPinError = null },
+                        label = { Text("رمز الوالدين") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    kidsLimitPinError?.let { Text(it, color = Pink) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val stored = parentalPinHash
+                    if (!stored.isNullOrBlank() && PinSecurity.verify(kidsLimitPin, stored)) {
+                        kidsModeEnabled = false
+                        profilePrefs.edit().putBoolean("kids_mode:$activeProfile", false).apply()
+                        kidsLimitReached = false
+                        kidsLimitPin = ""
+                    } else {
+                        kidsLimitPinError = "رمز الوالدين غير صحيح."
+                    }
+                }) { Text("فتح بواسطة الوالدين") }
+            },
+            containerColor = Color(0xFF111A27)
+        )
+    }
+
     if (showExitConfirmation) AlertDialog(
         onDismissRequest = { showExitConfirmation = false },
         title = { Text("Quitter ROKHOU ?") },
@@ -1911,6 +1969,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     profiles: List<String>, activeProfile: String, onSwitchProfile: (String) -> Unit,
     profileLockedSections: Set<String>, onToggleProfileProtection: (String, Boolean) -> Unit,
     kidsModeEnabled: Boolean,
+    kidsDailyLimitMinutes: Int,
+    onKidsDailyLimitChange: (Int) -> Unit,
     onVerifyPin: (String) -> Boolean,
     onAddProfile: (String) -> Unit, onSetDefault: (Subscription) -> Unit, onThemeChange: (String) -> Unit,
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
@@ -2033,6 +2093,19 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     })
                 }
                 pinSetupError?.let { Text(it, color = Pink, fontSize = 11.sp) }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("الحد اليومي للمشاهدة للأطفال", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(if (kidsDailyLimitMinutes == 0) "بدون حد زمني" else "$kidsDailyLimitMinutes دقيقة يومياً",
+                        color = Color(0xFFE9BE68), fontSize = 12.sp)
+                    Slider(
+                        value = kidsDailyLimitMinutes.toFloat(),
+                        onValueChange = { onKidsDailyLimitChange(it.toInt()) },
+                        valueRange = 0f..240f,
+                        steps = 15
+                    )
+                    Text("0 = بدون حد • حتى 4 ساعات. يبدأ العدّ عند استخدام التطبيق في وضع الأطفال ويُعاد يومياً.",
+                        color = Muted, fontSize = 10.sp)
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profileAvatars) { avatar ->
                         Box(Modifier.size(42.dp).clip(RoundedCornerShape(50))
