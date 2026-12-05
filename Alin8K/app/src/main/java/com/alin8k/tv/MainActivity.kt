@@ -406,6 +406,7 @@ fun Alin8KApp() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         Column(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))) {
+            if (selected != "Accueil") {
             Row(
                 Modifier.fillMaxWidth()
                     .background(Color.Transparent)
@@ -448,6 +449,7 @@ fun Alin8KApp() {
                     Spacer(Modifier.width(5.dp))
                     Text("Abonnement", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
+            }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
@@ -780,13 +782,6 @@ fun HomePage(
             "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
         )
     }
-    var backgroundIndex by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(45_000)
-            backgroundIndex = (backgroundIndex + 1) % cinematicBackgrounds.size
-        }
-    }
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
     var focusedBackdrop by remember(channels) {
@@ -874,11 +869,8 @@ fun HomePage(
     }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF07111B))) {
-        Crossfade(targetState = cinematicBackgrounds[backgroundIndex], animationSpec = tween(1400),
-            label = "cinematic-background") { image ->
-            AsyncImage(model = image, contentDescription = "Fond cinématographique ROKHOU CINEMA",
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
+        AsyncImage(model = cinematicBackgrounds[2], contentDescription = "Fond cinématographique ROKHOU CINEMA",
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
             0f to Color(0xF007111B), .32f to Color(0xD007111B), .72f to Color(0xA007111B), 1f to Color(0xF007111B))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
@@ -886,21 +878,100 @@ fun HomePage(
         Row(Modifier.fillMaxSize().padding(start = if (compact) 8.dp else 18.dp,
             end = if (compact) 8.dp else 22.dp, top = 12.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
+            Column(Modifier.width(if (compact) 48.dp else 142.dp).fillMaxHeight()
+                .background(Color(0xAA07111B), RoundedCornerShape(14.dp))
+                .padding(vertical = 8.dp, horizontal = if (compact) 3.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("ROKHOU", color = Color.White, fontSize = if (compact) 7.sp else 15.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                    modifier = Modifier.padding(bottom = 8.dp).align(Alignment.CenterHorizontally))
+                navigation.forEach { entry ->
+                    var focused by remember(entry.second) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                        .background(if (focused) Color(0x5543B9F5) else Color.Transparent)
+                        .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
+                        .padding(horizontal = if (compact) 3.dp else 8.dp, vertical = if (compact) 8.dp else 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(entry.first, color = if (focused) accent else Color.White, fontSize = if (compact) 15.sp else 17.sp)
+                        if (!compact) Text(entry.second, color = if (focused) Color.White else Color.White.copy(alpha = .82f),
+                            fontSize = 11.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
+                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(13.dp))
+                    if (!compact) Text("  $digitalTime", color = Color.White, fontSize = 10.sp)
+                }
             LazyColumn(Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp),
                 contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp)) {
                 item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("ROKHOU CINEMA", color = Color.White, fontSize = if (compact) 12.sp else 17.sp,
-                                fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                            Text("Découvrez vos contenus", color = Muted, fontSize = 9.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 28.dp)) {
+                            listOf("For You" to "Accueil", "Live TV" to "TV en direct", "Series" to "Séries",
+                                "Movies" to "Films", "Kids" to "Jeunesse").forEachIndexed { index, tab ->
+                                var focused by remember(tab.first) { mutableStateOf(false) }
+                                Text(tab.first, color = if (index == 0 || focused) Color.White else Color(0xFF9B9B9B),
+                                    fontSize = if (compact) 11.sp else 15.sp,
+                                    fontWeight = if (index == 0 || focused) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.clickable { onSelect(tab.second) }
+                                        .onFocusChanged { focused = it.isFocused }.focusable())
+                            }
                         }
-                        Text(digitalTime, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Box(Modifier.fillMaxWidth().height(if (compact) 250.dp else 350.dp)) {
+                            AsyncImage(model = "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=2400&q=90",
+                                contentDescription = "Fond cinéma sans Avatar", modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop)
+                            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+                                0f to Color(0xF0070808), .42f to Color(0xB8070808), .78f to Color(0x22070808), 1f to Color.Transparent)))
+                            Column(Modifier.align(Alignment.CenterStart).padding(start = if (compact) 18.dp else 30.dp)
+                                .widthIn(max = if (compact) 300.dp else 440.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val featured = movies.firstOrNull()
+                                Text(featured?.name ?: "ROKHOU CINEMA", color = Color.White,
+                                    fontSize = if (compact) 22.sp else 32.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                Text(buildString {
+                                    featured?.releaseYear?.let { append(it); append("  |  ") }
+                                    append(featured?.category ?: "Cinéma • Films • Séries")
+                                    featured?.rating?.let { append("  |  ★ "); append(it) }
+                                }, color = Color(0xFFD0D0D0), fontSize = 11.sp)
+                                if (!featured?.synopsis.isNullOrBlank()) Text(featured?.synopsis.orEmpty(),
+                                    color = Color(0xFFE1E1E1), fontSize = 11.sp, maxLines = 3)
+                                if (featured != null) Text("▶  Regarder", color = Color.Black, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(5.dp))
+                                        .background(Color(0xFFE9BE68)).clickable { onPlay(featured) }
+                                        .padding(horizontal = 15.dp, vertical = 8.dp))
+                            }
+                        }
+                        Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("Trending Now", color = Color.White, fontSize = if (compact) 15.sp else 19.sp,
+                                fontWeight = FontWeight.Bold)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                items(movies.take(30), key = { "trending:" + it.url }) { movie ->
+                                    var focused by remember(movie.url) { mutableStateOf(false) }
+                                    Column(Modifier.width(if (compact) 170.dp else 225.dp)
+                                        .clickable { onPlay(movie) }.onFocusChanged { focused = it.isFocused }.focusable()) {
+                                        Box(Modifier.fillMaxWidth().height(if (compact) 68.dp else 92.dp)
+                                            .clip(RoundedCornerShape(6.dp)).background(Color(0xFF202020))) {
+                                            if (!movie.logo.isNullOrBlank()) AsyncImage(model = movie.logo,
+                                                contentDescription = movie.name, modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Crop)
+                                            if (focused) Box(Modifier.fillMaxSize().border(2.dp, Color(0xFFE9BE68), RoundedCornerShape(6.dp)))
+                                        }
+                                        Text(movie.name, color = Color.White, fontSize = 9.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("En direct", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
                         if (live.isEmpty()) Text(if (loading) "Chargement des chaînes en direct…" else "Aucune chaîne en direct disponible",
@@ -931,7 +1002,7 @@ fun HomePage(
                     }
                 }
                 if (sportChannels.isNotEmpty()) item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("Sports", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -958,7 +1029,7 @@ fun HomePage(
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Streaming Guide", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp),
@@ -982,33 +1053,33 @@ fun HomePage(
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     ContentRow(if (yearMovies.isNotEmpty()) "Nouveaux films" else "Films à découvrir", if (yearMovies.isNotEmpty()) yearMovies else movies, "movie")
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     ContentRow(if (yearSeries.isNotEmpty()) "Nouvelles séries" else "Séries à découvrir", if (yearSeries.isNotEmpty()) yearSeries else series, "series")
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Tous les films", movies, "movie")
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Toutes les séries", series, "series")
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Films les mieux notés", ratedMovies, "movie")
                     if (ratedMovies.isEmpty()) Text("Les notes ne sont pas fournies par cet abonnement.", color = Muted, fontSize = 10.sp)
                     }
                 }
                 item {
-                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Séries les mieux notées", ratedSeries, "series")
                     if (ratedSeries.isEmpty()) Text("Les notes ne sont pas fournies par cet abonnement.", color = Muted, fontSize = 10.sp)
                     }
@@ -1018,33 +1089,6 @@ fun HomePage(
                         color = Muted, fontSize = 11.sp)
                 }
             }
-            Column(Modifier.width(if (compact) 48.dp else 142.dp).fillMaxHeight()
-                .background(Color(0xAA07111B), RoundedCornerShape(14.dp))
-                .padding(vertical = 8.dp, horizontal = if (compact) 3.dp else 8.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("ROKHOU", color = Color.White, fontSize = if (compact) 7.sp else 15.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 1.sp,
-                    modifier = Modifier.padding(bottom = 8.dp).align(Alignment.CenterHorizontally))
-                navigation.forEach { entry ->
-                    var focused by remember(entry.second) { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                        .background(if (focused) Color(0x5543B9F5) else Color.Transparent)
-                        .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
-                        .padding(horizontal = if (compact) 3.dp else 8.dp, vertical = if (compact) 8.dp else 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(entry.first, color = if (focused) accent else Color.White, fontSize = if (compact) 15.sp else 17.sp)
-                        if (!compact) Text(entry.second, color = if (focused) Color.White else Color.White.copy(alpha = .82f),
-                            fontSize = 11.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()) {
-                    Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(13.dp))
-                    if (!compact) Text("  $digitalTime", color = Color.White, fontSize = 10.sp)
-                }
             }
         }
     }
