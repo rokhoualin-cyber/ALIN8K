@@ -313,7 +313,8 @@ data class Subscription(
 private val sections = listOf(
      "Accueil" to Icons.Default.Home, "TV en direct" to Icons.Default.LiveTv,
     "Films" to Icons.Default.Movie, "Séries" to Icons.Default.Theaters,
-    "Sport" to Icons.Default.SportsSoccer, "Jeunesse" to Icons.Default.ChildCare,
+    "Sport" to Icons.Default.SportsSoccer, "Musique" to Icons.Default.Headphones, "Documentaires" to Icons.Default.Article,
+    "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
     "Explorer" to Icons.Default.Explore, "Recherche" to Icons.Default.Search, "Favoris" to Icons.Default.Favorite,
     "Récemment vus" to Icons.Default.History, "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
@@ -814,6 +815,19 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
                         })
+                    "Musique", "Documentaires" -> MediaCategoryPage(
+                        title = selected, channels = activeChannels, loading = loadingChannels, error = channelError,
+                        favorites = favoriteChannels.map { it.url }.toSet(),
+                        onToggleFavorite = { channel ->
+                            favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
+                                else listOf(channel) + favoriteChannels
+                        },
+                        onLoad = loadChannels,
+                        onPlay = { channel, queue ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, queue, activeProfile)
+                        }
+                    )
                     "Sport" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, activeChannels, activeProfile)
@@ -849,6 +863,7 @@ fun Alin8KApp() {
     if (showSectionDirectory) {
         val navigationGroups = listOf(
             "CONTENU PRINCIPAL" to listOf("TV en direct", "Films", "Séries", "Sport"),
+            "CULTURE & AUDIO" to listOf("Musique", "Documentaires"),
             "ESPACE PRIVÉ" to listOf("Jeunesse", "Ramadan", "Coran"),
             "EXPLORER" to listOf("Explorer", "Recherche"),
             "BIBLIOTHÈQUE PERSONNELLE" to listOf("Favoris", "Récemment vus", "Watch Party"),
@@ -1190,7 +1205,7 @@ fun HomePage(
                                     AsyncImage(model = item.logo, contentDescription = item.name,
                                         modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
-                                    Icon(if (kind == "series") Icons.Default.Theaters else Icons.Default.Movie,
+                                    Icon(when (kind) { "series" -> Icons.Default.Theaters; "audio" -> Icons.Default.Headphones; "documentary" -> Icons.Default.Article; else -> Icons.Default.Movie },
                                         null, tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(34.dp))
                                 }
                             }
@@ -1312,6 +1327,8 @@ fun HomePage(
                 }
                 item { MediaRow("Tous les films", movies, "movie") }
                 item { MediaRow("Toutes les séries", series, "series") }
+                item { MediaRow("Documentaires", channels.filter { channelMatchesSection(it, "Documentaires") }, "documentary") }
+                item { MediaRow("Musique & Radio", channels.filter { it.mediaKind == "audio" }, "audio") }
             }
 
             Column(
@@ -1507,6 +1524,8 @@ private fun sectionEyebrow(section: String): String = when (section) {
     "Films" -> "CINEMA • MOVIE LIBRARY"
     "Séries" -> "SERIES • EPISODES"
     "Sport" -> "SPORT • LIVE ACTION"
+    "Musique" -> "MUSIC • RADIO & AUDIO"
+    "Documentaires" -> "DOCUMENTAIRES • CULTURE & SAVOIR"
     "Jeunesse" -> "KIDS • FAMILY CHANNELS"
     "Ramadan" -> "RAMADAN • SPIRITUAL PROGRAMMES"
     "Paramètres" -> "CONTROL CENTER • SETTINGS"
@@ -1522,6 +1541,8 @@ private fun sectionTagline(section: String): String = when (section) {
     "Films" -> "LE GRAND ÉCRAN CHEZ VOUS"
     "Séries" -> "VOS HISTOIRES, À VOTRE RYTHME"
     "Sport" -> "VIVEZ CHAQUE MOMENT"
+    "Musique" -> "ÉCOUTEZ VOTRE UNIVERS"
+    "Documentaires" -> "EXPLOREZ LE MONDE EN IMAGES"
     "Jeunesse" -> "UN MONDE DE DÉCOUVERTES"
     "Ramadan" -> "UN MOMENT DE PAIX ET DE PARTAGE"
     "Paramètres" -> "PERSONNALISEZ VOTRE EXPÉRIENCE"
@@ -1555,6 +1576,8 @@ private fun categoryIcon(name: String) = when (name) {
     "Films" -> Icons.Default.Movie
     "Séries" -> Icons.Default.Theaters
     "Sport" -> Icons.Default.SportsSoccer
+    "Musique" -> Icons.Default.Headphones
+    "Documentaires" -> Icons.Default.Article
     "Jeunesse" -> Icons.Default.ChildCare
     "Ramadan" -> Icons.Default.Mosque
     "Coran" -> Icons.Default.MenuBook
@@ -1572,6 +1595,8 @@ fun BrowsePage(onSelect: (String) -> Unit) {
         Triple("Films", "CINÉMA • AFFICHES ET COLLECTIONS", Icons.Default.Movie),
         Triple("Séries", "SÉRIES • SAISONS ET ÉPISODES", Icons.Default.Theaters),
         Triple("Sport", "SPORT • CHAÎNES ET RENCONTRES", Icons.Default.SportsSoccer),
+        Triple("Musique", "RADIO • MUSIQUE ET AUDIO", Icons.Default.Headphones),
+        Triple("Documentaires", "DOCUMENTAIRES • CULTURE ET SAVOIR", Icons.Default.Article),
         Triple("Jeunesse", "JEUNESSE • DESSINS ANIMÉS", Icons.Default.ChildCare),
         Triple("Ramadan", "RAMADAN • PROGRAMMES SPÉCIAUX", Icons.Default.Mosque),
         Triple("Coran", "CORAN • LECTURE ET RÉCITATION", Icons.Default.MenuBook)
@@ -2950,6 +2975,8 @@ private fun channelMatchesSection(channel: TvChannel, section: String): Boolean 
     val terms = when (section) {
         "Films" -> listOf("movie", "movies", "film", "films", "vod", "cinema", "cinéma", "فيلم", "أفلام", "سينما")
         "Séries" -> listOf("series", "serial", "season", "episode", "مسلسل", "مسلسلات", "séries", "دراما")
+        "Musique" -> if (channel.mediaKind == "audio") return true else listOf("radio", "music", "musique", "audio", "fm", "راديو", "إذاعة", "اغاني", "أغاني", "موسيقى")
+        "Documentaires" -> listOf("documentary", "documentaries", "documentaire", "documentaires", "docu", "discovery", "national geographic", "history", "science", "nature", "وثائقي", "وثائقيات")
         "Sport" -> listOf("sport", "sports", "bein", "ssc", "football", "soccer", "espn", "eurosport", "sport tv", "f1", "formula 1", "رياضة", "رياضى", "كرة")
         "Jeunesse" -> listOf("kids", "children", "cartoon", "animation", "junior", "jeunesse", "family", "nickelodeon", "boomerang", "tiji", "أطفال", "طفل", "كرتون")
         "Ramadan" -> listOf("ramadan", "رمضان", "قرآن", "quran", "islam", "اسلام", "islamic")
