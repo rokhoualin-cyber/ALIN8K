@@ -51,14 +51,14 @@ class SplashActivity : Activity() {
         content.addView(label("VOTRE MONDE DE DIVERTISSEMENT", 10f, Color.rgb(190, 194, 207), false, 0.12f).apply {
             setPadding(0, dp(20), 0, 0)
         })
-        val status = label("PRÉPARATION DE VOTRE CINÉMA  •  7s", 10f, Color.rgb(218, 185, 125), true, 0.08f)
+        val status = label("PRÉPARATION DE VOTRE CINÉMA", 10f, Color.rgb(218, 185, 125), true, 0.08f)
         content.addView(status.apply { setPadding(0, dp(54), 0, 0) })
 
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
 
         val isHomeLaunch = intent?.categories?.contains(Intent.CATEGORY_HOME) == true
-        val launchDelay = if (isHomeLaunch) 900L else 7_000L
+        val launchDelay = if (isHomeLaunch) 700L else 1_800L
         Handler(Looper.getMainLooper()).postDelayed({
             startActivity(Intent(this, MainActivity::class.java))
             finish()
