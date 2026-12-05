@@ -109,11 +109,11 @@ object IptvRepository {
 
         val seriesEpisodes = runCatching {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
-            // Keep the initial catalogue bounded, but fetch each series detail with a small
-            // concurrency limit so slow providers do not force 100 sequential network waits.
+            // Keep initial TV-device memory and network usage bounded.
+            // Full series catalogues can contain hundreds or thousands of entries.
             coroutineScope {
-                val semaphore = Semaphore(4)
-                (0 until minOf(seriesJson.length(), 100)).map { index ->
+                val semaphore = Semaphore(2)
+                (0 until minOf(seriesJson.length(), 20)).map { index ->
                     async {
                         semaphore.withPermit {
                             val series = seriesJson.optJSONObject(index)
@@ -315,14 +315,13 @@ object IptvRepository {
 
         val apiChannels = apiFailure.getOrNull().orEmpty()
 
-        // Read the provider's M3U catalogue as well. Some panels return only a partial
-        // get_live_streams array while get.php contains the complete channel lineup.
-        val playlistUrl = "$base/get.php?$auth&type=m3u_plus&output=ts"
-        val playlistChannels = runCatching { parseM3u(getText(playlistUrl)) }.getOrDefault(emptyList())
+        // Prefer the Xtream API when it returned channels. Download the larger M3U
+        // fallback only when the API failed or returned an empty catalogue.
+        if (apiChannels.isNotEmpty()) return apiChannels
 
-        // Choose the fuller catalogue rather than stopping after a tiny non-empty API response.
-        val selectedChannels = if (playlistChannels.size > apiChannels.size) playlistChannels else apiChannels
-        if (selectedChannels.isNotEmpty()) return selectedChannels
+        val playlistUrl = "$base/get.php?$auth&type=m3u_plus&output=ts"
+        val playlistChannels = runCatching { loadM3uUrl(playlistUrl) }.getOrDefault(emptyList())
+        if (playlistChannels.isNotEmpty()) return playlistChannels
 
         val apiMessage = apiFailure.exceptionOrNull()?.message
         throw IllegalStateException(
@@ -333,6 +332,7 @@ object IptvRepository {
 
     private const val MAX_M3U_BYTES = 64L * 1024L * 1024L
     private const val MAX_M3U_CHANNELS = 20000
+    private const val MAX_API_RESPONSE_BYTES = 32L * 1024L * 1024L
 
     private fun loadM3uUrl(address: String): List<TvChannel> {
         if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
@@ -436,7 +436,21 @@ object IptvRepository {
                 val message = runCatching { connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull()
                 throw IllegalStateException("HTTP $code" + (message?.take(180)?.let { ": $it" } ?: ""))
             }
-            return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val output = StringBuilder()
+                val buffer = CharArray(8192)
+                var totalBytes = 0L
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    totalBytes += String(buffer, 0, count).toByteArray(Charsets.UTF_8).size
+                    if (totalBytes > MAX_API_RESPONSE_BYTES) {
+                        throw IllegalStateException("ردّ الخادم كبير جداً؛ تم إيقاف التحميل لحماية ذاكرة التلفاز.")
+                    }
+                    output.append(buffer, 0, count)
+                }
+                output.toString()
+            }
         } finally {
             connection.disconnect()
         }
