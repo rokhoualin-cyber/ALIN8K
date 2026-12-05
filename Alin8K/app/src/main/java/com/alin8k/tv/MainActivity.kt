@@ -1371,6 +1371,7 @@ fun BrowsePage(onSelect: (String) -> Unit) {
     }
 }
 
+@androidx.media3.common.util.UnstableApi
 private fun playQuadChannels(context: android.content.Context, channels: List<TvChannel>) {
     PlaybackActivity.stopExistingPlayback()
     val selected = channels.distinctBy { it.url }.take(4)
@@ -1383,6 +1384,7 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
 }
 
 // Pass the active family profile into playback so VOD resume history stays private per person.
+@androidx.media3.common.util.UnstableApi
 fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal") {
     PlaybackActivity.stopExistingPlayback()
     val queue = playlist.ifEmpty { listOf(channel) }
