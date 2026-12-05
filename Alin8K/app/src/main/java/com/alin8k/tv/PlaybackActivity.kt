@@ -167,6 +167,7 @@ class PlaybackActivity : ComponentActivity() {
             }
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             var expandedTile by remember { mutableIntStateOf(-1) }
+            var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 if (movieMode && streams.size == 1) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -236,6 +237,31 @@ class PlaybackActivity : ComponentActivity() {
                     if (streams.size == 1) {
                         AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = effectiveResizeMode } },
                             modifier = Modifier.fillMaxWidth().weight(1f))
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text("سرعة التشغيل", color = Color(0xFFE9BE68))
+                            listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
+                                val selectedSpeed = playbackSpeed == speed
+                                TextButton(
+                                    onClick = {
+                                        playbackSpeed = speed
+                                        players.firstOrNull()?.setPlaybackSpeed(speed)
+                                    },
+                                    modifier = Modifier.background(
+                                        if (selectedSpeed) Color(0xFF594326) else Color.Transparent,
+                                        RoundedCornerShape(8.dp)
+                                    )
+                                ) {
+                                    Text(
+                                        if (speed == 1.0f) "1×" else "${speed}×",
+                                        color = if (selectedSpeed) Color(0xFFFFD98A) else Color.White
+                                    )
+                                }
+                            }
+                        }
                         playbackError?.let { message ->
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
