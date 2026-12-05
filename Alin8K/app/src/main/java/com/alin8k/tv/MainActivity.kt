@@ -2567,6 +2567,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 }
             }
         }
+    }
 
     epgChannel?.let { channel ->
         AlertDialog(
