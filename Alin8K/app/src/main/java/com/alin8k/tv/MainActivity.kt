@@ -191,10 +191,11 @@ private data class ChannelCatalog(
 
 @Composable
 private fun <T> rememberOffMain(key: Any?, fallback: T, calculation: () -> T): T {
-    val result by produceState(initialValue = fallback, key1 = key) {
-        value = withContext(Dispatchers.Default) { calculation() }
+    val result = remember(key) { mutableStateOf(fallback) }
+    LaunchedEffect(key) {
+        result.value = withContext(Dispatchers.Default) { calculation() }
     }
-    return result
+    return result.value
 }
 
 @Composable
