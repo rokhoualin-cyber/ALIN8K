@@ -230,7 +230,7 @@ fun Alin8KApp() {
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
     val appContext = LocalContext.current.applicationContext
-    var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.let { if (it == "EMERALD") "MIDNIGHT GOLD" else it } ?: "GOLDEN CINEMA") }
+    var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.takeIf { it in themeNames } ?: "GOLDEN CINEMA") }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
     var parentalPinHash by rememberSaveable { mutableStateOf(parentalPrefs.getString("pin_hash", null)) }
