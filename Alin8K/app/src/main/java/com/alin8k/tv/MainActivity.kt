@@ -3065,64 +3065,70 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 LaunchedEffect(visible) {
                     if (selectedItem == null || visible.none { it.url == selectedItem?.url }) selectedItem = visible.firstOrNull()
                 }
-                Text("À L’AFFICHE • ${visible.size} TITRES", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.width(205.dp).fillMaxHeight().background(Color(0xAA080D18), RoundedCornerShape(14.dp)).padding(8.dp)) {
-                        Text("اختَر فيلماً", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(6.dp))
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(visible, key = { it.url }) { film ->
-                                val activeFilm = selectedItem?.url == film.url
-                                Row(Modifier.fillMaxWidth().background(if (activeFilm) Color(0xFF29364D) else Color.Transparent, RoundedCornerShape(9.dp))
-                                    .border(if (activeFilm) 1.dp else .5.dp, if (activeFilm) accent else Color.White.copy(alpha = .10f), RoundedCornerShape(9.dp))
-                                    .clickable { selectedItem = film }.focusable().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
-                                        modifier = Modifier.size(width = 54.dp, height = 76.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop)
-                                    else Box(Modifier.size(width = 54.dp, height = 76.dp).background(Panel, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Movie, null, tint = accent)
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(film.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 3)
-                                        film.releaseYear?.let { Text(it, color = Muted, fontSize = 9.sp) }
-                                        film.rating?.let { Text("★ $it", color = accent, fontSize = 9.sp) }
-                                    }
+                val film = selectedItem
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("CINÉMA • ${visible.size} TITRES", color = accent, fontSize = 10.sp,
+                        letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Sélectionnez une affiche pour découvrir le film", color = Muted, fontSize = 10.sp)
+                }
+                if (film != null) {
+                    Row(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xEE080D18), Color(0xBB111C30), Color(0xDD080D18))))
+                        .border(1.dp, accent.copy(alpha = .42f), RoundedCornerShape(20.dp)).padding(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(210.dp).fillMaxHeight(.94f).clip(RoundedCornerShape(13.dp))
+                            .background(Panel), contentAlignment = Alignment.Center) {
+                            if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(64.dp))
+                        }
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("ROKHOU CINEMA • À L’AFFICHE", color = accent, fontSize = 10.sp,
+                                letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                            Text(film.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, maxLines = 3)
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                film.releaseYear?.let { Text(it, color = Muted, fontSize = 12.sp) }
+                                film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
+                                Text("VOD", color = Muted, fontSize = 11.sp)
+                            }
+                            if (film.synopsis.isNotBlank()) Text(film.synopsis, color = Color(0xFFD4D9E5),
+                                fontSize = 12.sp, maxLines = 4)
+                            Spacer(Modifier.weight(1f))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(onClick = { onPlay(film, matching) }) {
+                                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("REGARDER")
+                                }
+                                OutlinedButton(onClick = { onToggleFavorite(film) }) {
+                                    Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        null, tint = if (film.url in favorites) Pink else accent)
+                                    Spacer(Modifier.width(5.dp)); Text("FAVORIS")
                                 }
                             }
                         }
                     }
-                    val film = selectedItem
-                    if (film != null) {
-                        Row(Modifier.weight(1f).fillMaxHeight().background(Color(0xB90A1020), RoundedCornerShape(16.dp))
-                            .border(1.dp, accent.copy(alpha = .35f), RoundedCornerShape(16.dp)).padding(15.dp),
-                            horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
-                                modifier = Modifier.width(205.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit)
-                            else Box(Modifier.width(205.dp).fillMaxHeight().background(Panel, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(58.dp))
+                }
+                Text("EXPLORER LES AFFICHES", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                LazyRow(Modifier.fillMaxWidth().height(142.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(visible, key = { it.url }) { item ->
+                        var focused by remember { mutableStateOf(false) }
+                        val activeFilm = film?.url == item.url
+                        Column(Modifier.width(92.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                            .background(if (activeFilm) Color(0xFF29364D) else Color(0xAA080D18))
+                            .border(if (activeFilm || focused) 2.dp else 1.dp,
+                                if (activeFilm || focused) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp))
+                            .onFocusChanged { focused = it.isFocused }
+                            .clickable { selectedItem = item }.focusable().padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Panel),
+                                contentAlignment = Alignment.Center) {
+                                if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                else Icon(Icons.Default.Movie, null, tint = accent)
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                                Text("SÉLECTION CINÉMA", color = accent, fontSize = 10.sp, letterSpacing = 1.7.sp, fontWeight = FontWeight.Bold)
-                                Text(film.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 3)
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    film.releaseYear?.let { Text(it, color = Muted, fontSize = 12.sp) }
-                                    film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
-                                }
-                                if (film.synopsis.isNotBlank()) Text(film.synopsis, color = Color(0xFFD4D9E5), fontSize = 11.sp, maxLines = 6)
-                                Spacer(Modifier.weight(1f))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { onPlay(film, matching) }) {
-                                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(5.dp)); Text("REGARDER")
-                                    }
-                                    OutlinedButton(onClick = { onToggleFavorite(film) }) {
-                                        Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                            null, tint = if (film.url in favorites) Pink else accent)
-                                    }
-                                }
-                            }
+                            Text(item.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1)
                         }
-                    } else Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Text("Aucun film disponible.", color = Muted)
                     }
                 }
             }
