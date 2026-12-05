@@ -765,7 +765,7 @@ fun Alin8KApp() {
                     "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = recentChannels.take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
@@ -1081,7 +1081,7 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
 
 @Composable
 fun HomePage(
-    onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boolean,
+    onSelect: (String) -> Unit, channels: List<TvChannel>, recentChannels: List<TvChannel>, loading: Boolean,
     onLoad: () -> Unit, onExitRequest: () -> Unit, onPlay: (TvChannel) -> Unit,
     theme: String, backgroundUrl: String
 ) {
@@ -1262,6 +1262,7 @@ fun HomePage(
                         }
                     }
                 }
+                if (recentChannels.isNotEmpty()) item { MediaRow("Dernières chaînes regardées", recentChannels.take(5), "recent") }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionTitle("Streaming", "VOS PLATEFORMES PRÉFÉRÉES")
