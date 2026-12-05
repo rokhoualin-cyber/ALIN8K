@@ -869,11 +869,7 @@ fun HomePage(
             horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
             LazyColumn(Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp),
-                contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp))
-            Column(Modifier.width(if (compact) 48.dp else 142.dp).fillMaxHeight()
-                .background(Color(0xAA07111B), RoundedCornerShape(14.dp))
-                .padding(vertical = 8.dp, horizontal = if (compact) 3.dp else 8.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -983,6 +979,34 @@ fun HomePage(
                 if (channels.isEmpty() && !loading) item {
                     Text("Ajoutez ou actualisez un abonnement pour afficher vos chaînes, films et séries.",
                         color = Muted, fontSize = 11.sp)
+                }
+            }
+            Column(Modifier.width(if (compact) 48.dp else 142.dp).fillMaxHeight()
+                .background(Color(0xAA07111B), RoundedCornerShape(14.dp))
+                .padding(vertical = 8.dp, horizontal = if (compact) 3.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("ROKHOU", color = Color.White, fontSize = if (compact) 7.sp else 15.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                    modifier = Modifier.padding(bottom = 8.dp).align(Alignment.CenterHorizontally))
+                navigation.forEach { entry ->
+                    var focused by remember(entry.second) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                        .background(if (focused) Color(0x5543B9F5) else Color.Transparent)
+                        .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
+                        .padding(horizontal = if (compact) 3.dp else 8.dp, vertical = if (compact) 8.dp else 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(entry.first, color = if (focused) accent else Color.White, fontSize = if (compact) 15.sp else 17.sp)
+                        if (!compact) Text(entry.second, color = if (focused) Color.White else Color.White.copy(alpha = .82f),
+                            fontSize = 11.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
+                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(13.dp))
+                    if (!compact) Text("  $digitalTime", color = Color.White, fontSize = 10.sp)
                 }
             }
         }
