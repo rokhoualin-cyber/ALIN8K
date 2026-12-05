@@ -456,7 +456,7 @@ fun Alin8KApp() {
                 if (selected != "Accueil") SectionBackdrop(visualSection)
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
                     Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
-                )).padding(horizontal = 28.dp, vertical = 22.dp)) {
+                )).then(if (selected == "Accueil") Modifier else Modifier.padding(horizontal = 28.dp, vertical = 22.dp))) {
                 if (selected != "Accueil") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
