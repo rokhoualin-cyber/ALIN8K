@@ -17,6 +17,8 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import fi.iki.elonen.NanoHTTPD
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -171,6 +173,28 @@ private fun themeSurface(theme: String) = when (theme) {
     "RUBY RED" -> Color(0xFF30141E)
     "PLATINUM" -> Color(0xFF1B2531)
     else -> Color(0xFF211A15)
+}
+
+private data class HomeCatalog(
+    val live: List<TvChannel>,
+    val sport: List<TvChannel>,
+    val movies: List<TvChannel>,
+    val series: List<TvChannel>
+)
+
+private data class ChannelCatalog(
+    val categories: List<String>,
+    val countryGroups: Map<String, List<TvChannel>>,
+    val countryOptions: List<String>,
+    val countryChannelCounts: Map<String, Int>
+)
+
+@Composable
+private fun <T> rememberOffMain(key: Any?, fallback: T, calculation: () -> T): T {
+    val result by produceState(initialValue = fallback, key1 = key) {
+        value = withContext(Dispatchers.Default) { calculation() }
+    }
+    return result
 }
 
 @Composable
@@ -864,20 +888,26 @@ fun HomePage(
     val accent = Color(0xFF38BDF8)
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
-    val live = remember(channels) { channels.filter { it.mediaKind == "live" } }
-    val sportChannels = remember(channels) {
-        channels.filter {
+    val homeCatalog = rememberOffMain(
+        channels,
+        HomeCatalog(emptyList(), emptyList(), emptyList(), emptyList())
+    ) {
+        val liveItems = channels.filter { it.mediaKind == "live" }
+        val sportItems = channels.filter {
             (it.name + " " + it.category + " " + it.groupName.orEmpty()).contains(
                 Regex("sport|football|soccer|bein|ssc|espn|eurosport|رياضة|كرة", RegexOption.IGNORE_CASE)
             )
         }.distinctBy { it.url }
-    }
-    val movies = remember(channels) { channels.filter { it.mediaKind == "movie" }.distinctBy { it.url } }
-    val episodes = remember(channels) { channels.filter { it.mediaKind == "series_episode" } }
-    val series = remember(episodes) {
-        episodes.groupBy { it.groupId ?: it.groupName ?: it.name.substringBefore(" • ") }
+        val movieItems = channels.filter { it.mediaKind == "movie" }.distinctBy { it.url }
+        val episodes = channels.filter { it.mediaKind == "series_episode" }
+        val seriesItems = episodes.groupBy { it.groupId ?: it.groupName ?: it.name.substringBefore(" • ") }
             .values.mapNotNull { it.firstOrNull() }
+        HomeCatalog(liveItems, sportItems, movieItems, seriesItems)
     }
+    val live = homeCatalog.live
+    val sportChannels = homeCatalog.sport
+    val movies = homeCatalog.movies
+    val series = homeCatalog.series
     val platforms = listOf(
         Triple("NETFLIX", Color(0xFFE50914), "Netflix"),
         Triple("Disney+", Color(0xFF78A7FF), "Disney+"),
@@ -891,9 +921,9 @@ fun HomePage(
     val navigation = listOf(
         "Accueil" to "Accueil",
         "Live" to "TV en direct",
-        "Guide TV" to "Guide TV",
+        "Guide TV" to "TV en direct",
         "Sport" to "Sport",
-        "Replay" to "Replay",
+        "Replay" to "Récemment vus",
         "Film" to "Films",
         "Series" to "Séries",
         "Ma liste" to "Favoris",
@@ -972,7 +1002,13 @@ fun HomePage(
     }
 
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(theme)))) {
-        Box(Modifier.fillMaxSize().background(Color(0x22051120)))
+        AsyncImage(
+            model = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=85",
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(Modifier.fillMaxSize().background(Color(0x88051120)))
         Row(
             Modifier.fillMaxSize().padding(start = 18.dp, end = 12.dp, top = 66.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp)
@@ -2342,18 +2378,24 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     var epgError by remember { mutableStateOf<String?>(null) }
     val epgScope = rememberCoroutineScope()
     val context = LocalContext.current
-    val categories = remember(channels) { listOf("Tout") + channels.map { it.category }.distinct().sorted() }
-    // Build country groups from the exact live-channel collection used by this page.
-    // This prevents displaying a country tile that has no matching channel rows.
-    val countryGroups = remember(channels) {
-        channels.groupBy(::channelCountry).filterValues { it.isNotEmpty() }
+    // Large provider playlists can contain thousands of channels. Build the category
+    // and country indexes away from the UI thread so opening Live stays responsive.
+    val channelCatalog = rememberOffMain(
+        channels,
+        ChannelCatalog(listOf("Tout"), emptyMap(), listOf("Tous les pays"), emptyMap())
+    ) {
+        val grouped = channels.groupBy(::channelCountry).filterValues { it.isNotEmpty() }
+        ChannelCatalog(
+            categories = listOf("Tout") + channels.map { it.category }.distinct().sorted(),
+            countryGroups = grouped,
+            countryOptions = listOf("Tous les pays") + grouped.keys.sorted(),
+            countryChannelCounts = grouped.mapValues { (_, values) -> values.size }
+        )
     }
-    val countryOptions = remember(countryGroups) {
-        listOf("Tous les pays") + countryGroups.keys.sorted()
-    }
-    val countryChannelCounts = remember(countryGroups) {
-        countryGroups.mapValues { (_, groupedChannels) -> groupedChannels.size }
-    }
+    val categories = channelCatalog.categories
+    val countryGroups = channelCatalog.countryGroups
+    val countryOptions = channelCatalog.countryOptions
+    val countryChannelCounts = channelCatalog.countryChannelCounts
     LaunchedEffect(categories) {
         if (selectedCategory !in categories) selectedCategory = "Tout"
     }
@@ -2362,15 +2404,15 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             selectedCountry = "Tous les pays"
         }
     }
-    val countryChannels = remember(channels, countryGroups, selectedCountry) {
-        if (selectedCountry == "Tous les pays") channels else countryGroups[selectedCountry].orEmpty()
-    }
-    val categoryChannels = remember(countryChannels, categories, selectedCategory) {
-        if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
-        else countryChannels.filter { it.category == selectedCategory }
-    }
     val normalizedSearch = remember(channelSearch) { channelSearch.trim().lowercase(Locale.ROOT) }
-    val visibleChannels = remember(categoryChannels, normalizedSearch, favoritesOnly, favorites, selectedCountry) {
+    val visibleChannels = rememberOffMain(
+        listOf(channels, selectedCountry, selectedCategory, normalizedSearch, favoritesOnly, favorites),
+        emptyList()
+    ) {
+        val countryChannels = if (selectedCountry == "Tous les pays") channels
+            else countryGroups[selectedCountry].orEmpty()
+        val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
+            else countryChannels.filter { it.category == selectedCategory }
         categoryChannels.filter { channel ->
             val matchesSearch = normalizedSearch.isBlank() ||
                 channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
