@@ -599,7 +599,11 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
                         })
-                    "Films", "Séries", "Sport", "Jeunesse", "Ramadan" -> MediaCategoryPage(
+                    "Sport" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
+                        recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                        playChannel(appContext, channel, activeChannels, activeProfile)
+                    })
+                    "Films", "Séries", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
                         channels = activeChannels,
                         loading = loadingChannels,
