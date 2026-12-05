@@ -330,7 +330,6 @@ class PlaybackActivity : ComponentActivity() {
                 }
             }
         }
-    }
     if (showSleepTimerDialog) {
         AlertDialog(
             onDismissRequest = { showSleepTimerDialog = false },
@@ -374,7 +373,7 @@ class PlaybackActivity : ComponentActivity() {
         )
     }
 
-
+    }
 
     @Suppress("DEPRECATION")
     private fun hideMovieSystemBars() {
