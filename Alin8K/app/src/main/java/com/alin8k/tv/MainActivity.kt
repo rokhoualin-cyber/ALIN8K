@@ -1259,6 +1259,15 @@ fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
     onRemove: (TvChannel) -> Unit, onBrowse: () -> Unit, activeProfile: String = "Principal") {
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var query by rememberSaveable(title) { mutableStateOf("") }
+    var progressRefreshTick by remember(title) { mutableIntStateOf(0) }
+    LaunchedEffect(title) {
+        if (title == "Récemment vus") {
+            while (true) {
+                delay(5_000)
+                progressRefreshTick++
+            }
+        }
+    }
     val accent = if (title == "Favoris") Color(0xFFFF7E9D) else Color(0xFF80D8D0)
     val context = LocalContext.current
     val visible = remember(channels, query) {
@@ -1303,7 +1312,7 @@ fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
                             else -> Icons.Default.LiveTv
                         }, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.width(13.dp))
-                        val savedProgress = remember(channel.url, activeProfile, title) {
+                        val savedProgress = remember(channel.url, activeProfile, title, progressRefreshTick) {
                             if (title == "Récemment vus" && channel.mediaKind != "live" && channel.mediaKind != "tv") {
                                 VODProgressStore.get(context, VODProgressStore.key(channel.url, activeProfile))
                             } else VODProgress("", 0L, 0L)
