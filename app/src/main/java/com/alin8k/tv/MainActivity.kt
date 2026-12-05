@@ -578,14 +578,14 @@ fun Alin8KApp() {
                     "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, profileName = activeProfile)
+                            requestChannelPlayback(channel, listOf(channel))
                         },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
                     "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels, Icons.Default.History,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, profileName = activeProfile)
+                            requestChannelPlayback(channel, listOf(channel))
                         },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
@@ -608,7 +608,7 @@ fun Alin8KApp() {
                         },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, activeChannels, activeProfile)
+                            requestChannelPlayback(channel, activeChannels)
                         })
                     "Films", "Séries", "Sport", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
