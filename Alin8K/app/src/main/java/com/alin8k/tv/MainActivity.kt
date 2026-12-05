@@ -377,16 +377,25 @@ fun Alin8KApp() {
                         loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
 
-                        // M3U already contains its own live/VOD grouping; it has no Xtream extras API.
-                        val extraContent = IptvRepository.loadExtras(source)
-                        loaded.addAll(extraContent.map { it.copy(sourceId = source.id) })
-                        channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
-                        if (liveChannels.isEmpty() && extraContent.isEmpty()) {
+                        // Show live TV immediately. VOD and series are fetched in the background
+                        // so a large catalogue cannot make subscription setup appear frozen.
+                        if (source.type == "Xtream") {
+                            scope.launch {
+                                val extraContent = runCatching { IptvRepository.loadExtras(source) }.getOrDefault(emptyList())
+                                if (extraContent.isNotEmpty() && subscriptions.any { it.id == source.id }) {
+                                    val existingUrls = channels.map { "${it.sourceId}:${it.url}" }.toSet()
+                                    channels = channels + extraContent
+                                        .map { it.copy(sourceId = source.id) }
+                                        .filterNot { "${it.sourceId}:${it.url}" in existingUrls }
+                                }
+                            }
+                        }
+                        if (liveChannels.isEmpty() && source.type != "Xtream") {
                             throw IllegalStateException("Le fournisseur n'a retourné aucun contenu.")
                         }
                         subscriptions = subscriptions.map {
                             if (it.id == source.id) it.copy(
-                                status = "Connexion réussie • ${liveChannels.size} éléments",
+                                status = "Connexion réussie • ${liveChannels.size} chaînes",
                                 isWorking = true,
                                 channelCount = liveChannels.size,
                                 lastTestAt = System.currentTimeMillis()
