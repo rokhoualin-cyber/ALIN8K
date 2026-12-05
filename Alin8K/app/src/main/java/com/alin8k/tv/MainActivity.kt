@@ -225,6 +225,7 @@ private val sections = listOf(
     "Récemment vus" to Icons.Default.History, "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
 
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun Alin8KApp() {
     val activity = LocalActivity.current
@@ -1401,6 +1402,7 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
     })
 }
 
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
     icon: androidx.compose.ui.graphics.vector.ImageVector, onPlay: (TvChannel) -> Unit,
