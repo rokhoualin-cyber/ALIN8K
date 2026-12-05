@@ -47,6 +47,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -760,6 +762,11 @@ fun HomePage(
     val accent = Color(0xFFF0C879)
     val context = LocalContext.current
     val compactLayout = context.resources.configuration.screenWidthDp < 600
+    val initialFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        delay(350)
+        runCatching { initialFocusRequester.requestFocus() }
+    }
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
     var backgroundIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -889,11 +896,15 @@ fun HomePage(
                     LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(destinations) { item ->
                             val (label, destination, icon) = item
+                            var itemFocused by remember(label) { mutableStateOf(false) }
                             Row(
-                                Modifier.clip(RoundedCornerShape(13.dp))
+                                Modifier.then(if (label == "LIVE TV") Modifier.focusRequester(initialFocusRequester) else Modifier)
+                                    .clip(RoundedCornerShape(13.dp))
                                     .background(if (label == "LIVE TV") accent.copy(alpha = .20f) else Color(0x99060A13))
                                     .border(1.dp, if (label == "LIVE TV") accent.copy(alpha = .65f) else Color.White.copy(alpha = .16f), RoundedCornerShape(13.dp))
                                     .clickable { onSelect(destination) }.focusable()
+                                    .onFocusChanged { itemFocused = it.isFocused }
+                                    .border(if (itemFocused) 2.dp else 0.dp, if (itemFocused) Color.White else Color.Transparent, RoundedCornerShape(13.dp))
                                     .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -926,13 +937,17 @@ fun HomePage(
                     ) {
                         destinations.forEachIndexed { index, item ->
                             val (label, destination, icon) = item
+                            var itemFocused by remember(label) { mutableStateOf(false) }
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                Modifier.then(if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier)
+                                    .fillMaxWidth().clip(RoundedCornerShape(13.dp))
                                     .background(if (index == 0) accent.copy(alpha = .20f) else Color.Transparent)
                                     .border(if (index == 0) 1.dp else 0.dp,
                                         if (index == 0) accent.copy(alpha = .65f) else Color.Transparent,
                                         RoundedCornerShape(13.dp))
                                     .clickable { onSelect(destination) }.focusable()
+                                    .onFocusChanged { itemFocused = it.isFocused }
+                                    .border(if (itemFocused) 2.dp else 0.dp, if (itemFocused) Color.White else Color.Transparent, RoundedCornerShape(13.dp))
                                     .padding(horizontal = 12.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
