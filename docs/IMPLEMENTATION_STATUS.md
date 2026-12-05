@@ -1,12 +1,14 @@
 # ROKHOU CINEMA — Implementation Status
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 ## Source changes currently committed
 
 | Capability | Source status | Verification |
 | --- | --- | --- |
 | Player sleep timer: 15/30/60/90 minutes and cancel | Implemented | Pending CI build and device test |
+| Player playback speed controls: 0.75×, 1×, 1.25×, 1.5× and 2× | Implemented for single-stream playback | Pending CI build and device test |
+| Kids daily viewing limit (0–240 minutes), daily usage persistence and parent-PIN override | Implemented per profile; counts foreground app time while Kids Mode is enabled | Pending CI build and device test |
 | 20 cinematic backgrounds, persistent selection and optional 30/60-second rotation | Implemented | Pending CI build and visual test |
 | Smooth background transitions | Implemented | Pending CI build and visual test |
 | Last five channels on Home using profile history | Implemented | Pending CI build and device test |
@@ -45,7 +47,7 @@ Last updated: 2026-12-05
 
 ## Current test build scope
 
-This release candidate includes the committed UI/player improvements above. It is not the completion of every item in the master plan; the not-yet-complete list below remains explicit and will be developed in follow-up updates after device testing.
+This release candidate includes the committed UI/player improvements above. It is not the completion of every item in the master plan; the not-yet-complete list below remains explicit. Provider-dependent and credential-dependent integrations cannot be marked complete without a configured lawful data/service provider and device validation.
 
 ## Release policy
 
