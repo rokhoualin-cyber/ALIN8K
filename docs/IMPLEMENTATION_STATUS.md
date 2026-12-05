@@ -54,3 +54,8 @@ This release candidate includes the committed UI/player improvements above. It i
 Intermediate commits do not publish APKs. The release workflow builds only for a commit message containing `[release]` or a manual workflow dispatch. The test APK build must pass lint, unit tests and signed assembly before it can be shared.
 
 A successful CI build is not proof of installation or device behavior. Those require separate user/device testing.
+
+
+## Current expanded test candidate
+
+This candidate also includes selectable playback speed and a profile-specific daily Kids Mode viewing limit with persistent daily usage and a parent-PIN override. The limit counts foreground app time while Kids Mode is active; it does not claim to monitor other apps or device-wide screen time.
