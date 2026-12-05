@@ -617,6 +617,8 @@ fun Alin8KApp() {
                                             lastTestAt = System.currentTimeMillis()
                                         ) else it
                                     }
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
                                 } catch (e: Exception) {
                                     val reason = e.message ?: "خطأ غير معروف"
                                     subscriptions = subscriptions.map {
@@ -725,7 +727,7 @@ fun Alin8KApp() {
                         onLoad = loadChannels,
                         onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, queue)
+                            playChannel(appContext, channel, queue, activeProfile)
                         }
                     )
                     else -> if (selected.startsWith("Plateforme: ")) PlatformPage(
@@ -924,11 +926,11 @@ fun HomePage(
         "Live" to "TV en direct",
         "Guide TV" to "TV en direct",
         "Sport" to "Sport",
-        "Replay" to "Récemment vus",
+        "Historique" to "Récemment vus",
         "Film" to "Films",
         "Series" to "Séries",
         "Ma liste" to "Favoris",
-        "Enregistré" to "Récemment vus",
+        "Enregistré" to "Favoris",
         "Réglages" to "Paramètres"
     )
 
@@ -1942,27 +1944,32 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                 Button(onClick = {
                     diagnosticScope.launch {
                         diagnosticsRunning = true
-                        val manager = context.getSystemService(ConnectivityManager::class.java)
-                        val caps = manager?.getNetworkCapabilities(manager.activeNetwork)
-                        val network = when {
-                            caps == null -> "Aucune connexion réseau détectée"
-                            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi actif"
-                            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Données mobiles actives"
-                            else -> "Réseau actif"
-                        }
-                        val lines = mutableListOf("Réseau : $network")
-                        if (subscriptions.isEmpty()) lines.add("Aucun abonnement à tester.")
-                        subscriptions.forEach { source ->
-                            val started = System.currentTimeMillis()
-                            try {
-                                val result = IptvRepository.checkConnection(source)
-                                lines.add("✓ ${source.name} : $result • ${System.currentTimeMillis() - started} ms")
-                            } catch (error: Exception) {
-                                lines.add("✕ ${source.name} : ${(error.message ?: "Erreur inconnue").take(110)}")
+                        try {
+                            val manager = context.getSystemService(ConnectivityManager::class.java)
+                            val caps = manager?.getNetworkCapabilities(manager.activeNetwork)
+                            val network = when {
+                                caps == null -> "Aucune connexion réseau détectée"
+                                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi actif"
+                                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Données mobiles actives"
+                                else -> "Réseau actif"
                             }
+                            val lines = mutableListOf("Réseau : $network")
+                            if (subscriptions.isEmpty()) lines.add("Aucun abonnement à tester.")
+                            subscriptions.forEach { source ->
+                                val started = System.currentTimeMillis()
+                                try {
+                                    val result = IptvRepository.checkConnection(source)
+                                    lines.add("✓ ${source.name} : $result • ${System.currentTimeMillis() - started} ms")
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    lines.add("✕ ${source.name} : ${(failure.message ?: "Erreur inconnue").take(110)}")
+                                }
+                            }
+                            diagnosticReport = lines.joinToString("\n")
+                        } finally {
+                            diagnosticsRunning = false
                         }
-                        diagnosticReport = lines.joinToString("\n")
-                        diagnosticsRunning = false
                     }
                 }, enabled = !diagnosticsRunning && subscriptions.isNotEmpty()) {
                     if (diagnosticsRunning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -2366,13 +2373,12 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     error: String?, favorites: Set<String>, selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
     onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
-    var selectedCategory by remember { mutableStateOf("Tout") }
+    var selectedCategory by rememberSaveable { mutableStateOf("Tout") }
     var selectedCountry by rememberSaveable { mutableStateOf("Tous les pays") }
     var channelSearch by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
-    var previewVisible by rememberSaveable { mutableStateOf(true) }
     var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
     var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
     var epgLoading by remember { mutableStateOf(false) }
@@ -2513,6 +2519,20 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 SubscriptionHealthPill(selectedSource.isWorking)
             }
         }
+        if (categories.size > 1) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("التصنيفات", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(categories) { category ->
+                        FilterChip(
+                            selected = selectedCategory == category,
+                            onClick = { selectedCategory = category },
+                            label = { Text(category, maxLines = 1) }
+                        )
+                    }
+                }
+            }
+        }
         if (error != null) Text(error, color = Pink, fontSize = 13.sp)
         if (channels.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -2600,6 +2620,31 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                                 IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(30.dp)) {
                                     Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                         contentDescription = "المفضلة", tint = if (channel.url in favorites) Pink else Muted, modifier = Modifier.size(17.dp))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        epgChannel = channel
+                                        epgPrograms = emptyList()
+                                        epgError = null
+                                        epgLoading = true
+                                        epgScope.launch {
+                                            try {
+                                                val source = subscriptions.firstOrNull { it.id == channel.sourceId }
+                                                    ?: throw IllegalStateException("لم يتم العثور على اشتراك هذه القناة.")
+                                                epgPrograms = EpgRepository.shortPrograms(source, channel)
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (failure: Exception) {
+                                                epgError = failure.message ?: "تعذر تحميل دليل البرامج."
+                                            } finally {
+                                                epgLoading = false
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Default.DateRange, contentDescription = "دليل البرامج",
+                                        tint = Color(0xFFE7C66A), modifier = Modifier.size(17.dp))
                                 }
                             }
                         }
