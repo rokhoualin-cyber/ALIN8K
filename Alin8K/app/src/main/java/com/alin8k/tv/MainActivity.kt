@@ -778,6 +778,7 @@ fun HomePage(
             ?: channels.firstOrNull { !it.logo.isNullOrBlank() })
     }
     val live = remember(channels) { channels.filter { it.mediaKind == "live" } }
+    val sportChannels = remember(channels) { channels.filter { (it.name + " " + it.category + " " + it.groupName.orEmpty()).contains(Regex("sport|football|soccer|bein|ssc|espn|eurosport|رياضة|كرة", RegexOption.IGNORE_CASE)) }.distinctBy { it.url } }
     val movies = remember(channels) { channels.filter { it.mediaKind == "movie" }.distinctBy { it.url } }
     val episodes = remember(channels) { channels.filter { it.mediaKind == "series_episode" } }
     val series = remember(episodes) {
@@ -866,37 +867,13 @@ fun HomePage(
         Row(Modifier.fillMaxSize().padding(start = if (compact) 8.dp else 18.dp,
             end = if (compact) 8.dp else 22.dp, top = 12.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp),
+                contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp))
             Column(Modifier.width(if (compact) 48.dp else 142.dp).fillMaxHeight()
                 .background(Color(0xAA07111B), RoundedCornerShape(14.dp))
                 .padding(vertical = 8.dp, horizontal = if (compact) 3.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("ROKHOU", color = Color.White, fontSize = if (compact) 7.sp else 15.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 1.sp,
-                    modifier = Modifier.padding(bottom = 8.dp).align(Alignment.CenterHorizontally))
-                navigation.forEach { entry ->
-                    var focused by remember(entry.second) { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                        .background(if (focused) Color(0x5543B9F5) else Color.Transparent)
-                        .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
-                        .padding(horizontal = if (compact) 3.dp else 8.dp, vertical = if (compact) 8.dp else 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(entry.first, color = if (focused) accent else Color.White, fontSize = if (compact) 15.sp else 17.sp)
-                        if (!compact) Text(entry.second, color = if (focused) Color.White else Color.White.copy(alpha = .82f),
-                            fontSize = 11.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()) {
-                    Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(13.dp))
-                    if (!compact) Text("  $digitalTime", color = Color.White, fontSize = 10.sp)
-                }
-            }
-            LazyColumn(Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp),
-                contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -930,6 +907,31 @@ fun HomePage(
                                         Text("● EN DIRECT", color = Color(0xFFFF737B), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                         Text(channel.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                                         Text(channel.category, color = Muted, fontSize = 9.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (sportChannels.isNotEmpty()) item {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("Sports", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            items(sportChannels.take(30), key = { "sport:" + it.url }) { channel ->
+                                var focused by remember(channel.url) { mutableStateOf(false) }
+                                Row(Modifier.width(if (compact) 176.dp else 220.dp).height(78.dp)
+                                    .clip(RoundedCornerShape(13.dp)).background(Color(0xCC102B42))
+                                    .border(if (focused) 2.dp else 1.dp, if (focused) accent else Color.White.copy(alpha = .2f), RoundedCornerShape(13.dp))
+                                    .clickable { onPlay(channel) }.onFocusChanged {
+                                        focused = it.isFocused
+                                        if (it.isFocused && !channel.logo.isNullOrBlank()) focusedBackdrop = channel
+                                    }.focusable().padding(9.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                        modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(channel.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                        Text("SPORT • TV", color = accent, fontSize = 8.sp)
                                     }
                                 }
                             }
