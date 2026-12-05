@@ -759,6 +759,7 @@ fun HomePage(
 ) {
     val accent = Color(0xFFF0C879)
     val context = LocalContext.current
+    val compactLayout = context.resources.configuration.screenWidthDp < 600
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
     var backgroundIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -838,75 +839,109 @@ fun HomePage(
             )
         ))
 
-        Column(Modifier.fillMaxSize().padding(start = 42.dp, end = 34.dp, top = 24.dp, bottom = 20.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = if (compactLayout) 16.dp else 42.dp, end = if (compactLayout) 16.dp else 34.dp, top = if (compactLayout) 14.dp else 24.dp, bottom = if (compactLayout) 14.dp else 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("ROKHOU", color = Color.White, fontSize = 27.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                    Text("C I N E M A", color = accent, fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 3.5.sp)
+                    Text("ROKHOU", color = Color.White, fontSize = if (compactLayout) 22.sp else 27.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = if (compactLayout) 3.sp else 4.sp)
+                    Text("C I N E M A", color = accent, fontSize = if (compactLayout) 9.sp else 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = if (compactLayout) 2.5.sp else 3.5.sp)
                 }
                 Row(
                     Modifier.background(Color(0x66070B14), RoundedCornerShape(30.dp))
                         .border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(30.dp))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = if (compactLayout) 8.dp else 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 6.dp else 10.dp)
                 ) {
                     Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
                         tint = if (wifiConnected) Color(0xFF70E2A5) else Color(0xFFFF9292),
                         modifier = Modifier.size(17.dp))
                     Text(if (wifiConnected) "WI-FI" else "HORS LIGNE",
-                        color = Color.White.copy(alpha = .9f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        color = Color.White.copy(alpha = .9f), fontSize = if (compactLayout) 8.sp else 10.sp, fontWeight = FontWeight.SemiBold)
                     Box(Modifier.width(1.dp).height(17.dp).background(Color.White.copy(alpha = .25f)))
-                    Text(digitalTime, color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(digitalTime, color = accent, fontSize = if (compactLayout) 13.sp else 16.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(if (compactLayout) 4.dp else 12.dp))
                 IconButton(onClick = { onSelect("Paramètres") },
-                    modifier = Modifier.size(42.dp).background(Color(0x66070B14), RoundedCornerShape(50))) {
+                    modifier = Modifier.size(if (compactLayout) 36.dp else 42.dp).background(Color(0x66070B14), RoundedCornerShape(50))) {
                     Icon(Icons.Default.Settings, "Paramètres", tint = Color.White)
                 }
                 IconButton(onClick = onExitRequest,
-                    modifier = Modifier.size(42.dp).background(Color(0x66070B14), RoundedCornerShape(50))) {
+                    modifier = Modifier.size(if (compactLayout) 36.dp else 42.dp).background(Color(0x66070B14), RoundedCornerShape(50))) {
                     Icon(Icons.Default.ExitToApp, "Quitter", tint = Color.White)
                 }
             }
 
             Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(start = 8.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("VOTRE UNIVERS DE DIVERTISSEMENT",
-                        color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
-                    Text("Le cinéma\nprend vie chez vous.",
-                        color = Color.White, fontSize = 34.sp, lineHeight = 41.sp,
-                        fontWeight = FontWeight.Black)
-                    Text("TV en direct • Films • Séries • Sport",
-                        color = Color.White.copy(alpha = .82f), fontSize = 13.sp, letterSpacing = .5.sp)
+            if (compactLayout) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(start = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("VOTRE UNIVERS DE DIVERTISSEMENT",
+                            color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                        Text("Le cinéma\nprend vie chez vous.",
+                            color = Color.White, fontSize = 29.sp, lineHeight = 34.sp,
+                            fontWeight = FontWeight.Black)
+                        Text("TV en direct • Films • Séries • Sport",
+                            color = Color.White.copy(alpha = .82f), fontSize = 11.sp, letterSpacing = .2.sp)
+                    }
+                    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(destinations) { item ->
+                            val (label, destination, icon) = item
+                            Row(
+                                Modifier.clip(RoundedCornerShape(13.dp))
+                                    .background(if (label == "LIVE TV") accent.copy(alpha = .20f) else Color(0x99060A13))
+                                    .border(1.dp, if (label == "LIVE TV") accent.copy(alpha = .65f) else Color.White.copy(alpha = .16f), RoundedCornerShape(13.dp))
+                                    .clickable { onSelect(destination) }.focusable()
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Icon(icon, null, tint = if (label == "LIVE TV") accent else Color.White.copy(alpha = .9f),
+                                    modifier = Modifier.size(17.dp))
+                                Text(label, color = Color.White, fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+                            }
+                        }
+                    }
                 }
-                Column(
-                    Modifier.width(158.dp).background(Color(0x99060A13), RoundedCornerShape(22.dp))
-                        .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp))
-                        .padding(vertical = 12.dp, horizontal = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    destinations.forEachIndexed { index, item ->
-                        val (label, destination, icon) = item
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                                .background(if (index == 0) accent.copy(alpha = .20f) else Color.Transparent)
-                                .border(if (index == 0) 1.dp else 0.dp,
-                                    if (index == 0) accent.copy(alpha = .65f) else Color.Transparent,
-                                    RoundedCornerShape(13.dp))
-                                .clickable { onSelect(destination) }.focusable()
-                                .padding(horizontal = 12.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(icon, null, tint = if (index == 0) accent else Color.White.copy(alpha = .9f),
-                                modifier = Modifier.size(19.dp))
-                            Text(label, color = Color.White, fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(start = 8.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("VOTRE UNIVERS DE DIVERTISSEMENT",
+                            color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
+                        Text("Le cinéma\nprend vie chez vous.",
+                            color = Color.White, fontSize = 34.sp, lineHeight = 41.sp,
+                            fontWeight = FontWeight.Black)
+                        Text("TV en direct • Films • Séries • Sport",
+                            color = Color.White.copy(alpha = .82f), fontSize = 13.sp, letterSpacing = .5.sp)
+                    }
+                    Column(
+                        Modifier.width(158.dp).background(Color(0x99060A13), RoundedCornerShape(22.dp))
+                            .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp))
+                            .padding(vertical = 12.dp, horizontal = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        destinations.forEachIndexed { index, item ->
+                            val (label, destination, icon) = item
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                    .background(if (index == 0) accent.copy(alpha = .20f) else Color.Transparent)
+                                    .border(if (index == 0) 1.dp else 0.dp,
+                                        if (index == 0) accent.copy(alpha = .65f) else Color.Transparent,
+                                        RoundedCornerShape(13.dp))
+                                    .clickable { onSelect(destination) }.focusable()
+                                    .padding(horizontal = 12.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(icon, null, tint = if (index == 0) accent else Color.White.copy(alpha = .9f),
+                                    modifier = Modifier.size(19.dp))
+                                Text(label, color = Color.White, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+                            }
                         }
                     }
                 }
@@ -915,7 +950,7 @@ fun HomePage(
             Row(
                 Modifier.fillMaxWidth().background(Color(0x99050912), RoundedCornerShape(18.dp))
                     .border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(18.dp))
-                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                    .padding(horizontal = if (compactLayout) 7.dp else 22.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -928,8 +963,8 @@ fun HomePage(
                 platforms.forEachIndexed { index, platform ->
                     Text(platform.first, Modifier.clip(RoundedCornerShape(8.dp))
                         .clickable { onSelect("Plateforme: ${platform.second}") }
-                        .focusable().padding(horizontal = 18.dp, vertical = 9.dp),
-                        color = platform.third, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                        .focusable().padding(horizontal = if (compactLayout) 7.dp else 18.dp, vertical = 9.dp),
+                        color = platform.third, fontSize = if (compactLayout) 9.sp else 12.sp, fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.1.sp)
                     if (index != platforms.lastIndex) {
                         Box(Modifier.width(1.dp).height(19.dp).background(Color.White.copy(alpha = .22f)))
