@@ -3,6 +3,18 @@
   "name": "rokhou-cinema-pairing",
   "main": "src/index.js",
   "compatibility_date": "2026-12-05",
-  "durable_objects": { "bindings": [{ "name": "PAIRING_SESSIONS", "class_name": "PairingSession" }] },
-  "exports": { "PairingSession": { "type": "durable-object", "storage": "sqlite" } }
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PAIRING_SESSIONS",
+        "class_name": "PairingSession"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PairingSession"]
+    }
+  ]
 }
