@@ -1,0 +1,60 @@
+const TTL = 10 * 60 * 1000;
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+function token() { const b = crypto.getRandomValues(new Uint8Array(32)); return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
+
+export default {
+  async fetch(request, env) {
+    const u = new URL(request.url);
+    if (request.method === "POST" && u.pathname === "/api/session") {
+      const session = crypto.randomUUID(), phone = token(), receiver = token(), expires = Date.now() + TTL;
+      const stub = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName(session));
+      const r = await stub.fetch("https://do/init", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({phone,receiver,expires}) });
+      if (!r.ok) return json({error:"session_creation_failed"},500);
+      return json({session,receiver,expires,phoneUrl:u.origin+"/?session="+encodeURIComponent(session)+"&token="+encodeURIComponent(phone)});
+    }
+    const session = u.searchParams.get("session");
+    if (!session || !/^[0-9a-f-]{36}$/i.test(session)) return new Response("Not found",{status:404});
+    const stub = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName(session));
+    if (request.method === "GET" && u.pathname === "/") return stub.fetch("https://do/form?token="+encodeURIComponent(u.searchParams.get("token")||""));
+    if (request.method === "POST" && u.pathname === "/api/submit") return stub.fetch("https://do/submit?token="+encodeURIComponent(u.searchParams.get("token")||""),{method:"POST",headers:{"content-type":"application/json"},body:await request.text()});
+    if (request.method === "GET" && u.pathname === "/api/poll") return stub.fetch("https://do/poll",{headers:{"authorization":request.headers.get("authorization")||""}});
+    return new Response("Not found",{status:404});
+  }
+};
+
+export class PairingSession {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(request) {
+    const u = new URL(request.url), state = await this.ctx.storage.get("s");
+    if (request.method==="POST" && u.pathname==="/init") {
+      if(state) return new Response("Conflict",{status:409});
+      const x=await request.json();
+      await this.ctx.storage.put("s",{phone:x.phone,receiver:x.receiver,expires:x.expires,used:false,subscription:null});
+      await this.ctx.storage.setAlarm(x.expires);
+      return new Response("OK");
+    }
+    if(!state || Date.now()>=state.expires) { await this.ctx.storage.deleteAll(); return json({error:"expired"},410); }
+    if(request.method==="GET" && u.pathname==="/form") {
+      if(u.searchParams.get("token")!==state.phone || state.used) return new Response("QR code invalide, expiré ou déjà utilisé.",{status:403});
+      const page = \`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ROKHOU CINEMA</title><style>*{box-sizing:border-box}body{margin:0;padding:22px;background:#080d20;color:white;font:16px Arial}main{max-width:520px;margin:24px auto;background:#141b35;padding:24px;border-radius:20px}h2{color:#e7c66a}label{display:block;margin:14px 0 6px}input,select{width:100%;padding:14px;border-radius:10px;border:1px solid #455276;background:#0b1228;color:white;font-size:16px}button{margin-top:22px;width:100%;padding:15px;border:0;border-radius:10px;background:#e7c66a;font-weight:bold;font-size:16px}small{color:#aab4d0}</style><main><h2>ROKHOU CINEMA</h2><p>Envoyez uniquement un abonnement vers votre téléviseur. Cette page ne permet ni modification, ni suppression, ni contrôle de l’application.</p><form id="f"><label>Nom de l’abonnement</label><input name="name" required maxlength="80"><label>Format</label><select name="type"><option>Xtream</option><option>Stalker</option><option>M3U</option><option>M3U8</option></select><label>Adresse du serveur / URL M3U / portail</label><input name="address" required maxlength="2048"><label>Nom d’utilisateur / MAC</label><input name="username" maxlength="256"><label>Mot de passe</label><input name="password" type="password" maxlength="256"><button>Envoyer l’abonnement</button><p id="status"><small>Code à usage unique • expiration après 10 minutes.</small></p></form></main><script>f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;status.textContent='Envoi en cours…';try{const q=new URLSearchParams(location.search);const r=await fetch('/api/submit?session='+q.get('session')+'&token='+q.get('token'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});const j=await r.json();if(!r.ok)throw Error(j.error||'Échec');document.querySelector('main').innerHTML='<h2>Abonnement envoyé ✓</h2><p>Retournez à votre téléviseur ROKHOU CINEMA.</p>';}catch(x){status.textContent='Erreur : '+x.message;b.disabled=false;}};</script></html>\`;
+      return new Response(page,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+    }
+    if(request.method==="POST" && u.pathname==="/submit") {
+      if(u.searchParams.get("token")!==state.phone || state.used) return json({error:"invalid_or_used_code"},403);
+      let x; try{x=await request.json();}catch{return json({error:"invalid_json"},400);}
+      const name=String(x.name||"").trim().slice(0,80),type=String(x.type||""),address=String(x.address||"").trim().slice(0,2048),username=String(x.username||"").trim().slice(0,256),password=String(x.password||"").slice(0,256);
+      if(!name||!address||!["Xtream","Stalker","M3U","M3U8"].includes(type)||!/^https?:\\/\\//i.test(address)) return json({error:"invalid_subscription"},400);
+      if(type==="Xtream"&&(!username||!password)) return json({error:"xtream_credentials_required"},400);
+      if(type==="Stalker"&&!username) return json({error:"stalker_mac_required"},400);
+      state.subscription={name,type:type==="M3U8"?"M3U":type,address,username,password}; state.used=true; state.phone=null;
+      await this.ctx.storage.put("s",state); return json({ok:true});
+    }
+    if(request.method==="GET" && u.pathname==="/poll") {
+      if(request.headers.get("authorization")!=="Bearer "+state.receiver) return json({error:"unauthorized"},401);
+      if(!state.subscription) return json({pending:true});
+      const subscription=state.subscription; await this.ctx.storage.deleteAll(); return json({pending:false,subscription});
+    }
+    return new Response("Not found",{status:404});
+  }
+  async alarm(){await this.ctx.storage.deleteAll();}
+}
