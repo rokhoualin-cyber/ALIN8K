@@ -1865,6 +1865,19 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
 
         if (expanded == "system") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Launcher Android TV", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Définissez ROKHOU CINEMA comme écran d’accueil depuis les paramètres Android de votre téléviseur.", color = Muted, fontSize = 11.sp)
+                Button(onClick = {
+                    runCatching {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+                    }.onFailure {
+                        android.widget.Toast.makeText(context, "Ouvrez les paramètres Android puis Applications par défaut > Application d’accueil.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }) {
+                    Icon(Icons.Default.Home, contentDescription = null)
+                    Spacer(Modifier.width(7.dp)); Text("Choisir comme écran d’accueil")
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .10f)))
                 Text("ROKHOU IPTV PREMIUM", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("Version installée : $installedVersion", color = Muted, fontSize = 12.sp)
                 Text("Les versions et notes de publication officielles sont disponibles dans le dépôt du projet.", color = Muted, fontSize = 11.sp)
