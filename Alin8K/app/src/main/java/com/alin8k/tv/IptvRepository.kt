@@ -1,6 +1,7 @@
 package com.alin8k.tv
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -82,7 +83,7 @@ object IptvRepository {
 
         val base = xtreamBase(source.address);
         val auth = xtreamAuth(source)
-        val movies = runCatching {
+        val movies = try {
             val array = JSONArray(getText("$base/player_api.php?$auth&action=get_vod_streams"))
             val result = mutableListOf<TvChannel>()
             for (i in 0 until array.length()) {
@@ -106,9 +107,13 @@ object IptvRepository {
                 ))
             }
             result
-        }.getOrDefault(emptyList())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
 
-        val seriesEpisodes = runCatching {
+        val seriesEpisodes = try {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
             // Keep initial TV-device memory and network usage bounded.
             // Full series catalogues can contain hundreds or thousands of entries.
@@ -128,7 +133,11 @@ object IptvRepository {
                     }
                 }.awaitAll().flatten()
             }
-        }.getOrDefault(emptyList())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
 
         movies + seriesEpisodes
     }
