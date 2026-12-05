@@ -3468,9 +3468,34 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 }
             }
-            else -> LazyColumn(Modifier.weight(1f)) {
+            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(visible, key = { it.url }) { channel ->
-                    Text(channel.name, Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.padding(14.dp), color = Color.White)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xAA111827)).clickable { onPlay(channel, visible) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (!channel.logo.isNullOrBlank()) {
+                            AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                modifier = Modifier.size(width = 76.dp, height = 54.dp).clip(RoundedCornerShape(7.dp)),
+                                contentScale = ContentScale.Crop)
+                        } else {
+                            Icon(if (title == "Musique") Icons.Default.Headphones else Icons.Default.Article,
+                                contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                        }
+                        IconButton(onClick = { onToggleFavorite(channel) }) {
+                            Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Ajouter aux favoris",
+                                tint = if (channel.url in favorites) Pink else Muted)
+                        }
+                        IconButton(onClick = { onPlay(channel, visible) }) {
+                            Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = accent)
+                        }
+                    }
                 }
             }
         }
