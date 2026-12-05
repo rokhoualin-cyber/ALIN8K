@@ -1,23 +1,24 @@
 # ROKHOU CINEMA — Implementation Status
 
 Last updated: 2026-12-05
-This file tracks repository changes separately from release/device verification.
 
-## Added to source since the approved master plan
+## Source changes currently committed
 
 | Capability | Source status | Verification |
 | --- | --- | --- |
-| Sleep timer in the player (15/30/60/90 minutes, cancel) | Implemented in source | Pending final release build and device test |
-| 20 selectable cinematic backgrounds | Implemented in source | Pending final release build and visual test |
-| Optional background rotation (30/60 seconds) | Implemented in source; rotates on Home, Live, Movies and Series while app is foregrounded | Pending final release build and device test |
-| Smooth background transition | Implemented in source | Pending final release build and visual test |
-| Last five played channels on Home | Implemented in source using the existing per-profile recent history | Pending final release build and device test |
-| Music and radio category recognition in M3U | Implemented in source | Pending final release build and tests with real provider playlists |
-| Music and Documentaries catalogue destinations | Implemented in source, driven by provider groups/metadata | Pending final release build and tests with real provider playlists |
+| Player sleep timer: 15/30/60/90 minutes and cancel | Implemented | Pending CI build and device test |
+| 20 cinematic backgrounds, persistent selection and optional 30/60-second rotation | Implemented | Pending CI build and visual test |
+| Smooth background transitions | Implemented | Pending CI build and visual test |
+| Last five channels on Home using profile history | Implemented | Pending CI build and device test |
+| M3U music/radio stream classification | Implemented | Pending provider playlist test |
+| Music and Documentaries destinations | Implemented, catalogue-driven | Pending provider playlist test |
+| AI Cinema local catalogue finder and history-based suggestions | Implemented as local discovery, not a generative AI service | Pending CI build and catalogue test |
+| Personal Library hub for favorites/history/profile settings | Implemented using existing profile-aware stores | Pending CI build and profile-switch test |
+| Remote-friendly local quiz | Implemented | Pending CI build and TV remote test |
 
-## Existing code audited and intended for reuse
+## Existing source features audited for reuse
 
-- Xtream Codes and M3U source loading, encrypted subscription persistence and QR/phone pairing.
+- Xtream Codes, M3U/M3U8 and Stalker source support, encrypted subscription persistence and QR/phone pairing.
 - Profile-specific favorites and recent history.
 - EPG repository and sports reminder receiver.
 - Sports data repository and sports screens.
@@ -26,25 +27,22 @@ This file tracks repository changes separately from release/device verification.
 - Four-screen playback and bounded reconnect attempts.
 - Theme selection and in-app GitHub release update check.
 
-These existing features still require regression checks against the final build and representative provider/device tests.
+## Not yet complete — do not advertise as working
 
-## Pending implementation
-
-- Full navigation and page completion for the 13 approved main destinations.
-- Cinema and Series detail metadata, filters and continuation flows.
-- AI Cinema tools and the optional AI translation pipeline (must have a safe configured speech-processing/translation/TTS route; no embedded secret keys).
-- Sport Center completeness and team/league preferences.
-- Music playback enhancements and background audio lifecycle.
-- Kids viewing-time enforcement and family-safe catalogue rules.
+- Generative AI assistant, true AI recommendations and live AI translator/voice dubbing/subtitle synchronization. These require a configured secure provider or on-device models; no API secrets may be embedded in the APK.
+- Full language switching and complete Arabic RTL / French / English localization.
 - Backup/restore with protected credential handling.
-- Screensaver and viewing-time statistics.
-- Player track selection, speed and sleep timer integration checks; quality/reconnect status.
-- Recording only where provider, rights, platform and storage permit.
-- Language/RTL completion and final remote/touch navigation review.
-- Final signed APK, installation/upgrade test and release link verification.
+- Idle screensaver with clock.
+- Enforced per-child viewing-time limits.
+- Full Sport Center fixtures, results, standings and statistics from a verified data provider.
+- Background music playback and licensed lyrics/catalogue integration.
+- Complete metadata-rich movie/series details, cast and external trailers where lawful data is available.
+- Recording (only if provider, rights, platform and storage permit).
+- Advanced audio/subtitle track selection, playback speed and player settings where supported by the source/player.
+- Full regression, performance and remote-navigation testing on actual TV/box/phone devices.
 
-## Build policy
+## Release policy
 
-Intermediate commits do not publish APKs. The Android release workflow builds only when a commit message contains `[release]` or when manually dispatched. The single final release commit will trigger the signed APK build after source review is complete.
+Intermediate commits do not publish APKs. The release workflow builds only for a commit message containing `[release]` or a manual workflow dispatch. The test APK build must pass lint, unit tests and signed assembly before it can be shared.
 
-A successful CI build is not a substitute for testing on an Android TV/box/phone. Device validation must be reported separately.
+A successful CI build is not proof of installation or device behavior. Those require separate user/device testing.
