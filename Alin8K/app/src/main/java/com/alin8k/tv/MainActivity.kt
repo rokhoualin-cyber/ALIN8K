@@ -971,8 +971,28 @@ fun HomePage(
                 ) {
                     platforms.forEach { platform ->
                         var platformFocused by remember(platform.first) { mutableStateOf(false) }
+                        val brandColor = platform.third
+                        val circleSize = if (compactLayout) 66.dp else 112.dp
                         Box(
-                            Modifier.size(if (compactLayout) 39.dp else 51.dp)
+                            Modifier
+                                .size(circleSize)
+                                .shadow(
+                                    elevation = if (platformFocused) 22.dp else 0.dp,
+                                    shape = CircleShape,
+                                    ambientColor = brandColor.copy(alpha = if (platformFocused) .72f else 0f),
+                                    spotColor = brandColor.copy(alpha = if (platformFocused) .62f else 0f)
+                                )
+                                .clip(CircleShape)
+                                .background(
+                                    if (platformFocused) brandColor.copy(alpha = .22f)
+                                    else Color(0xFF173244).copy(alpha = .52f),
+                                    CircleShape
+                                )
+                                .border(
+                                    width = if (platformFocused) 2.5.dp else 1.4.dp,
+                                    color = if (platformFocused) brandColor else Color(0xFF9BC8D8).copy(alpha = .58f),
+                                    shape = CircleShape
+                                )
                                 .clickable { onSelect("Plateforme: ${platform.first}") }
                                 .focusable()
                                 .onFocusChanged { platformFocused = it.isFocused },
@@ -982,8 +1002,8 @@ fun HomePage(
                                 model = platform.second,
                                 contentDescription = platform.first,
                                 modifier = Modifier.size(
-                                    width = if (platformFocused) 43.dp else if (compactLayout) 29.dp else 37.dp,
-                                    height = if (platformFocused) 37.dp else if (compactLayout) 25.dp else 32.dp
+                                    width = if (platformFocused) 76.dp else if (compactLayout) 39.dp else 66.dp,
+                                    height = if (platformFocused) 66.dp else if (compactLayout) 34.dp else 57.dp
                                 ),
                                 contentScale = ContentScale.Fit
                             )
