@@ -817,23 +817,28 @@ fun HomePage(
     onExitRequest: () -> Unit,
     onPlay: (TvChannel) -> Unit
 ) {
-    val accent = Color(0xFFD5C2FF)
-    val gold = Color(0xFFE7C66A)
+    val accent = Color(0xFFF0C879)
     val context = LocalContext.current
-    var query by rememberSaveable { mutableStateOf("") }
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
-    val destinations = listOf(
-        Triple("LIVE", "TV en direct", Icons.Default.LiveTv),
-        Triple("FILMS", "Films", Icons.Default.Movie),
-        Triple("SÉRIES", "Séries", Icons.Default.Tv),
-        Triple("SPORT", "Sport", Icons.Default.SportsSoccer),
-        Triple("JEUNESSE", "Jeunesse", Icons.Default.ChildCare)
-    )
-    val filteredChannels = remember(channels, query) {
-        if (query.isBlank()) channels.take(8)
-        else channels.filter { it.name.contains(query, true) || it.category.contains(query, true) }.take(8)
+    var backgroundIndex by rememberSaveable { mutableIntStateOf(0) }
+    val backgrounds = remember {
+        listOf(
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1505685296765-3a2736de412f?auto=format&fit=crop&w=2400&q=90"
+        )
     }
+    val destinations = listOf(
+        Triple("LIVE TV", "TV en direct", Icons.Default.LiveTv),
+        Triple("FILMS", "Films", Icons.Default.Movie),
+        Triple("SERIES", "Séries", Icons.Default.Tv),
+        Triple("KIDS", "Jeunesse", Icons.Default.ChildCare),
+        Triple("SPORT", "Sport", Icons.Default.SportsSoccer)
+    )
     LaunchedEffect(Unit) {
         while (true) {
             digitalTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -844,193 +849,134 @@ fun HomePage(
             delay(1000)
         }
     }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            backgroundIndex = (backgroundIndex + 1) % backgrounds.size
+        }
+    }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF070817))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF05070D))) {
         AsyncImage(
-            model = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2200&q=85",
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(.66f),
+            model = backgrounds[backgroundIndex],
+            contentDescription = "Fond cinématographique ROKHOU CINEMA",
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            listOf(Color(0xBB070817), Color(0x66070817), Color(0xF5070817), Color(0xFF070817))
-        )))
-        Column(Modifier.fillMaxSize().padding(horizontal = 38.dp, vertical = 22.dp)) {
+        Box(Modifier.fillMaxSize().background(
+            Brush.horizontalGradient(
+                0f to Color(0x99040812),
+                .52f to Color(0x33040812),
+                .78f to Color(0x66040812),
+                1f to Color(0xDD040812)
+            )
+        ))
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                0f to Color(0x99040812),
+                .18f to Color.Transparent,
+                .68f to Color(0x22040812),
+                1f to Color(0xDD040812)
+            )
+        ))
+
+        Column(Modifier.fillMaxSize().padding(start = 42.dp, end = 34.dp, top = 24.dp, bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("ROKHOU", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                    Text("CINEMA  •  TV  •  PREMIUM", color = accent, fontSize = 9.sp, letterSpacing = 2.sp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("ROKHOU", color = Color.White, fontSize = 27.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                    Text("C I N E M A", color = accent, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 3.5.sp)
                 }
                 Row(
-                    Modifier.background(Color(0x55302A45), RoundedCornerShape(12.dp))
-                        .border(1.dp, accent.copy(alpha = .25f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.background(Color(0x66070B14), RoundedCornerShape(30.dp))
+                        .border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(30.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                        tint = if (wifiConnected) Color(0xFF6DE0A6) else Color(0xFFFF8A8A), modifier = Modifier.size(16.dp))
-                    Text(if (wifiConnected) "EN LIGNE" else "HORS LIGNE", color = Color.White, fontSize = 9.sp)
-                    Text(digitalTime, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        tint = if (wifiConnected) Color(0xFF70E2A5) else Color(0xFFFF9292),
+                        modifier = Modifier.size(17.dp))
+                    Text(if (wifiConnected) "WI-FI" else "HORS LIGNE",
+                        color = Color.White.copy(alpha = .9f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.width(1.dp).height(17.dp).background(Color.White.copy(alpha = .25f)))
+                    Text(digitalTime, color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 IconButton(onClick = { onSelect("Paramètres") },
-                    modifier = Modifier.size(42.dp).background(Color(0x55302A45), RoundedCornerShape(12.dp))) {
+                    modifier = Modifier.size(42.dp).background(Color(0x66070B14), RoundedCornerShape(50))) {
                     Icon(Icons.Default.Settings, "Paramètres", tint = Color.White)
                 }
                 IconButton(onClick = onExitRequest,
-                    modifier = Modifier.size(42.dp).background(Color(0x55302A45), RoundedCornerShape(12.dp))) {
+                    modifier = Modifier.size(42.dp).background(Color(0x66070B14), RoundedCornerShape(50))) {
                     Icon(Icons.Default.ExitToApp, "Quitter", tint = Color.White)
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                destinations.forEach { (label, destination, icon) ->
-                    Row(
-                        Modifier.clip(RoundedCornerShape(10.dp))
-                            .background(if (label == "LIVE") accent.copy(alpha = .18f) else Color(0x55302A45))
-                            .border(1.dp, if (label == "LIVE") accent.copy(alpha = .55f) else Color.White.copy(alpha = .10f), RoundedCornerShape(10.dp))
-                            .clickable { onSelect(destination) }.focusable()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Icon(icon, null, tint = if (label == "LIVE") accent else Color.White, modifier = Modifier.size(17.dp))
-                        Text(label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
-                    }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(start = 8.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("VOTRE UNIVERS DE DIVERTISSEMENT",
+                        color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
+                    Text("Le cinéma\nprend vie chez vous.",
+                        color = Color.White, fontSize = 34.sp, lineHeight = 41.sp,
+                        fontWeight = FontWeight.Black)
+                    Text("TV en direct • Films • Séries • Sport",
+                        color = Color.White.copy(alpha = .82f), fontSize = 13.sp, letterSpacing = .5.sp)
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { onSelect("Favoris") }) {
-                    Icon(Icons.Default.Favorite, null, tint = Color(0xFFFF829D), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("MES FAVORIS", color = Color.White, fontSize = 9.sp)
-                }
-            }
-
-            Spacer(Modifier.height(22.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(Modifier.weight(1.15f).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(7.dp).background(Color(0xFFFF626D), RoundedCornerShape(50)))
-                        Text("VOTRE UNIVERS DE DIVERTISSEMENT", color = accent, fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    }
-                    Text("Tout votre cinéma.\nAu même endroit.", color = Color.White,
-                        fontSize = 31.sp, lineHeight = 37.sp, fontWeight = FontWeight.Black)
-                    Text("La télévision en direct, les films et les séries réunis dans une expérience premium.",
-                        color = Color(0xFFCFCDDA), fontSize = 12.sp, lineHeight = 18.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { onSelect("TV en direct") },
-                            colors = ButtonDefaults.buttonColors(containerColor = accent),
-                            shape = RoundedCornerShape(10.dp)) {
-                            Icon(Icons.Default.PlayArrow, null, tint = Color(0xFF171326))
-                            Text("REGARDER", color = Color(0xFF171326), fontWeight = FontWeight.Black, fontSize = 11.sp)
-                        }
-                        OutlinedButton(onClick = { onSelect("Explorer") },
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .45f)),
-                            shape = RoundedCornerShape(10.dp)) {
-                            Icon(Icons.Default.Explore, null, tint = Color.White)
-                            Text("EXPLORER", color = Color.White, fontSize = 11.sp)
-                        }
-                    }
-                }
-                Column(Modifier.weight(.85f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("ACCÈS RAPIDE", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                    val quick = listOf(
-                        Triple("Films", "Découvrez le cinéma", Icons.Default.Movie),
-                        Triple("Séries", "Vos séries préférées", Icons.Default.Tv),
-                        Triple("Sport", "Toute l'action en direct", Icons.Default.SportsSoccer),
-                        Triple("Récemment vus", "Reprenez votre lecture", Icons.Default.History)
-                    )
-                    quick.forEach { (title, subtitle, icon) ->
+                Column(
+                    Modifier.width(158.dp).background(Color(0x99060A13), RoundedCornerShape(22.dp))
+                        .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp))
+                        .padding(vertical = 12.dp, horizontal = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    destinations.forEachIndexed { index, item ->
+                        val (label, destination, icon) = item
                         Row(
-                            Modifier.fillMaxWidth().background(Color(0xAA11132A), RoundedCornerShape(12.dp))
-                                .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(12.dp))
-                                .clickable { onSelect(title) }.focusable().padding(11.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                .background(if (index == 0) accent.copy(alpha = .20f) else Color.Transparent)
+                                .border(if (index == 0) 1.dp else 0.dp,
+                                    if (index == 0) accent.copy(alpha = .65f) else Color.Transparent,
+                                    RoundedCornerShape(13.dp))
+                                .clickable { onSelect(destination) }.focusable()
+                                .padding(horizontal = 12.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Box(Modifier.size(35.dp).background(accent.copy(alpha = .13f), RoundedCornerShape(9.dp)),
-                                contentAlignment = Alignment.Center) {
-                                Icon(icon, null, tint = accent, modifier = Modifier.size(19.dp))
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text(subtitle, color = Color(0xFFAAA8B9), fontSize = 9.sp)
-                            }
-                            Icon(Icons.Default.ChevronRight, null, tint = accent, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (query.isBlank()) "À DÉCOUVRIR DANS VOTRE CATALOGUE" else "RÉSULTATS DE RECHERCHE",
-                        color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                    Text(if (query.isBlank()) "Vos chaînes" else "Contenus correspondants",
-                        color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.width(260.dp),
-                    singleLine = true,
-                    placeholder = { Text("Rechercher...", fontSize = 11.sp) },
-                    leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(18.dp)) },
-                    trailingIcon = {
-                        if (query.isNotBlank()) IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                TextButton(onClick = onLoad, enabled = !loading) {
-                    if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Refresh, null, tint = accent)
-                    Text("Actualiser", color = accent, fontSize = 10.sp)
-                }
-            }
-            Spacer(Modifier.height(9.dp))
-            if (filteredChannels.isEmpty()) {
-                Text(if (channels.isEmpty()) "Ajoutez un abonnement pour afficher votre catalogue." else "Aucun résultat trouvé.",
-                    color = Color(0xFFAAA8B9), fontSize = 11.sp)
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(filteredChannels, key = { it.url }) { channel ->
-                        Column(
-                            Modifier.width(148.dp).height(104.dp)
-                                .background(Color(0xCC11132A), RoundedCornerShape(12.dp))
-                                .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(12.dp))
-                                .clickable { onPlay(channel) }.focusable().padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (!channel.logo.isNullOrBlank()) {
-                                    AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                        modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
-                                } else {
-                                    Icon(Icons.Default.LiveTv, null, tint = accent, modifier = Modifier.size(32.dp))
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Text("LIVE", color = Color(0xFFFF777F), fontSize = 8.sp, fontWeight = FontWeight.Black)
-                            }
-                            Text(channel.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                maxLines = 1)
-                            Text(channel.category, color = Color(0xFFAAA8B9), fontSize = 9.sp, maxLines = 1)
+                            Icon(icon, null, tint = if (index == 0) accent else Color.White.copy(alpha = .9f),
+                                modifier = Modifier.size(19.dp))
+                            Text(label, color = Color.White, fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
                         }
                     }
                 }
             }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("ROKHOU CINEMA", color = Color(0xFF777487), fontSize = 9.sp, letterSpacing = 1.4.sp)
-                Spacer(Modifier.weight(1f))
-                Text("4K  •  ULTRA HD  •  PREMIUM EXPERIENCE", color = accent.copy(alpha = .8f),
-                    fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Row(
+                Modifier.fillMaxWidth().background(Color(0x99050912), RoundedCornerShape(18.dp))
+                    .border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                val platforms = listOf(
+                    Triple("NETFLIX", "Netflix", Color(0xFFFF3344)),
+                    Triple("DISNEY+", "Disney+", Color(0xFF8AB8FF)),
+                    Triple("PRIME VIDEO", "Prime Video", Color(0xFF62C9F5)),
+                    Triple("SHAHID", "Shahid", Color(0xFFFFD15C))
+                )
+                platforms.forEachIndexed { index, platform ->
+                    Text(platform.first, Modifier.clip(RoundedCornerShape(8.dp))
+                        .clickable { onSelect("Plateforme: ${platform.second}") }
+                        .focusable().padding(horizontal = 18.dp, vertical = 9.dp),
+                        color = platform.third, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.1.sp)
+                    if (index != platforms.lastIndex) {
+                        Box(Modifier.width(1.dp).height(19.dp).background(Color.White.copy(alpha = .22f)))
+                    }
+                }
             }
         }
     }
