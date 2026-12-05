@@ -372,6 +372,7 @@ class PlaybackActivity : ComponentActivity() {
         )
     }
         }
+    }
 
     @Suppress("DEPRECATION")
     private fun hideMovieSystemBars() {
