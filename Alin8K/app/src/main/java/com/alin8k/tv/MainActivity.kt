@@ -1026,10 +1026,10 @@ fun HomePage(
                     var focused by remember(entry.first) { mutableStateOf(false) }
                     Box(
                         Modifier.fillMaxWidth().height(if (compact) 39.dp else 45.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(CircleShape)
                             .background(if (focused) Color(0xCC087FB8) else Color.Transparent)
-                            .border(if (focused) 1.dp else 0.dp,
-                                if (focused) Color(0xFF64D8FF) else Color.Transparent, RoundedCornerShape(8.dp))
+                            .border(if (focused) 2.dp else 0.dp,
+                                if (focused) Color(0xFF16C8FF) else Color.Transparent, CircleShape)
                             .clickable { onSelect(entry.second) }
                             .onFocusChanged { focused = it.isFocused }.focusable()
                             .padding(horizontal = 10.dp),
