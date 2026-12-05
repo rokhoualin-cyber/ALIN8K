@@ -908,12 +908,11 @@ fun Alin8KApp() {
     }
     if (showSectionDirectory) {
         val navigationGroups = listOf(
-            "CONTENU PRINCIPAL" to listOf("TV en direct", "Films", "Séries", "Sport"),
-            "CULTURE & AUDIO" to listOf("Musique", "Documentaires"),
-            "ESPACE PRIVÉ" to listOf("Jeunesse", "Ramadan", "Coran"),
-            "EXPLORER" to listOf("Explorer", "Recherche"),
-            "BIBLIOTHÈQUE PERSONNELLE" to listOf("Favoris", "Récemment vus", "Watch Party"),
-            "SERVICES" to listOf("Alertes sportives", "Paramètres")
+            "1 • TV & CINÉMA" to listOf("TV en direct", "Films", "Séries"),
+            "2 • DÉCOUVERTE" to listOf("Sport", "Musique", "Documentaires", "Jeunesse"),
+            "3 • EXPLORER & DIVERTIR" to listOf("Explorer", "Recherche", "AI CINEMA", "Jeux & Divertissement"),
+            "4 • MON ESPACE" to listOf("Ma Bibliothèque", "Favoris", "Récemment vus", "Watch Party"),
+            "5 • OUTILS & PROTECTION" to listOf("Alertes sportives", "Ramadan", "Coran", "Paramètres")
         )
         AlertDialog(
             onDismissRequest = { showSectionDirectory = false },
@@ -1215,18 +1214,17 @@ fun HomePage(
         Triple("SHAHID", Color(0xFFFFC400), "Shahid"),
         Triple("CRUNCHYROLL", Color(0xFFF47521), "Crunchyroll")
     )
+    // Main rail: one clear destination per icon; secondary tools live in the Sections directory.
     val navigation = listOf(
         Triple("Accueil", "Accueil", Icons.Default.Home),
-        Triple("Live", "TV en direct", Icons.Default.LiveTv),
-        Triple("Guide TV", "TV en direct", Icons.Default.Event),
-        Triple("Explorer", "Explorer", Icons.Default.Explore),
-        Triple("Sport", "Sport", Icons.Default.SportsSoccer),
-        Triple("Historique", "Récemment vus", Icons.Default.History),
-        Triple("Film", "Films", Icons.Default.Movie),
-        Triple("Series", "Séries", Icons.Default.Theaters),
-        Triple("Ma liste", "Favoris", Icons.Default.Favorite),
-        Triple("Enregistré", "Favoris", Icons.Default.Bookmark),
-        Triple("Réglages", "Paramètres", Icons.Default.Settings)
+        Triple("TV EN DIRECT", "TV en direct", Icons.Default.LiveTv),
+        Triple("CINÉMA", "Films", Icons.Default.Movie),
+        Triple("SÉRIES", "Séries", Icons.Default.Theaters),
+        Triple("SPORT", "Sport", Icons.Default.SportsSoccer),
+        Triple("MUSIQUE", "Musique", Icons.Default.Headphones),
+        Triple("EXPLORER", "Explorer", Icons.Default.Explore),
+        Triple("BIBLIOTHÈQUE", "Ma Bibliothèque", Icons.Default.VideoLibrary),
+        Triple("PARAMÈTRES", "Paramètres", Icons.Default.Settings)
     )
 
     LaunchedEffect(Unit) {
@@ -1406,8 +1404,6 @@ fun HomePage(
                         }
                     }
                 }
-                item { MediaRow("Tous les films", movies, "movie") }
-                item { MediaRow("Toutes les séries", series, "series") }
                 item { MediaRow("Documentaires", channels.filter { channelMatchesSection(it, "Documentaires") }, "documentary") }
                 item { MediaRow("Musique & Radio", channels.filter { it.mediaKind == "audio" }, "audio") }
             }
