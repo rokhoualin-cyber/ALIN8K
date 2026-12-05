@@ -1,6 +1,10 @@
 package com.alin8k.tv
 
 import android.os.Bundle
+import android.os.Build
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import android.app.Activity
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -223,6 +227,44 @@ private fun ROKHOUSplash(content: @Composable () -> Unit) {
     }
 }
 
+private data class RemoteAppUpdate(val versionCode: Long, val versionName: String, val downloadUrl: String)
+
+private suspend fun checkForRemoteAppUpdate(context: android.content.Context): RemoteAppUpdate? =
+    withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            val installedInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            val installedCode = if (Build.VERSION.SDK_INT >= 28) installedInfo.longVersionCode else installedInfo.versionCode.toLong()
+            connection = (URL("https://api.github.com/repos/rokhoualin-cyber/ALIN8K/releases/latest").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "ROKHOU-CINEMA-Android")
+            }
+            if (connection.responseCode !in 200..299) return@withContext null
+            val payload = connection.inputStream.bufferedReader().use { it.readText() }
+            val release = JSONObject(payload)
+            val body = release.optString("body", "")
+            val remoteCode = Regex("ROKHOU_VERSION_CODE\\s*=\\s*(\\d+)").find(body)?.groupValues?.getOrNull(1)?.toLongOrNull()
+                ?: return@withContext null
+            if (remoteCode <= installedCode) return@withContext null
+            val assets = release.optJSONArray("assets") ?: return@withContext null
+            val apk = (0 until assets.length()).map { assets.optJSONObject(it) }
+                .firstOrNull { it?.optString("name") == "app-release.apk" }
+                ?: return@withContext null
+            val downloadUrl = apk.optString("browser_download_url").takeIf { it.startsWith("https://") }
+                ?: return@withContext null
+            val remoteName = Regex("ROKHOU_VERSION_NAME\\s*=\\s*([^\\r\\n]+)").find(body)?.groupValues?.getOrNull(1)?.trim()
+                ?: release.optString("name", "نسخة جديدة")
+            RemoteAppUpdate(remoteCode, remoteName, downloadUrl)
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
 @androidx.media3.common.util.UnstableApi
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -259,6 +301,12 @@ fun Alin8KApp() {
     var showSectionDirectory by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
     val appContext = LocalContext.current.applicationContext
+    var availableUpdate by remember { mutableStateOf<RemoteAppUpdate?>(null) }
+    var updatePromptDismissed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(appContext) {
+        delay(1200)
+        availableUpdate = checkForRemoteAppUpdate(appContext)
+    }
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.takeIf { it in themeNames } ?: "GOLDEN CINEMA") }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
@@ -880,6 +928,32 @@ fun Alin8KApp() {
                 }) { Text("تأكيد") }
             },
             dismissButton = { TextButton(onClick = { pendingProfileSwitch = null; profileSwitchPin = "" }) { Text("إلغاء") } }
+        )
+    }
+    availableUpdate?.takeIf { !updatePromptDismissed }?.let { update ->
+        AlertDialog(
+            onDismissRequest = { updatePromptDismissed = true },
+            title = { Text("تحديث جديد متوفر", color = Color(0xFFE9BE68), fontWeight = FontWeight.Black) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ROKHOU CINEMA ${update.versionName}", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("كاينة نسخة أحدث من التطبيق. حدّث الآن باش تستفيد من آخر التحسينات.", color = Muted)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    updatePromptDismissed = true
+                    runCatching {
+                        appContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }) { Text("تحديث الآن", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { updatePromptDismissed = true }) { Text("لاحقاً", color = Color.White) }
+            },
+            containerColor = Color(0xFF111A27),
+            titleContentColor = Color.White,
+            textContentColor = Color.White
         )
     }
     if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
