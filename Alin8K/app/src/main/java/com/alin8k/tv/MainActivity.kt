@@ -2346,18 +2346,23 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             selectedCountry = "Tous les pays"
         }
     }
-    val countryChannels = if (selectedCountry == "Tous les pays") channels
-        else countryGroups[selectedCountry].orEmpty()
-    val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
+    val countryChannels = remember(channels, countryGroups, selectedCountry) {
+        if (selectedCountry == "Tous les pays") channels else countryGroups[selectedCountry].orEmpty()
+    }
+    val categoryChannels = remember(countryChannels, categories, selectedCategory) {
+        if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
         else countryChannels.filter { it.category == selectedCategory }
-    val normalizedSearch = channelSearch.trim().lowercase(Locale.ROOT)
-    val visibleChannels = categoryChannels.filter { channel ->
-        val matchesSearch = normalizedSearch.isBlank() ||
-            channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
-            channel.category.lowercase(Locale.ROOT).contains(normalizedSearch)
-        val matchesFavorite = !favoritesOnly || channel.url in favorites
-        val matchesCountry = selectedCountry == "Tous les pays" || channelCountry(channel) == selectedCountry
-        matchesSearch && matchesFavorite && matchesCountry
+    }
+    val normalizedSearch = remember(channelSearch) { channelSearch.trim().lowercase(Locale.ROOT) }
+    val visibleChannels = remember(categoryChannels, normalizedSearch, favoritesOnly, favorites, selectedCountry) {
+        categoryChannels.filter { channel ->
+            val matchesSearch = normalizedSearch.isBlank() ||
+                channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
+                channel.category.lowercase(Locale.ROOT).contains(normalizedSearch)
+            val matchesFavorite = !favoritesOnly || channel.url in favorites
+            val matchesCountry = selectedCountry == "Tous les pays" || channelCountry(channel) == selectedCountry
+            matchesSearch && matchesFavorite && matchesCountry
+        }
     }
 
     LaunchedEffect(visibleChannels) {
@@ -2383,7 +2388,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         onDispose { playerToRelease?.release() }
     }
 
-    val previewIndex = visibleChannels.indexOfFirst { it.url == selectedPreview?.url }
+    val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
