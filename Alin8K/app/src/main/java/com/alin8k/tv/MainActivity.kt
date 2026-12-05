@@ -2597,9 +2597,12 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         items(visibleChannels, key = { it.url }) { channel ->
                             val isQuadSelected = quadSelection.any { it.url == channel.url }
                             val isPreview = selectedPreview?.url == channel.url
+                            var channelFocused by remember { mutableStateOf(false) }
                             Row(Modifier.fillMaxWidth()
-                                .background(if (isPreview) Color(0xFF29364D) else Color(0xB9182942), RoundedCornerShape(10.dp))
-                                .border(if (isPreview) 1.5.dp else 1.dp, if (isPreview) Color(0xFFE7C66A) else Color(0x2235C8F2), RoundedCornerShape(10.dp))
+                                .background(if (isPreview || channelFocused) Color(0xFF29364D) else Color(0xB9182942), RoundedCornerShape(10.dp))
+                                .border(if (isPreview || channelFocused) 2.dp else 1.dp,
+                                    if (isPreview || channelFocused) Color(0xFFE7C66A) else Color(0x2235C8F2), RoundedCornerShape(10.dp))
+                                .onFocusChanged { channelFocused = it.isFocused }
                                 .clickable { selectedPreview = channel }.focusable().padding(horizontal = 8.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
