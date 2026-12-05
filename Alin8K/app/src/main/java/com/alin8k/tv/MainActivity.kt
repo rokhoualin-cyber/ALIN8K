@@ -5,6 +5,7 @@ import android.app.Activity
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -226,7 +227,7 @@ private val sections = listOf(
 
 @Composable
 fun Alin8KApp() {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
     val appContext = LocalContext.current.applicationContext
