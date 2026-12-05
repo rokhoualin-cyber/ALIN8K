@@ -256,6 +256,7 @@ private val sections = listOf(
 fun Alin8KApp() {
     val activity = LocalActivity.current
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
+    var showSectionDirectory by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.takeIf { it in themeNames } ?: "GOLDEN CINEMA") }
@@ -526,25 +527,15 @@ fun Alin8KApp() {
                         Text("IPTV  •  PREMIUM 4K", color = themeAccent(selectedTheme), fontSize = 9.sp, letterSpacing = 2.sp)
                     }
                 }
-                LazyRow(
-                    Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                OutlinedButton(
+                    onClick = { showSectionDirectory = true },
+                    border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent(selectedTheme).copy(alpha = .55f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = themeAccent(selectedTheme)),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                 ) {
-                    items(sections.filter { !kidsModeEnabled || it.first in setOf("Accueil", "Jeunesse", "Coran", "Paramètres") }) { (name, icon) ->
-                        val active = selected == name
-                        Row(
-                            Modifier
-                                .clickable { navigateToSection(name) }
-                                .focusable()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(icon, contentDescription = name, tint = if (active) themeAccent(selectedTheme) else Color(0xFFB7C2D8), modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(name, color = if (active) Color.White else Color(0xFFB7C2D8), fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                        }
-                    }
+                    Icon(Icons.Default.Menu, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("SECTIONS", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
                 Spacer(Modifier.width(12.dp))
                 Button(
@@ -741,6 +732,75 @@ fun Alin8KApp() {
                 }
             }
         }
+    }
+    if (showSectionDirectory) {
+        val navigationGroups = listOf(
+            "CONTENU PRINCIPAL" to listOf("TV en direct", "Films", "Séries", "Sport"),
+            "ESPACE PRIVÉ" to listOf("Jeunesse", "Ramadan", "Coran"),
+            "EXPLORER" to listOf("Explorer", "Recherche"),
+            "BIBLIOTHÈQUE PERSONNELLE" to listOf("Favoris", "Récemment vus", "Watch Party"),
+            "SERVICES" to listOf("Alertes sportives", "Paramètres")
+        )
+        AlertDialog(
+            onDismissRequest = { showSectionDirectory = false },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("ROKHOU CINEMA", color = Color.White, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text("NAVIGATION • CHOISISSEZ UNE RUBRIQUE", color = themeAccent(selectedTheme), fontSize = 9.sp, letterSpacing = 1.2.sp)
+                }
+            },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    navigationGroups.forEach { (groupTitle, names) ->
+                        val visibleNames = names.filter { !kidsModeEnabled || it in setOf("Jeunesse", "Coran", "Paramètres") }
+                        if (visibleNames.isNotEmpty()) {
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xCC111722))
+                                    .border(1.dp, themeAccent(selectedTheme).copy(alpha = .22f), RoundedCornerShape(14.dp))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(groupTitle, color = themeAccent(selectedTheme), fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                                visibleNames.chunked(2).forEach { rowNames ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        rowNames.forEach { name ->
+                                            val icon = sections.firstOrNull { it.first == name }?.second ?: Icons.Default.Category
+                                            TextButton(
+                                                onClick = {
+                                                    showSectionDirectory = false
+                                                    navigateToSection(name)
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)
+                                            ) {
+                                                Icon(icon, contentDescription = null, tint = if (selected == name) themeAccent(selectedTheme) else Color.White,
+                                                    modifier = Modifier.size(17.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(name, color = if (selected == name) themeAccent(selectedTheme) else Color.White,
+                                                    fontSize = 10.sp, maxLines = 1)
+                                            }
+                                        }
+                                        if (rowNames.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSectionDirectory = false }) { Text("FERMER", color = themeAccent(selectedTheme)) }
+            },
+            containerColor = Color(0xFF090E18),
+            titleContentColor = Color.White,
+            textContentColor = Color.White
+        )
     }
     if (showExitConfirmation) AlertDialog(
         onDismissRequest = { showExitConfirmation = false },
