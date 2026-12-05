@@ -200,7 +200,7 @@ private fun ROKHOUSplash(content: @Composable () -> Unit) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ROKHOUSplash { Alin8KApp() } }
+        setContent { Alin8KApp() }
     }
 }
 
