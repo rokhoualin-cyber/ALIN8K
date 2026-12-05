@@ -922,16 +922,16 @@ fun HomePage(
         Triple("CRUNCHYROLL", Color(0xFFF47521), "Crunchyroll")
     )
     val navigation = listOf(
-        "Accueil" to "Accueil",
-        "Live" to "TV en direct",
-        "Guide TV" to "TV en direct",
-        "Sport" to "Sport",
-        "Historique" to "Récemment vus",
-        "Film" to "Films",
-        "Series" to "Séries",
-        "Ma liste" to "Favoris",
-        "Enregistré" to "Favoris",
-        "Réglages" to "Paramètres"
+        Triple("Accueil", "Accueil", Icons.Default.Home),
+        Triple("Live", "TV en direct", Icons.Default.LiveTv),
+        Triple("Guide TV", "TV en direct", Icons.Default.Event),
+        Triple("Sport", "Sport", Icons.Default.SportsSoccer),
+        Triple("Historique", "Récemment vus", Icons.Default.History),
+        Triple("Film", "Films", Icons.Default.Movie),
+        Triple("Series", "Séries", Icons.Default.Theaters),
+        Triple("Ma liste", "Favoris", Icons.Default.Favorite),
+        Triple("Enregistré", "Favoris", Icons.Default.Bookmark),
+        Triple("Réglages", "Paramètres", Icons.Default.Settings)
     )
 
     LaunchedEffect(Unit) {
@@ -1113,33 +1113,31 @@ fun HomePage(
             }
 
             Column(
-                Modifier.width(if (compact) 76.dp else 112.dp).fillMaxHeight()
+                Modifier.width(if (compact) 54.dp else 66.dp).fillMaxHeight()
                     .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-                horizontalAlignment = Alignment.End
+                verticalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 navigation.forEach { entry ->
                     var focused by remember(entry.first) { mutableStateOf(false) }
                     Box(
-                        Modifier.fillMaxWidth().height(if (compact) 39.dp else 45.dp)
+                        Modifier.size(if (compact) 42.dp else 50.dp)
                             .clip(CircleShape)
-                            .background(if (focused) Color(0xCC087FB8) else Color.Transparent)
-                            .border(if (focused) 2.dp else 0.dp,
-                                if (focused) Color(0xFF16C8FF) else Color.Transparent, CircleShape)
+                            .background(if (focused) Color(0xCC087FB8) else Color(0x55202D3B))
+                            .border(if (focused) 2.dp else 1.dp,
+                                if (focused) Color(0xFF16C8FF) else Color.White.copy(alpha = .16f), CircleShape)
                             .clickable { onSelect(entry.second) }
-                            .onFocusChanged { focused = it.isFocused }.focusable()
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.CenterEnd
+                            .onFocusChanged { focused = it.isFocused }.focusable(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(entry.first, color = if (focused) Color.White else Color(0xFFE7EDF5),
-                            fontSize = if (compact) 10.sp else 13.sp,
-                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1)
+                        Icon(entry.third, contentDescription = entry.first,
+                            tint = if (focused) Color.White else Color(0xFFE7EDF5),
+                            modifier = Modifier.size(if (compact) 21.dp else 25.dp))
                     }
                 }
             }
         }
-        Row(Modifier.align(Alignment.TopEnd).padding(end = if (compact) 100.dp else 140.dp, top = 18.dp),
+        Row(Modifier.align(Alignment.TopEnd).padding(end = if (compact) 70.dp else 82.dp, top = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
                 tint = if (wifiConnected) Color(0xFF70E2A5) else Color(0xFFB8C6D4), modifier = Modifier.size(17.dp))
