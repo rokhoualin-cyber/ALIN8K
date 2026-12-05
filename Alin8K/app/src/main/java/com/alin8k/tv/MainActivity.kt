@@ -316,7 +316,8 @@ private val sections = listOf(
     "Sport" to Icons.Default.SportsSoccer, "Musique" to Icons.Default.Headphones, "Documentaires" to Icons.Default.Article,
     "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
-    "Explorer" to Icons.Default.Explore, "Recherche" to Icons.Default.Search, "Favoris" to Icons.Default.Favorite,
+    "Explorer" to Icons.Default.Explore, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
+    "Ma Bibliothèque" to Icons.Default.VideoLibrary, "Recherche" to Icons.Default.Search, "Favoris" to Icons.Default.Favorite,
     "Récemment vus" to Icons.Default.History, "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
 
@@ -771,6 +772,23 @@ fun Alin8KApp() {
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
+                    "AI CINEMA" -> AiCinemaPage(
+                        channels = activeChannels.filter { it.mediaKind == "movie" || it.mediaKind == "series_episode" },
+                        recentChannels = recentChannels,
+                        onPlay = { channel ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, activeChannels, activeProfile)
+                        },
+                        onOpenSearch = { selected = "Recherche" }
+                    )
+                    "Ma Bibliothèque" -> LibraryHubPage(
+                        favoritesCount = favoriteChannels.size,
+                        recentCount = recentChannels.size,
+                        onOpenFavorites = { selected = "Favoris" },
+                        onOpenRecent = { selected = "Récemment vus" },
+                        onOpenSettings = { selected = "Paramètres" }
+                    )
+                    "Jeux & Divertissement" -> GamesCenterPage()
                     "Recherche" -> GlobalSearchPage(
                         channels = activeChannels,
                         favorites = favoriteChannels.map { it.url }.toSet(),
