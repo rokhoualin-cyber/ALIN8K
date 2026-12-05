@@ -163,9 +163,9 @@ private val cinemaBackgrounds = listOf(
     CinemaBackground("FOOTBALL NIGHT", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=2400&q=85"),
     CinemaBackground("OCEAN HORIZON", "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=2400&q=85"),
     CinemaBackground("MOUNTAIN CINEMA", "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=2400&q=85"),
-    CinemaBackground("CITY AFTER DARK", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=85&sat=-20"),
-    CinemaBackground("CINEMATIC BLUE", "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2400&q=85"),
-    CinemaBackground("PREMIUM NIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=85&blur=1")
+    CinemaBackground("CITY AFTER DARK", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("CINEMATIC BLUE", "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("PREMIUM NIGHT", "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=2400&q=85")
 )
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED", "PLATINUM")
 private fun themeAccent(theme: String) = when (theme) {
@@ -1531,30 +1531,7 @@ private fun sectionTagline(section: String): String = when (section) {
 
 @Composable
 private fun SectionBackdrop(section: String, backgroundUrl: String) {
-    val image = backgroundUrl /* user-selected cinematic background */
-    /* Section-specific artwork is intentionally replaced by the selected global background. */
-    when (section) {
-        "TV en direct" -> "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2400&q=90"
-        "Films" -> "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=90"
-        "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2400&q=90"
-        "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=2400&q=90"
-        "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=2400&q=90"
-        "Paramètres" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90"
-        "Favoris" -> "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=2400&q=90"
-        "Récemment vus" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90"
-        "Coran", "قارئ القرآن الكريم" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2400&q=90"
-        "المصحف الشريف" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2400&q=90"
-        "مواقيت الصلاة" -> "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2400&q=90"
-        "الأذكار" -> "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2400&q=90"
-        "Ramadan" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2400&q=90"
-        "Explorer" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90"
-        "Plateforme: Netflix" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=90"
-        "Plateforme: Prime Video" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90"
-        "Plateforme: Disney+" -> "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
-        "Plateforme: Shahid" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2400&q=90"
-        "Plateforme: Apple TV" -> "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2400&q=90"
-        else -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90"
-    }
+    val image = backgroundUrl
     val accent = sectionAccent(section)
     Box(Modifier.fillMaxSize()) {
         AsyncImage(model = image, contentDescription = "Arrière-plan cinématographique $section",
