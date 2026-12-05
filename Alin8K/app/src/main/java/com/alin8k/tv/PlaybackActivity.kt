@@ -11,6 +11,7 @@ import android.os.Looper
 import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -137,6 +138,9 @@ class PlaybackActivity : ComponentActivity() {
         val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
         if (progressKey != null) retryHandler.postDelayed(progressRunnable, 10_000L)
         setContent {
+            if (movieMode) {
+                BackHandler(enabled = true) { finish() }
+            }
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             var expandedTile by remember { mutableIntStateOf(-1) }
             MaterialTheme(colorScheme = darkColorScheme()) {
