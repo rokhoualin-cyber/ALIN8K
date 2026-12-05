@@ -1060,14 +1060,35 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
     val visible = remember(matching, query) {
         if (query.isBlank()) matching else matching.filter { it.name.contains(query, true) || it.category.contains(query, true) }
     }
-    val accent = sectionAccent("Plateforme: $platform")
+    val accent = platformAccent(platform)
+    val logoUrl = platformLogoUrl(platform)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(listOf(accent.copy(alpha = .20f), Color(0x33101425), Color.Transparent)),
+                    RoundedCornerShape(18.dp)
+                )
+                .border(1.dp, accent.copy(alpha = .30f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(66.dp)
+                    .shadow(16.dp, RoundedCornerShape(16.dp), ambientColor = accent.copy(alpha = .45f), spotColor = accent.copy(alpha = .35f))
+                    .background(accent.copy(alpha = .16f), RoundedCornerShape(16.dp))
+                    .border(1.dp, accent.copy(alpha = .58f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(model = logoUrl, contentDescription = "$platform logo",
+                    modifier = Modifier.size(48.dp), contentScale = ContentScale.Fit)
+            }
+            Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("ROKHOU • STREAMING COLLECTION", color = accent, fontSize = 9.sp,
-                    letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
-                Text(platform, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                Text("${matching.size} programmes identifiés dans votre catalogue", color = Muted, fontSize = 11.sp)
+                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                Text(platform, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text("${matching.size} programmes identifiés dans votre catalogue", color = Muted, fontSize = 10.sp)
             }
             TextButton(onClick = onLoad, enabled = !loading) {
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -1117,14 +1138,35 @@ private fun sectionAccent(section: String): Color = when (section) {
     "Coran", "قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار" -> Color(0xFFE9BE68)
     "Explorer" -> Color(0xFFB5C7FF)
     "Ramadan" -> Color(0xFFE7C66A)
-    else -> when {
-        section.startsWith("Plateforme: Netflix") -> Color(0xFFE50914)
-        section.startsWith("Plateforme: Prime Video") -> Color(0xFF00A8E0)
-        section.startsWith("Plateforme: Disney+") -> Color(0xFF78A7FF)
-        section.startsWith("Plateforme: Shahid") -> Color(0xFFFFC400)
-        section.startsWith("Plateforme: Apple TV") -> Color.White
-        else -> Color(0xFFE7C66A)
-    }
+    else -> if (section.startsWith("Plateforme:")) platformAccent(section.removePrefix("Plateforme:").trim()) else Color(0xFFE7C66A)
+}
+
+private fun platformAccent(platform: String): Color = when (platform) {
+    "Netflix" -> Color(0xFFE50914)
+    "Prime Video" -> Color(0xFF00A8E0)
+    "Disney+" -> Color(0xFF78A7FF)
+    "Max" -> Color(0xFF6C3BFF)
+    "Apple TV" -> Color(0xFFE8EDF5)
+    "Paramount+" -> Color(0xFF1F6FFF)
+    "Hulu" -> Color(0xFF1CE783)
+    "Peacock" -> Color(0xFFFFC72C)
+    "Crunchyroll" -> Color(0xFFF47521)
+    "YouTube" -> Color(0xFFFF3333)
+    else -> Color(0xFFE7BE68)
+}
+
+private fun platformLogoUrl(platform: String): String = when (platform) {
+    "Netflix" -> "https://cdn.simpleicons.org/netflix/E50914"
+    "Prime Video" -> "https://cdn.simpleicons.org/primevideo/00A8E0"
+    "Disney+" -> "https://cdn.simpleicons.org/disneyplus/78A7FF"
+    "Max" -> "https://cdn.simpleicons.org/max/FFFFFF"
+    "Apple TV" -> "https://cdn.simpleicons.org/appletv/FFFFFF"
+    "Paramount+" -> "https://cdn.simpleicons.org/paramountplus/1F6FFF"
+    "Hulu" -> "https://cdn.simpleicons.org/hulu/1CE783"
+    "Peacock" -> "https://cdn.simpleicons.org/peacock/FFFFFF"
+    "Crunchyroll" -> "https://cdn.simpleicons.org/crunchyroll/F47521"
+    "YouTube" -> "https://cdn.simpleicons.org/youtube/FF3333"
+    else -> ""
 }
 
 private fun sectionEyebrow(section: String): String = when (section) {
