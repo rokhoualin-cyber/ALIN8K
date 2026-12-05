@@ -10,6 +10,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -141,6 +144,29 @@ private fun channelCountry(channel: TvChannel): String {
     }?.first ?: "🌍 Autres"
 }
 
+private data class CinemaBackground(val name: String, val url: String)
+private val cinemaBackgrounds = listOf(
+    CinemaBackground("CINEMA CLASSIC", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("GOLDEN SCREEN", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("MIDNIGHT PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("SERIES NIGHT", "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("RED CARPET", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("BIG SCREEN", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("DESERT DUSK", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("STARLIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("DARK ELEGANCE", "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("STADIUM LIGHTS", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("FAMILY WORLD", "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("SPIRITUAL CALM", "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("ROYAL ARCH", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("MORNING LIGHT", "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("FOOTBALL NIGHT", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("OCEAN HORIZON", "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("MOUNTAIN CINEMA", "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("CITY AFTER DARK", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=85&sat=-20"),
+    CinemaBackground("CINEMATIC BLUE", "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2400&q=85"),
+    CinemaBackground("PREMIUM NIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=85&blur=1")
+)
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED", "PLATINUM")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
@@ -308,6 +334,39 @@ fun Alin8KApp() {
         availableUpdate = checkForRemoteAppUpdate(appContext)
     }
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.takeIf { it in themeNames } ?: "GOLDEN CINEMA") }
+    val uiPreferences = remember(appContext) { appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
+    var selectedBackgroundIndex by rememberSaveable {
+        mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(cinemaBackgrounds.indices))
+    }
+    var backgroundAutoRotate by rememberSaveable {
+        mutableStateOf(uiPreferences.getBoolean("cinema_background_auto_rotate", false))
+    }
+    var backgroundRotationSeconds by rememberSaveable {
+        mutableIntStateOf(uiPreferences.getInt("cinema_background_rotation_seconds", 60).let { if (it == 30) 30 else 60 })
+    }
+    val lifecycleOwner = activity as? LifecycleOwner
+    var appInForeground by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true)
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> appInForeground = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> appInForeground = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
+    LaunchedEffect(backgroundAutoRotate, backgroundRotationSeconds, selected, selectedBackgroundIndex, appInForeground) {
+        if (backgroundAutoRotate && selected == "Accueil" && appInForeground) {
+            delay(backgroundRotationSeconds * 1000L)
+            selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
+            uiPreferences.edit().putInt("cinema_background_index", selectedBackgroundIndex).apply()
+        }
+    }
+    val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
     var parentalPinHash by rememberSaveable { mutableStateOf(parentalPrefs.getString("pin_hash", null)) }
@@ -599,7 +658,7 @@ fun Alin8KApp() {
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
-                if (selected != "Accueil") SectionBackdrop(visualSection)
+                if (selected != "Accueil") SectionBackdrop(visualSection, selectedBackgroundUrl)
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
                     Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
                 )).then(if (selected == "Accueil") Modifier else Modifier.padding(horizontal = 28.dp, vertical = 22.dp))) {
@@ -614,7 +673,13 @@ fun Alin8KApp() {
                 Spacer(Modifier.height(18.dp))
                 }
                 when (selected) {
-                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, defaultSubscriptionId = selectedSubscriptionId,
+                    "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, backgroundIndex = selectedBackgroundIndex,
+                        onBackgroundChange = { index -> selectedBackgroundIndex = index; uiPreferences.edit().putInt("cinema_background_index", index).apply() },
+                        backgroundAutoRotate = backgroundAutoRotate,
+                        onBackgroundAutoRotateChange = { enabled -> backgroundAutoRotate = enabled; uiPreferences.edit().putBoolean("cinema_background_auto_rotate", enabled).apply() },
+                        backgroundRotationSeconds = backgroundRotationSeconds,
+                        onBackgroundRotationSecondsChange = { seconds -> backgroundRotationSeconds = seconds; uiPreferences.edit().putInt("cinema_background_rotation_seconds", seconds).apply() },
+                        defaultSubscriptionId = selectedSubscriptionId,
                         profiles = profiles, activeProfile = activeProfile,
                         onSwitchProfile = { name ->
                             channelLibraryStore.saveFavorites(favoriteChannels)
@@ -700,7 +765,7 @@ fun Alin8KApp() {
                     "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
@@ -1018,7 +1083,7 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
 fun HomePage(
     onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boolean,
     onLoad: () -> Unit, onExitRequest: () -> Unit, onPlay: (TvChannel) -> Unit,
-    theme: String
+    theme: String, backgroundUrl: String
 ) {
     val context = LocalContext.current
     val compact = context.resources.configuration.screenWidthDp < 600
@@ -1140,7 +1205,7 @@ fun HomePage(
 
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(theme)))) {
         AsyncImage(
-            model = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=85",
+            model = backgroundUrl,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -1465,8 +1530,10 @@ private fun sectionTagline(section: String): String = when (section) {
 }
 
 @Composable
-private fun SectionBackdrop(section: String) {
-    val image = when (section) {
+private fun SectionBackdrop(section: String, backgroundUrl: String) {
+    val image = backgroundUrl /* user-selected cinematic background */
+    /* Section-specific artwork is intentionally replaced by the selected global background. */
+    when (section) {
         "TV en direct" -> "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2400&q=90"
         "Films" -> "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=90"
         "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2400&q=90"
@@ -1801,7 +1868,9 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
 }
 
 @Composable
-fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defaultSubscriptionId: Int,
+fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backgroundIndex: Int,
+    onBackgroundChange: (Int) -> Unit, backgroundAutoRotate: Boolean, onBackgroundAutoRotateChange: (Boolean) -> Unit,
+    backgroundRotationSeconds: Int, onBackgroundRotationSecondsChange: (Int) -> Unit, defaultSubscriptionId: Int,
     profiles: List<String>, activeProfile: String, onSwitchProfile: (String) -> Unit,
     profileLockedSections: Set<String>, onToggleProfileProtection: (String, Boolean) -> Unit,
     kidsModeEnabled: Boolean,
@@ -1995,7 +2064,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
 
 
         if (expanded == "themes") {
-            Text("Choisissez l’ambiance de toute l’application.", color = Muted, fontSize = 12.sp)
+            Text("THÈMES & ARRIÈRE-PLANS • Choisissez un style et une image pour tout l’écran.", color = Muted, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(themeNames) { theme ->
                     val accent = themeAccent(theme)
@@ -2018,6 +2087,41 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
                         }
                     }
                 }
+            }
+            Text("20 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                items(cinemaBackgrounds.indices.toList()) { index ->
+                    val background = cinemaBackgrounds[index]
+                    Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp))
+                        .border(if (backgroundIndex == index) 2.dp else 1.dp,
+                            if (backgroundIndex == index) Color(0xFFE9BE68) else Color.White.copy(.2f), RoundedCornerShape(12.dp))
+                        .clickable { onBackgroundChange(index) }) {
+                        Box(Modifier.fillMaxWidth().height(82.dp)) {
+                            AsyncImage(model = background.url, contentDescription = background.name,
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            if (backgroundIndex == index) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = "الخلفية المختارة",
+                                    tint = Color(0xFFE9BE68), modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+                            }
+                        }
+                        Text(background.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(8.dp), maxLines = 1)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("تغيير الخلفية تلقائياً", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("يتوقف التدوير عند مغادرة الشاشة الرئيسية أو انتقال التطبيق للخلفية.", color = Muted, fontSize = 10.sp)
+                }
+                Switch(checked = backgroundAutoRotate, onCheckedChange = onBackgroundAutoRotateChange)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("الفاصل الزمني", color = Muted, fontSize = 11.sp)
+                FilterChip(selected = backgroundRotationSeconds == 30, onClick = { onBackgroundRotationSecondsChange(30) },
+                    label = { Text("30 ثانية") })
+                FilterChip(selected = backgroundRotationSeconds == 60, onClick = { onBackgroundRotationSecondsChange(60) },
+                    label = { Text("60 ثانية") })
             }
         }
 
