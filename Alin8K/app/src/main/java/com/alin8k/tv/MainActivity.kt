@@ -771,6 +771,22 @@ fun HomePage(
     val context = LocalContext.current
     val compact = context.resources.configuration.screenWidthDp < 600
     val accent = Color(0xFF55C8F5)
+    val cinematicBackgrounds = remember {
+        listOf(
+            "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
+        )
+    }
+    var backgroundIndex by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(45_000)
+            backgroundIndex = (backgroundIndex + 1) % cinematicBackgrounds.size
+        }
+    }
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
     var focusedBackdrop by remember(channels) {
@@ -858,8 +874,11 @@ fun HomePage(
     }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF07111B))) {
-        if (!focusedBackdrop?.logo.isNullOrBlank()) AsyncImage(model = focusedBackdrop?.logo, contentDescription = null,
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Crossfade(targetState = cinematicBackgrounds[backgroundIndex], animationSpec = tween(1400),
+            label = "cinematic-background") { image ->
+            AsyncImage(model = image, contentDescription = "Fond cinématographique ROKHOU CINEMA",
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
             0f to Color(0xF007111B), .32f to Color(0xD007111B), .72f to Color(0xA007111B), 1f to Color(0xF007111B))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
