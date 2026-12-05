@@ -447,6 +447,7 @@ object IptvRepository {
     private fun parseM3uLines(lines: Sequence<String>): List<TvChannel> {
         val result = mutableListOf<TvChannel>()
         var totalBytes = 0L
+        var headerFound = false
         var title = "قناة"
         var logo: String? = null
         var group = "عام"
@@ -463,6 +464,14 @@ object IptvRepository {
             }
             if (result.size >= MAX_M3U_CHANNELS) break
             val line = raw.removePrefix("\uFEFF").trim()
+            if (!headerFound) {
+                if (line.isBlank()) continue
+                if (!line.startsWith("#EXTM3U", ignoreCase = true)) {
+                    throw IllegalStateException("المصدر لم يُرجع قائمة M3U صالحة. تحقق من الرابط أو بيانات الاشتراك.")
+                }
+                headerFound = true
+                continue
+            }
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
                     val comma = lastUnquotedComma(line)
@@ -505,6 +514,7 @@ object IptvRepository {
                 }
             }
         }
+        if (!headerFound) throw IllegalStateException("رابط M3U لا يحتوي على ترويسة #EXTM3U.")
         return result
     }
 
