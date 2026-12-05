@@ -339,7 +339,13 @@ class PlaybackActivity : ComponentActivity() {
         super.onUserLeaveHint()
     }
 
-    override fun onStop() { saveVodProgress(); super.onStop(); if (!isInPictureInPictureMode) players.forEach { it.pause() } }
+    override fun onStop() {
+        saveVodProgress()
+        super.onStop()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isInPictureInPictureMode) {
+            players.forEach { it.pause() }
+        }
+    }
     override fun onDestroy() {
         saveVodProgress()
         retryHandler.removeCallbacksAndMessages(null)
