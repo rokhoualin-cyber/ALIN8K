@@ -79,10 +79,12 @@ class SplashActivity : Activity() {
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
 
+        val isHomeLaunch = intent?.categories?.contains(Intent.CATEGORY_HOME) == true
+        val launchDelay = if (isHomeLaunch) 900L else 7_000L
         Handler(Looper.getMainLooper()).postDelayed({
             startActivity(Intent(this, MainActivity::class.java))
             finish()
-        }, 7_000L)
+        }, launchDelay)
     }
 
     private fun label(textValue: String, size: Float, color: Int, bold: Boolean, spacing: Float): TextView =
