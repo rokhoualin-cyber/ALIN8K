@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -893,7 +894,7 @@ fun HomePage(
                         Text("TV en direct • Films • Séries • Sport",
                             color = Color.White.copy(alpha = .82f), fontSize = 11.sp, letterSpacing = .2.sp)
                     }
-                    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(Modifier.fillMaxWidth().focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(destinations) { item ->
                             val (label, destination, icon) = item
                             var itemFocused by remember(label) { mutableStateOf(false) }
@@ -930,7 +931,8 @@ fun HomePage(
                             color = Color.White.copy(alpha = .82f), fontSize = 13.sp, letterSpacing = .5.sp)
                     }
                     Column(
-                        Modifier.width(158.dp).background(Color(0x99060A13), RoundedCornerShape(22.dp))
+                        Modifier.width(158.dp).focusGroup()
+                            .background(Color(0x99060A13), RoundedCornerShape(22.dp))
                             .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp))
                             .padding(vertical = 12.dp, horizontal = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
