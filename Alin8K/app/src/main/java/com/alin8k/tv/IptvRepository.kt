@@ -126,8 +126,13 @@ object IptvRepository {
                             if (series == null) {
                                 emptyList<TvChannel>()
                             } else {
-                                runCatching { loadSeriesEpisodes(base, auth, source, series) }
-                                    .getOrDefault(emptyList())
+                                try {
+                                    loadSeriesEpisodes(base, auth, source, series)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    emptyList()
+                                }
                             }
                         }
                     }
