@@ -356,7 +356,7 @@ fun Alin8KApp() {
     }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
-    val activeChannels = remember(channels, selectedSubscriptionId) {
+    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId), emptyList()) {
         if (selectedSubscriptionId == 0) channels
         else channels.filter { it.sourceId == selectedSubscriptionId }
     }
@@ -1181,13 +1181,13 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
     onLoad: () -> Unit, onPlay: (TvChannel) -> Unit) {
     var query by rememberSaveable(platform) { mutableStateOf("") }
     val terms = remember(platform) { platformTerms(platform) }
-    val matching = remember(channels, platform) {
+    val matching = rememberOffMain(listOf(channels, platform), emptyList()) {
         channels.filter { ch ->
             val value = (ch.name + " " + ch.category).lowercase(Locale.ROOT)
             terms.any { value.contains(it.lowercase(Locale.ROOT)) }
         }
     }
-    val visible = remember(matching, query) {
+    val visible = rememberOffMain(listOf(matching, query), emptyList()) {
         if (query.isBlank()) matching else matching.filter { it.name.contains(query, true) || it.category.contains(query, true) }
     }
     val accent = platformAccent(platform)
@@ -1467,7 +1467,7 @@ fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
     }
     val accent = if (title == "Favoris") Color(0xFFFF7E9D) else Color(0xFF80D8D0)
     val context = LocalContext.current
-    val visible = remember(channels, query) {
+    val visible = rememberOffMain(listOf(channels, query), emptyList()) {
         if (query.isBlank()) channels else channels.filter { it.name.contains(query, true) || it.category.contains(query, true) }
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2796,7 +2796,7 @@ fun GlobalSearchPage(
     }
     val normalized = query.trim()
     val terms = remember(normalized) { rokhSearchTerms(normalized) }
-    val results = remember(channels, terms) {
+    val results = rememberOffMain(listOf(channels, terms), emptyList()) {
         if (terms.isEmpty()) emptyList() else channels.filter { channel ->
             val searchable = normalizeCountryText(listOf(
                 channel.name, channel.category, channel.groupName.orEmpty(),
@@ -2806,7 +2806,7 @@ fun GlobalSearchPage(
         }.distinctBy { it.url }.take(250)
     }
     val suggestions = listOf("Action", "Comédie", "Horreur", "Sport", "Jeunesse")
-    val highlights = remember(channels) {
+    val highlights = rememberOffMain(channels, emptyList()) {
         channels.filter { it.mediaKind == "movie" || it.mediaKind == "series_episode" }
             .sortedByDescending { it.rating?.toFloatOrNull() ?: 0f }
             .distinctBy { it.groupName ?: it.name }
@@ -2956,12 +2956,14 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
     val isSeries = title == "Séries"
-    val matching = remember(channels, title) { channels.filter { channelMatchesSection(it, title) } }
-    val displayItems = remember(matching, isSeries) {
+    val matching = rememberOffMain(listOf(channels, title), emptyList()) {
+        channels.filter { channelMatchesSection(it, title) }
+    }
+    val displayItems = rememberOffMain(listOf(matching, isSeries), emptyList()) {
         if (isSeries) matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
             .values.mapNotNull { it.firstOrNull() } else matching
     }
-    val visible = remember(displayItems, query) {
+    val visible = rememberOffMain(listOf(displayItems, query), emptyList()) {
         if (query.isBlank()) displayItems else displayItems.filter {
             it.name.contains(query, true) || (it.groupName ?: "").contains(query, true) || it.category.contains(query, true)
         }
