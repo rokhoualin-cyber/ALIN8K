@@ -198,6 +198,7 @@ private fun ROKHOUSplash(content: @Composable () -> Unit) {
     }
 }
 
+@androidx.media3.common.util.UnstableApi
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
