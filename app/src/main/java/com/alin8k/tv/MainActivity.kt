@@ -829,7 +829,25 @@ fun HomePage(
             "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2400&q=90",
             "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90",
             "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=90",
-            "https://images.unsplash.com/photo-1505685296765-3a2736de412f?auto=format&fit=crop&w=2400&q=90"
+            "https://images.unsplash.com/photo-1505685296765-3a2736de412f?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2400&q=90",
+            "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2400&q=90"
         )
     }
     val destinations = listOf(
@@ -1120,38 +1138,39 @@ private fun sectionTagline(section: String): String = when (section) {
 }
 
 @Composable
+@Composable
 private fun SectionBackdrop(section: String) {
     val image = when (section) {
-        "TV en direct" -> "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2200&q=85"
-        "Films" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2200&q=85"
-        "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2200&q=85"
-        "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=2200&q=85"
-        "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=2200&q=85"
-        "Paramètres" -> "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2200&q=85"
-        "Favoris" -> "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=2200&q=85"
-        "Récemment vus" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2200&q=85"
-        "Coran", "قارئ القرآن الكريم" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2200&q=85"
-        "المصحف الشريف" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2200&q=85"
-        "مواقيت الصلاة" -> "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=85"
-        "الأذكار" -> "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=85"
-        "Ramadan" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2200&q=85"
-        "Explorer" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85"
-        "Plateforme: Netflix" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2200&q=85"
-        "Plateforme: Prime Video" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2200&q=85"
-        "Plateforme: Disney+" -> "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2200&q=85"
-        "Plateforme: Shahid" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2200&q=85"
-        "Plateforme: Apple TV" -> "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2200&q=85"
-        else -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85"
+        "TV en direct" -> "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2400&q=90"
+        "Films" -> "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=2400&q=90"
+        "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2400&q=90"
+        "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=2400&q=90"
+        "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=2400&q=90"
+        "Paramètres" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90"
+        "Favoris" -> "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=2400&q=90"
+        "Récemment vus" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90"
+        "Coran", "قارئ القرآن الكريم" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=2400&q=90"
+        "المصحف الشريف" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2400&q=90"
+        "مواقيت الصلاة" -> "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2400&q=90"
+        "الأذكار" -> "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2400&q=90"
+        "Ramadan" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2400&q=90"
+        "Explorer" -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90"
+        "Plateforme: Netflix" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=2400&q=90"
+        "Plateforme: Prime Video" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90"
+        "Plateforme: Disney+" -> "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90"
+        "Plateforme: Shahid" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=2400&q=90"
+        "Plateforme: Apple TV" -> "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=2400&q=90"
+        else -> "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=90"
     }
     val accent = sectionAccent(section)
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(model = image, contentDescription = "Arrière-plan $section",
+        AsyncImage(model = image, contentDescription = "Arrière-plan cinématographique $section",
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xDD050914), Color(0x99050914), Color(0xF2050914)))
+            Brush.verticalGradient(listOf(Color(0xCC050914), Color(0x66050914), Color(0xE8050914)))
         ))
         Box(Modifier.fillMaxSize().background(
-            Brush.horizontalGradient(listOf(accent.copy(alpha = .17f), Color.Transparent, Color(0x55050914)))
+            Brush.horizontalGradient(listOf(accent.copy(alpha = .20f), Color.Transparent, Color(0x66050914)))
         ))
     }
 }
@@ -1472,7 +1491,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
 
         val settingsTiles = listOf(
             Triple("profiles", "PROFILS", "Utilisateurs"),
-            Triple("themes", "THÈMES", "Arrière-plans"),
+            Triple("themes", "THÈMES & FONDS", "Arrière-plans"),
             Triple("playback", "LECTEUR", "Vidéo & audio"),
             Triple("weather", "HEURE", "Affichage"),
             Triple("network", "RÉSEAU", "Diagnostic"),
@@ -1480,47 +1499,50 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, defau
             Triple("subscriptions", "SOURCES", "Abonnements"),
             Triple("system", "SYSTÈME", "Informations")
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            settingsTiles.chunked(4).forEach { tileRow ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tileRow.forEach { (key, title, subtitle) ->
-                        val active = expanded == key
-                        Column(
-                            Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(14.dp))
-                                .background(if (active) Color(0xFF302719) else Panel)
-                                .border(
-                                    if (active) 2.dp else 1.dp,
-                                    if (active) Color(0xFFE9BE68) else Purple.copy(alpha = .28f),
-                                    RoundedCornerShape(14.dp)
-                                )
-                                .clickable { expanded = if (active) "" else key }
-                                .padding(horizontal = 9.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            val tileIcon = when (key) {
-                                "profiles" -> Icons.Default.People
-                                "themes" -> Icons.Default.Palette
-                                "playback" -> Icons.Default.PlayCircle
-                                "weather" -> Icons.Default.AccessTime
-                                "network" -> Icons.Default.NetworkCheck
-                                "security" -> Icons.Default.Security
-                                "subscriptions" -> Icons.Default.PlaylistPlay
-                                else -> Icons.Default.Info
-                            }
-                            Icon(tileIcon, contentDescription = null,
-                                tint = if (active) Color(0xFFE9BE68) else Muted,
-                                modifier = Modifier.size(21.dp))
-                            Spacer(Modifier.height(4.dp))
-                            Text(title, color = Color.White, fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 1)
-                        }
+        Column(
+            Modifier.fillMaxWidth().background(Color(0x77202735), RoundedCornerShape(18.dp))
+                .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            settingsTiles.forEachIndexed { index, (key, title, subtitle) ->
+                val active = expanded == key
+                val tileIcon = when (key) {
+                    "profiles" -> Icons.Default.People
+                    "themes" -> Icons.Default.Palette
+                    "playback" -> Icons.Default.PlayCircle
+                    "weather" -> Icons.Default.AccessTime
+                    "network" -> Icons.Default.NetworkCheck
+                    "security" -> Icons.Default.Security
+                    "subscriptions" -> Icons.Default.PlaylistPlay
+                    else -> Icons.Default.Info
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(if (active) Color(0x44E9BE68) else Color.Transparent)
+                        .clickable { expanded = if (active) "" else key }
+                        .padding(horizontal = 12.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    Icon(tileIcon, contentDescription = null,
+                        tint = if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .78f),
+                        modifier = Modifier.size(21.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(title, color = if (active) Color(0xFFE9BE68) else Color.White,
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                        Text(subtitle, color = Muted, fontSize = 10.sp)
                     }
+                    Icon(if (active) Icons.Default.ExpandLess else Icons.Default.ChevronRight,
+                        contentDescription = null, tint = Color.White.copy(alpha = .65f),
+                        modifier = Modifier.size(19.dp))
+                }
+                if (index != settingsTiles.lastIndex) {
+                    Box(Modifier.fillMaxWidth().padding(start = 46.dp).height(1.dp)
+                        .background(Color.White.copy(alpha = .09f)))
                 }
             }
         }
-
 
         if (expanded == "profiles") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
