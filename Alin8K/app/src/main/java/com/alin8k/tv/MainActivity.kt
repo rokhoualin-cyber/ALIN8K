@@ -962,34 +962,26 @@ fun HomePage(
                     Triple("YouTube", "https://cdn.simpleicons.org/youtube/FF3333", Color(0xFFFF3333))
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 10.dp else 17.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 13.dp else 21.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     platforms.forEach { platform ->
                         var platformFocused by remember(platform.first) { mutableStateOf(false) }
-                        Column(
-                            Modifier.width(if (compactLayout) 34.dp else 43.dp)
+                        Box(
+                            Modifier.size(if (compactLayout) 39.dp else 51.dp)
                                 .clickable { onSelect("Plateforme: ${platform.first}") }
                                 .focusable()
-                                .onFocusChanged { platformFocused = it.isFocused }
-                                .padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                .onFocusChanged { platformFocused = it.isFocused },
+                            contentAlignment = Alignment.Center
                         ) {
                             AsyncImage(
                                 model = platform.second,
-                                contentDescription = "${platform.first} logo",
+                                contentDescription = platform.first,
                                 modifier = Modifier.size(
-                                    width = if (compactLayout) 25.dp else 32.dp,
-                                    height = if (compactLayout) 22.dp else 27.dp
+                                    width = if (platformFocused) 43.dp else if (compactLayout) 29.dp else 37.dp,
+                                    height = if (platformFocused) 37.dp else if (compactLayout) 25.dp else 32.dp
                                 ),
                                 contentScale = ContentScale.Fit
-                            )
-                            Box(
-                                Modifier.width(if (platformFocused) 23.dp else 5.dp)
-                                    .height(2.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (platformFocused) platform.third else Color.Transparent)
                             )
                         }
                     }
