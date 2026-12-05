@@ -200,9 +200,6 @@ fun Alin8KApp() {
     val activity = LocalContext.current as? Activity
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf("Accueil") }
-    BackHandler {
-        if (selected != "Accueil") selected = "Accueil" else showExitConfirmation = true
-    }
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.let { if (it == "EMERALD") "MIDNIGHT GOLD" else it } ?: "GOLDEN CINEMA") }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
@@ -217,6 +214,13 @@ fun Alin8KApp() {
     var profileSwitchError by rememberSaveable { mutableStateOf<String?>(null) }
     val profileAccessStore = remember(appContext) { ProfileAccessStore(appContext) }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler {
+        when {
+            quranSection != null -> quranSection = null
+            selected != "Accueil" -> selected = "Accueil"
+            else -> showExitConfirmation = true
+        }
+    }
     val profilePrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_profiles", android.content.Context.MODE_PRIVATE) }
     var profiles by remember {
         mutableStateOf(profilePrefs.getStringSet("profiles", setOf("Principal")).orEmpty().toList().ifEmpty { listOf("Principal") }.sorted())
