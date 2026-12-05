@@ -360,7 +360,7 @@ fun Alin8KApp() {
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
     LaunchedEffect(backgroundAutoRotate, backgroundRotationSeconds, selected, selectedBackgroundIndex, appInForeground) {
-        if (backgroundAutoRotate && selected == "Accueil" && appInForeground) {
+        if (backgroundAutoRotate && selected in setOf("Accueil", "TV en direct", "Films", "Séries") && appInForeground) {
             delay(backgroundRotationSeconds * 1000L)
             selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
             uiPreferences.edit().putInt("cinema_background_index", selectedBackgroundIndex).apply()
@@ -1204,12 +1204,14 @@ fun HomePage(
     }
 
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(theme)))) {
-        AsyncImage(
-            model = backgroundUrl,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Crossfade(targetState = backgroundUrl, animationSpec = tween(900), label = "home-background") { imageUrl ->
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
         Box(Modifier.fillMaxSize().background(Color(0x88051120)))
         Row(
             Modifier.fillMaxSize().padding(start = 18.dp, end = 12.dp, top = 66.dp, bottom = 12.dp),
@@ -1534,8 +1536,10 @@ private fun SectionBackdrop(section: String, backgroundUrl: String) {
     val image = backgroundUrl
     val accent = sectionAccent(section)
     Box(Modifier.fillMaxSize()) {
-        AsyncImage(model = image, contentDescription = "Arrière-plan cinématographique $section",
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Crossfade(targetState = image, animationSpec = tween(900), label = "section-background") { imageUrl ->
+            AsyncImage(model = imageUrl, contentDescription = "Arrière-plan cinématographique $section",
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xCC050914), Color(0x66050914), Color(0xE8050914)))
         ))
