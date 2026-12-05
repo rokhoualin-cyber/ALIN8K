@@ -47,8 +47,8 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
         }
     }
 
-    fun save(items: List<Subscription>) {
-        if (readFailed) return
+    fun save(items: List<Subscription>): Boolean {
+        if (readFailed) return false
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
@@ -66,11 +66,13 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
                 if (item.lastTestAt == null) put("lastTestAt", JSONObject.NULL) else put("lastTestAt", item.lastTestAt)
             })
         }
-        val encrypted = runCatching { encrypt(array.toString()) }.getOrElse {
+        val encryptedResult = runCatching { encrypt(array.toString()) }
+        if (encryptedResult.isFailure) {
             readFailed = true
-            return
+            return false
         }
-        prefs.edit().putString("items", "enc:$encrypted").apply()
+        prefs.edit().putString("items", "enc:${encryptedResult.getOrThrow()}").apply()
+        return true
     }
 
     private fun parse(array: JSONArray): List<Subscription> = buildList {
