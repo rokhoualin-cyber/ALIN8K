@@ -2869,7 +2869,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             quadSelection = emptyList()
                         }.focusable().padding(horizontal = 10.dp, vertical = 9.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(if (country == "Tous les pays") "🌍" else country.takeWhile { it.code >= 0x1F1E6 },
+                        Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "),
                             fontSize = 17.sp)
                         Text(countryName, color = if (active) Color.White else Muted,
                             fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
