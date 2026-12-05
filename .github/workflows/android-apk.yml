@@ -51,7 +51,19 @@ jobs:
           ROKHOU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ROKHOU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           ROKHOU_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle -p Alin8K lintRelease testReleaseUnitTest assembleRelease
+        run: |
+          set +e
+          gradle -p Alin8K lintRelease
+          lint_status=$?
+          report="Alin8K/app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt"
+          if [ -f "$report" ]; then
+            echo "===== FULL ANDROID LINT REPORT ====="
+            cat "$report"
+          fi
+          if [ "$lint_status" -ne 0 ]; then
+            exit "$lint_status"
+          fi
+          gradle -p Alin8K testReleaseUnitTest assembleRelease
 
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
