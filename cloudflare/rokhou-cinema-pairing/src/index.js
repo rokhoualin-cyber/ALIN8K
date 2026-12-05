@@ -12,6 +12,9 @@ export default {
       if (!r.ok) return json({error:"session_creation_failed"},500);
       return json({session,receiver,expires,phoneUrl:u.origin+"/?session="+encodeURIComponent(session)+"&token="+encodeURIComponent(phone)});
     }
+    if (request.method === "GET" && u.pathname === "/" && !u.searchParams.has("session")) {
+      return new Response("ROKHOU CINEMA Pairing service is online. Create a pairing session from your TV app.", { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    }
     const session = u.searchParams.get("session");
     if (!session || !/^[0-9a-f-]{36}$/i.test(session)) return new Response("Not found",{status:404});
     const stub = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName(session));
