@@ -30,6 +30,7 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import java.lang.ref.WeakReference
 
+@androidx.media3.common.util.UnstableApi
 class PlaybackActivity : ComponentActivity() {
     companion object {
         @Volatile private var currentPlayback = WeakReference<PlaybackActivity>(null)
