@@ -70,7 +70,7 @@ private val Muted = Color(0xFF9DA6C8)
 
 private fun isAdultChannel(channel: TvChannel): Boolean {
     val metadata = normalizeCountryText("${channel.name} ${channel.category} ${channel.groupName.orEmpty()}")
-    return Regex("""(^| )(xxx|adult|adults|porn|porno|pornography|erotic|erotique|18\+|x rated|sex tv|playboy)( |$)""")
+    return Regex("""(^| )(xxx|adult|adults|porn|porno|pornography|erotic|erotique|18|x rated|sex tv|playboy)( |$)""")
         .containsMatchIn(metadata)
 }
 
@@ -630,7 +630,7 @@ fun Alin8KApp() {
                         platform = selected.removePrefix("Plateforme: "), channels = activeChannels, loading = loadingChannels,
                         error = channelError, onLoad = loadChannels, onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, profileName = activeProfile)
+                            requestChannelPlayback(channel, activeChannels)
                         }
                     ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "Cette rubrique sera alimentée par le catalogue de votre fournisseur.")
                 }
