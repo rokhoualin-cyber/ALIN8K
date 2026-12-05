@@ -1500,6 +1500,9 @@ private fun sectionAccent(section: String): Color = when (section) {
     "Films" -> Color(0xFFFFC66D)
     "Séries" -> Color(0xFFC7A2FF)
     "Sport" -> Color(0xFF63C9E8)
+    "AI CINEMA" -> Color(0xFFE9BE68)
+    "Ma Bibliothèque" -> Color(0xFFB8C6FF)
+    "Jeux & Divertissement" -> Color(0xFF7ED9C3)
     "Musique" -> Color(0xFF7ED9C3)
     "Documentaires" -> Color(0xFFB8C6FF)
     "Jeunesse" -> Color(0xFFFF91C8)
@@ -1562,6 +1565,9 @@ private fun sectionTagline(section: String): String = when (section) {
     "Films" -> "LE GRAND ÉCRAN CHEZ VOUS"
     "Séries" -> "VOS HISTOIRES, À VOTRE RYTHME"
     "Sport" -> "VIVEZ CHAQUE MOMENT"
+    "AI CINEMA" -> "DÉCOUVERTE INTELLIGENTE"
+    "Ma Bibliothèque" -> "VOTRE ESPACE PERSONNEL"
+    "Jeux & Divertissement" -> "JOUEZ ET DÉFIEZ VOS PROCHES"
     "Musique" -> "ÉCOUTEZ VOTRE UNIVERS"
     "Documentaires" -> "EXPLOREZ LE MONDE EN IMAGES"
     "Jeunesse" -> "UN MONDE DE DÉCOUVERTES"
@@ -1618,6 +1624,9 @@ fun BrowsePage(onSelect: (String) -> Unit) {
         Triple("Sport", "SPORT • CHAÎNES ET RENCONTRES", Icons.Default.SportsSoccer),
         Triple("Musique", "RADIO • MUSIQUE ET AUDIO", Icons.Default.Headphones),
         Triple("Documentaires", "DOCUMENTAIRES • CULTURE ET SAVOIR", Icons.Default.Article),
+        Triple("AI CINEMA", "DÉCOUVERTE • RECHERCHE ET SUGGESTIONS", Icons.Default.AutoAwesome),
+        Triple("Ma Bibliothèque", "FAVORIS • HISTORIQUE PERSONNEL", Icons.Default.VideoLibrary),
+        Triple("Jeux & Divertissement", "QUIZ • JEUX POUR LA TÉLÉCOMMANDE", Icons.Default.SportsEsports),
         Triple("Jeunesse", "JEUNESSE • DESSINS ANIMÉS", Icons.Default.ChildCare),
         Triple("Ramadan", "RAMADAN • PROGRAMMES SPÉCIAUX", Icons.Default.Mosque),
         Triple("Coran", "CORAN • LECTURE ET RÉCITATION", Icons.Default.MenuBook)
