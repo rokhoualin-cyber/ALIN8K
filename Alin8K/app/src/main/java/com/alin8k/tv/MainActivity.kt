@@ -894,7 +894,7 @@ fun HomePage(
     }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF07111B))) {
-        AsyncImage(model = cinematicBackgrounds[2], contentDescription = "Fond cinématographique ROKHOU CINEMA",
+        AsyncImage(model = cinematicBackgrounds[3], contentDescription = "Nouveau fond cinématographique ROKHOU CINEMA",
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
             0f to Color(0xF007111B), .32f to Color(0xD007111B), .72f to Color(0xA007111B), 1f to Color(0xF007111B))))
@@ -1109,7 +1109,6 @@ fun HomePage(
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.weight(1f))
             }
-        }
         }
         Image(painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = "ROKHOU CINEMA",

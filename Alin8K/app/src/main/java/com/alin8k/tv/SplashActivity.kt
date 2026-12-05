@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -18,13 +19,13 @@ class SplashActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(7, 10, 18)
-        window.navigationBarColor = Color.rgb(7, 10, 18)
+        window.statusBarColor = Color.rgb(5, 10, 22)
+        window.navigationBarColor = Color.rgb(5, 10, 22)
 
         val root = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(5, 9, 19), Color.rgb(22, 25, 39), Color.rgb(5, 8, 16))
+                intArrayOf(Color.rgb(4, 12, 28), Color.rgb(10, 27, 48), Color.rgb(3, 8, 20))
             )
         }
         val content = LinearLayout(this).apply {
@@ -33,35 +34,12 @@ class SplashActivity : Activity() {
             setPadding(dp(24), dp(24), dp(24), dp(24))
         }
 
-        val emblem = FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.rgb(12, 17, 29))
-                setStroke(dp(3), gold)
-            }
+        val emblem = ImageView(this).apply {
+            setImageResource(com.alin8k.tv.R.drawable.ic_launcher_foreground)
+            scaleType = ImageView.ScaleType.FIT_CENTER
             elevation = dp(18).toFloat()
         }
-        val crown = TextView(this).apply {
-            text = "♛"
-            textSize = 43f
-            setTextColor(gold)
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("serif", Typeface.BOLD)
-        }
-        emblem.addView(crown, FrameLayout.LayoutParams(-1, -1).apply {
-            bottomMargin = dp(36)
-        })
-        val play = TextView(this).apply {
-            text = "▶"
-            textSize = 43f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        emblem.addView(play, FrameLayout.LayoutParams(-1, -1).apply {
-            topMargin = dp(35)
-        })
-        content.addView(emblem, LinearLayout.LayoutParams(dp(154), dp(154)).apply {
+        content.addView(emblem, LinearLayout.LayoutParams(dp(164), dp(164)).apply {
             bottomMargin = dp(28)
         })
 
