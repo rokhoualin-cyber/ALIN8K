@@ -334,22 +334,38 @@ object IptvRepository {
     private fun loadM3uUrl(address: String): List<TvChannel> {
         if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
         val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()
-        if (uri?.path.isNullOrBlank() && uri?.getQueryParameter("username").isNullOrBlank()) {
+        if (uri?.scheme !in setOf("http", "https")) {
+            throw IllegalArgumentException("رابط M3U يجب أن يبدأ بـ http أو https.")
+        }
+        if (uri.path.isNullOrBlank() && uri.getQueryParameter("username").isNullOrBlank()) {
             throw IllegalArgumentException(
-                "هذا عنوان السيرفر فقط وليس رابط قائمة M3U. اختر Xtream وأدخل اسم المستخدم وكلمة السر، أو الصق رابط القائمة الكامل."
+                "هذا عنوان السيرفر فقط وليس رابط قائمة M3U. الصق رابط القائمة الكامل."
             )
         }
-        val body = getText(address.trim()).removePrefix("\uFEFF").trimStart()
-        if (!body.startsWith("#EXTM3U", ignoreCase = true)) {
-            val responseHint = body.lineSequence().firstOrNull()?.take(120).orEmpty()
-            throw IllegalStateException(
-                "المصدر لم يُرجع قائمة M3U صالحة. قد تكون بيانات Xtream أو رابط القائمة غير صحيح." +
-                    if (responseHint.isNotBlank()) " ردّ الخادم: $responseHint" else ""
-            )
+
+        val connection = (URL(address.trim()).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 30000
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "ROKHOU CINEMA/1.0")
+            setRequestProperty("Accept", "application/x-mpegURL, audio/x-mpegurl, */*")
         }
-        val channels = parseM3u(body)
-        if (channels.isEmpty()) throw IllegalStateException("وصلت قائمة M3U لكنها لا تحتوي قنوات قابلة للقراءة.")
-        return channels
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("M3U HTTP $code")
+            val contentLength = connection.contentLengthLong
+            if (contentLength > MAX_M3U_BYTES) {
+                throw IllegalStateException("قائمة M3U كبيرة جداً (أكثر من 64 MB). استعمل رابط قائمة أصغر من مزوّد الخدمة.")
+            }
+            val channels = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                parseM3uLines(reader.lineSequence())
+            }
+            if (channels.isEmpty()) throw IllegalStateException("وصل الرابط، لكن لم يتم العثور على قنوات M3U قابلة للقراءة.")
+            return channels
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /** Loads an authorized Stalker/MAG portal using the device MAC entered by the user. */
@@ -422,8 +438,16 @@ object IptvRepository {
         }
     }
 
-    fun parseM3u(text: String): List<TvChannel> {
+    private companion object {
+        const val MAX_M3U_BYTES = 64L * 1024L * 1024L
+        const val MAX_M3U_CHANNELS = 20000
+    }
+
+    fun parseM3u(text: String): List<TvChannel> = parseM3uLines(text.lineSequence())
+
+    private fun parseM3uLines(lines: Sequence<String>): List<TvChannel> {
         val result = mutableListOf<TvChannel>()
+        var totalBytes = 0L
         var title = "قناة"
         var logo: String? = null
         var group = "عام"
@@ -433,8 +457,13 @@ object IptvRepository {
         val nameRegex = Regex("""tvg-name\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
         val groupRegex = Regex("""group-title\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
 
-        text.removePrefix("\uFEFF").lineSequence().forEach { raw ->
-            val line = raw.trim()
+        for (raw in lines) {
+            totalBytes += raw.toByteArray(Charsets.UTF_8).size + 1L
+            if (totalBytes > MAX_M3U_BYTES) {
+                throw IllegalStateException("قائمة M3U تجاوزت الحد الآمن 64 MB. اطلب من المزوّد رابط قائمة أصغر.")
+            }
+            if (result.size >= MAX_M3U_CHANNELS) break
+            val line = raw.removePrefix("\uFEFF").trim()
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
                     val comma = lastUnquotedComma(line)
