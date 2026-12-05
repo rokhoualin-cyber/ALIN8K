@@ -17,4 +17,12 @@
             <solid android:color="#00000000" />
         </shape>
     </item>
+    <item android:width="82dp" android:height="82dp" android:gravity="center_vertical|left" android:left="42dp">
+        <shape android:shape="oval">
+            <solid android:color="#22101827" />
+            <stroke android:width="2dp" android:color="#F0C879" />
+        </shape>
+    </item>
+    <item android:width="32dp" android:height="32dp" android:gravity="center_vertical|left" android:left="67dp"
+        android:drawable="@drawable/tv_banner_play" />
 </layer-list>
