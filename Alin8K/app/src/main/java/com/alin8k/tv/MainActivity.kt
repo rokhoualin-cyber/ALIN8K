@@ -954,39 +954,44 @@ fun HomePage(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 val platforms = listOf(
-                    Triple("N", "Netflix", Color(0xFFE50914)),
-                    Triple("D+", "Disney+", Color(0xFF78A7FF)),
-                    Triple("S", "Shahid", Color(0xFFFFC400)),
-                    Triple("P", "Prime Video", Color(0xFF00A8E0)),
-                    Triple("TV", "Apple TV", Color.White),
-                    Triple("▶", "YouTube", Color(0xFFFF3333))
+                    Triple("Netflix", "https://cdn.simpleicons.org/netflix/E50914", Color(0xFFE50914)),
+                    Triple("Disney+", "https://cdn.simpleicons.org/disneyplus/78A7FF", Color(0xFF78A7FF)),
+                    Triple("Shahid", "https://cdn.simpleicons.org/shahid/FFC400", Color(0xFFFFC400)),
+                    Triple("Prime Video", "https://cdn.simpleicons.org/primevideo/00A8E0", Color(0xFF00A8E0)),
+                    Triple("Apple TV", "https://cdn.simpleicons.org/appletv/FFFFFF", Color.White),
+                    Triple("YouTube", "https://cdn.simpleicons.org/youtube/FF3333", Color(0xFFFF3333))
                 )
-                platforms.forEach { platform ->
-                    var platformFocused by remember(platform.second) { mutableStateOf(false) }
-                    Box(
-                        Modifier.size(if (compactLayout) 38.dp else 46.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (platformFocused) platform.third.copy(alpha = .30f)
-                                else Color(0x66040812)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 10.dp else 17.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    platforms.forEach { platform ->
+                        var platformFocused by remember(platform.first) { mutableStateOf(false) }
+                        Column(
+                            Modifier.width(if (compactLayout) 34.dp else 43.dp)
+                                .clickable { onSelect("Plateforme: ${platform.first}") }
+                                .focusable()
+                                .onFocusChanged { platformFocused = it.isFocused }
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            AsyncImage(
+                                model = platform.second,
+                                contentDescription = "${platform.first} logo",
+                                modifier = Modifier.size(
+                                    width = if (compactLayout) 25.dp else 32.dp,
+                                    height = if (compactLayout) 22.dp else 27.dp
+                                ),
+                                contentScale = ContentScale.Fit
                             )
-                            .then(
-                                if (platformFocused) Modifier.border(
-                                    1.5.dp, platform.third.copy(alpha = .95f), CircleShape
-                                ) else Modifier
+                            Box(
+                                Modifier.width(if (platformFocused) 23.dp else 5.dp)
+                                    .height(2.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(if (platformFocused) platform.third else Color.Transparent)
                             )
-                            .clickable { onSelect("Plateforme: ${platform.second}") }
-                            .focusable()
-                            .onFocusChanged { platformFocused = it.isFocused },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            platform.first,
-                            color = if (platformFocused) platform.third else Color.White,
-                            fontSize = if (compactLayout) 10.sp else 12.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1
-                        )
+                        }
                     }
                 }
             }
