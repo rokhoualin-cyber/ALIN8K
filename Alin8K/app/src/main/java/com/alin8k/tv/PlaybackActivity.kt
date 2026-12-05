@@ -329,7 +329,6 @@ class PlaybackActivity : ComponentActivity() {
                     }
                 }
             }
-        }
     if (showSleepTimerDialog) {
         AlertDialog(
             onDismissRequest = { showSleepTimerDialog = false },
@@ -372,8 +371,7 @@ class PlaybackActivity : ComponentActivity() {
             containerColor = Color(0xFF111A27)
         )
     }
-
-    }
+        }
 
     @Suppress("DEPRECATION")
     private fun hideMovieSystemBars() {
