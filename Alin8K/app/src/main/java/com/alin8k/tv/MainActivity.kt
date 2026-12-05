@@ -966,7 +966,7 @@ fun HomePage(
                     Text(
                         platform.first,
                         Modifier.clip(RoundedCornerShape(7.dp))
-                            .clickable { onSelect("Plateforme: \${platform.second}") }
+                            .clickable { onSelect("Plateforme: ${platform.second}") }
                             .focusable()
                             .onFocusChanged { platformFocused = it.isFocused }
                             .background(if (platformFocused) Color(0x553B82F6) else Color.Transparent, RoundedCornerShape(7.dp))
@@ -1006,6 +1006,7 @@ private fun platformTerms(platform: String): List<String> = when (platform) {
     "Shahid" -> listOf("shahid", "شاهد", "mbc")
     "Disney+" -> listOf("disney", "disney+", "ديزني")
     "Apple TV" -> listOf("apple tv", "appletv", "apple original", "ابل tv", "آبل")
+    "YouTube" -> listOf("youtube", "يوتيوب")
     else -> emptyList()
 }
 
