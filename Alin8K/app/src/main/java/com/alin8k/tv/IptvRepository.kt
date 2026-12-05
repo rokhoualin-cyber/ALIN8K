@@ -528,6 +528,8 @@ object IptvRepository {
                     if (streamUrl.isNotBlank()) {
                         val classification = "$group $title".lowercase()
                         val mediaKind = when {
+                            listOf("radio", "music", "musique", "audio", "fm radio", "راديو", "إذاعة", "اغاني", "أغاني", "موسيقى")
+                                .any { classification.contains(it) } -> "audio"
                             listOf("series", "serial", "season", "episode", "مسلسل", "مسلسلات", "séries", "دراما")
                                 .any { classification.contains(it) } -> "series_episode"
                             listOf("movie", "movies", "film", "films", "vod", "cinema", "cinéma", "فيلم", "أفلام", "سينما")
