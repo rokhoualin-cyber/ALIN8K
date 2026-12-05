@@ -916,9 +916,8 @@ fun HomePage(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
                     Column(
-                        Modifier.width(205.dp).background(Color(0x66040812), RoundedCornerShape(20.dp))
-                            .padding(horizontal = 12.dp, vertical = 13.dp).focusGroup(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        Modifier.width(150.dp).focusGroup(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         horizontalAlignment = Alignment.Start
                     ) {
                         destinations.forEachIndexed { index, item ->
@@ -933,16 +932,16 @@ fun HomePage(
                                         itemFocused = it.isFocused
                                         if (it.isFocused) focusedDescription = description
                                     }
-                                    .padding(horizontal = 15.dp, vertical = 11.dp),
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(label, color = Color.White, fontSize = 14.sp,
+                                Text(label, color = Color.White, fontSize = 12.sp,
                                     fontWeight = if (itemFocused) FontWeight.Black else FontWeight.Medium,
                                     letterSpacing = 1.3.sp)
                             }
                         }
-                        Text(focusedDescription, color = Color.White.copy(alpha = .70f), fontSize = 9.sp,
-                            modifier = Modifier.padding(start = 15.dp, top = 4.dp))
+                        Text(focusedDescription, color = Color.White.copy(alpha = .70f), fontSize = 8.sp,
+                            modifier = Modifier.padding(start = 10.dp, top = 3.dp))
                     }
                 }
             }
@@ -954,29 +953,40 @@ fun HomePage(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 val platforms = listOf(
-                    Triple("NETFLIX", "Netflix", Color(0xFFE50914)),
-                    Triple("DISNEY+", "Disney+", Color(0xFFB9D7FF)),
-                    Triple("SHAHID", "Shahid", Color(0xFFFFD15C)),
-                    Triple("PRIME VIDEO", "Prime Video", Color(0xFF62C9F5)),
-                    Triple("APPLE TV", "Apple TV", Color.White),
-                    Triple("YOUTUBE", "YouTube", Color(0xFFFF4444))
+                    Triple("N", "Netflix", Color(0xFFE50914)),
+                    Triple("D+", "Disney+", Color(0xFF78A7FF)),
+                    Triple("S", "Shahid", Color(0xFFFFC400)),
+                    Triple("P", "Prime Video", Color(0xFF00A8E0)),
+                    Triple("TV", "Apple TV", Color.White),
+                    Triple("▶", "YouTube", Color(0xFFFF3333))
                 )
                 platforms.forEach { platform ->
-                    var platformFocused by remember(platform.first) { mutableStateOf(false) }
-                    Text(
-                        platform.first,
-                        Modifier.clip(RoundedCornerShape(7.dp))
+                    var platformFocused by remember(platform.second) { mutableStateOf(false) }
+                    Box(
+                        Modifier.size(if (compactLayout) 38.dp else 46.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (platformFocused) platform.third.copy(alpha = .30f)
+                                else Color(0x66040812)
+                            )
+                            .then(
+                                if (platformFocused) Modifier.border(
+                                    1.5.dp, platform.third.copy(alpha = .95f), CircleShape
+                                ) else Modifier
+                            )
                             .clickable { onSelect("Plateforme: ${platform.second}") }
                             .focusable()
-                            .onFocusChanged { platformFocused = it.isFocused }
-                            .background(if (platformFocused) Color(0x553B82F6) else Color.Transparent, RoundedCornerShape(7.dp))
-                            .padding(horizontal = if (compactLayout) 5.dp else 8.dp, vertical = 6.dp),
-                        color = platform.third,
-                        fontSize = if (compactLayout) 7.sp else 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = .35.sp,
-                        maxLines = 1
-                    )
+                            .onFocusChanged { platformFocused = it.isFocused },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            platform.first,
+                            color = if (platformFocused) platform.third else Color.White,
+                            fontSize = if (compactLayout) 10.sp else 12.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
