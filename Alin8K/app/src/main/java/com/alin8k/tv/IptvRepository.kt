@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -276,21 +277,25 @@ object IptvRepository {
     }
 
 
-    private fun loadXtreamLive(subscription: Subscription): List<TvChannel> {
+    private suspend fun loadXtreamLive(subscription: Subscription): List<TvChannel> = coroutineScope {
         val base = xtreamBase(subscription.address)
         val auth = xtreamAuth(subscription)
 
-        val categories = runCatching {
-            val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_categories"))
-            buildMap {
-                for (i in 0 until array.length()) {
-                    val item = array.optJSONObject(i) ?: continue
-                    val id = item.optString("category_id").takeUnless { it.isBlank() || it == "null" } ?: continue
-                    val name = item.optString("category_name").ifBlank { item.optString("name") }
-                    if (name.isNotBlank()) put(id, name)
+        // Category names are helpful but optional. Fetch them alongside the channel
+        // request and do not let a slow category endpoint hold up live TV.
+        val categoriesDeferred = async(Dispatchers.IO) {
+            runCatching {
+                val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_categories"))
+                buildMap {
+                    for (i in 0 until array.length()) {
+                        val item = array.optJSONObject(i) ?: continue
+                        val id = item.optString("category_id").takeUnless { it.isBlank() || it == "null" } ?: continue
+                        val name = item.optString("category_name").ifBlank { item.optString("name") }
+                        if (name.isNotBlank()) put(id, name)
+                    }
                 }
-            }
-        }.getOrDefault(emptyMap())
+            }.getOrDefault(emptyMap())
+        }
 
         val apiFailure = runCatching {
             val array = JSONArray(getText("$base/player_api.php?$auth&action=get_live_streams"))
@@ -303,29 +308,34 @@ object IptvRepository {
                 val name = item.optString("name").ifBlank { item.optString("title") }.ifBlank { "قناة $id" }
                 val extension = safeExtension(item.optString("container_extension"), "ts")
                 val categoryId = item.optString("category_id")
-                val category = categories[categoryId]
-                    ?: item.optString("category_name").takeIf { it.isNotBlank() && it != "null" }
+                val category = item.optString("category_name").takeIf { it.isNotBlank() && it != "null" }
                     ?: "TV en direct"
                 val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
                 val streamUrl = "$base/live/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$extension"
-                result.add(TvChannel(name, streamUrl, category, logo))
+                result.add(TvChannel(name, streamUrl, categoryId.ifBlank { category }, logo))
             }
             result
         }
 
-        val apiChannels = apiFailure.getOrNull().orEmpty()
+        // Never wait more than 3.5 seconds for optional category metadata.
+        val categories = withTimeoutOrNull(3500) { categoriesDeferred.await() } ?: emptyMap()
+        if (categories.isEmpty()) categoriesDeferred.cancel()
 
-        // Prefer the Xtream API when it returned channels. Download the larger M3U
-        // fallback only when the API failed or returned an empty catalogue.
-        if (apiChannels.isNotEmpty()) return apiChannels
+        val apiChannels = apiFailure.getOrNull().orEmpty().map { channel ->
+            val categoryId = channel.category
+            channel.copy(category = categories[categoryId] ?: categoryId.takeIf { it != "TV en direct" } ?: "TV en direct")
+        }
 
+        if (apiChannels.isNotEmpty()) return@coroutineScope apiChannels
+
+        // Compatibility fallback for providers whose Xtream API omits live streams.
         val playlistUrl = "$base/get.php?$auth&type=m3u_plus&output=ts"
         val playlistChannels = runCatching { loadM3uUrl(playlistUrl) }.getOrDefault(emptyList())
-        if (playlistChannels.isNotEmpty()) return playlistChannels
+        if (playlistChannels.isNotEmpty()) return@coroutineScope playlistChannels
 
         val apiMessage = apiFailure.exceptionOrNull()?.message
         throw IllegalStateException(
-            "لم يتم العثور على قنوات مباشرة. تحقق من بيانات Xtream أو من صلاحية قائمة القنوات." +
+            "تعذر قراءة قنوات Xtream من الخادم. تحقق من عنوان السيرفر واسم المستخدم وكلمة المرور، ومن تفعيل الإنترنت." +
                 (apiMessage?.let { " (API: $it)" } ?: "")
         )
     }
@@ -423,11 +433,11 @@ object IptvRepository {
 
     private fun getText(address: String): String {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 20000
-            readTimeout = 60000
+            connectTimeout = 10000
+            readTimeout = 20000
             requestMethod = "GET"
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "ALIN8K IPTV/1.0")
+            setRequestProperty("User-Agent", "ROKHOU CINEMA/1.0")
             setRequestProperty("Accept", "application/json, application/x-mpegURL, audio/x-mpegurl, */*")
         }
         try {
