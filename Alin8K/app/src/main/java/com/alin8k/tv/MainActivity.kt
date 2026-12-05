@@ -315,10 +315,14 @@ fun Alin8KApp() {
                 val nextId = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1
                 val newItem = Subscription(nextId, received.name, received.type, received.address,
                     received.username, received.password, "وصل من الهاتف • بانتظار التحقق")
-                subscriptions = subscriptions + newItem
-                subscriptionStore.save(subscriptions)
-                showPhonePairing = false
-                selected = "Paramètres"
+                val updated = subscriptions + newItem
+                if (subscriptionStore.save(updated)) {
+                    subscriptions = updated
+                    showPhonePairing = false
+                    selected = "Paramètres"
+                } else {
+                    android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك. بيانات التخزين المشفّر غير متاحة؛ لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+                }
             }
             delay(600)
         }
@@ -753,16 +757,22 @@ fun Alin8KApp() {
     if (showThemePicker) ThemeSelectionDialog(selectedTheme = selectedTheme, onSelect = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply(); showThemePicker = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
         val updated = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
-        subscriptionStore.save(updated)
-        subscriptions = updated
-        showAdd = false
+        if (subscriptionStore.save(updated)) {
+            subscriptions = updated
+            showAdd = false
+        } else {
+            android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك في ذاكرة الجهاز. لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     editing?.let { current ->
         SubscriptionDialog(current, onDismiss = { editing = null }) { changed ->
             val updated = subscriptions.map { if (it.id == current.id) changed.copy(id = current.id) else it }
-            subscriptionStore.save(updated)
-            subscriptions = updated
-            editing = null
+            if (subscriptionStore.save(updated)) {
+                subscriptions = updated
+                editing = null
+            } else {
+                android.widget.Toast.makeText(appContext, "تعذر حفظ التعديلات في ذاكرة الجهاز. لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
