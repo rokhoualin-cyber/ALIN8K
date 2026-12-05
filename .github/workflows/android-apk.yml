@@ -51,7 +51,7 @@ jobs:
           ROKHOU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ROKHOU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           ROKHOU_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle -p Alin8K assembleRelease
+        run: gradle -p Alin8K lintRelease testReleaseUnitTest assembleRelease
 
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
