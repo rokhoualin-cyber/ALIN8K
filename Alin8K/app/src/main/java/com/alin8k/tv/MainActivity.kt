@@ -955,10 +955,14 @@ fun HomePage(
             ) {
                 val platforms = listOf(
                     Triple("Netflix", "https://cdn.simpleicons.org/netflix/E50914", Color(0xFFE50914)),
-                    Triple("Disney+", "https://cdn.simpleicons.org/disneyplus/78A7FF", Color(0xFF78A7FF)),
-                    Triple("Shahid", "https://cdn.simpleicons.org/shahid/FFC400", Color(0xFFFFC400)),
                     Triple("Prime Video", "https://cdn.simpleicons.org/primevideo/00A8E0", Color(0xFF00A8E0)),
+                    Triple("Disney+", "https://cdn.simpleicons.org/disneyplus/78A7FF", Color(0xFF78A7FF)),
+                    Triple("Max", "https://cdn.simpleicons.org/max/FFFFFF", Color.White),
                     Triple("Apple TV", "https://cdn.simpleicons.org/appletv/FFFFFF", Color.White),
+                    Triple("Paramount+", "https://cdn.simpleicons.org/paramountplus/1F6FFF", Color(0xFF1F6FFF)),
+                    Triple("Hulu", "https://cdn.simpleicons.org/hulu/1CE783", Color(0xFF1CE783)),
+                    Triple("Peacock", "https://cdn.simpleicons.org/peacock/FFFFFF", Color.White),
+                    Triple("Crunchyroll", "https://cdn.simpleicons.org/crunchyroll/F47521", Color(0xFFF47521)),
                     Triple("YouTube", "https://cdn.simpleicons.org/youtube/FF3333", Color(0xFFFF3333))
                 )
                 Row(
@@ -1011,9 +1015,13 @@ fun PlatformBrandCard(name: String, onClick: () -> Unit) {
 private fun platformTerms(platform: String): List<String> = when (platform) {
     "Netflix" -> listOf("netflix", "نتفلكس", "نتفليكس")
     "Prime Video" -> listOf("prime video", "prime", "amazon", "برايم")
-    "Shahid" -> listOf("shahid", "شاهد", "mbc")
     "Disney+" -> listOf("disney", "disney+", "ديزني")
+    "Max" -> listOf("max", "hbo", "hbo max")
     "Apple TV" -> listOf("apple tv", "appletv", "apple original", "ابل tv", "آبل")
+    "Paramount+" -> listOf("paramount", "paramount+", "باراماونت")
+    "Hulu" -> listOf("hulu", "هولو")
+    "Peacock" -> listOf("peacock", "بيكوك")
+    "Crunchyroll" -> listOf("crunchyroll", "كرانشيرول", "كرانشي رول")
     "YouTube" -> listOf("youtube", "يوتيوب")
     else -> emptyList()
 }
