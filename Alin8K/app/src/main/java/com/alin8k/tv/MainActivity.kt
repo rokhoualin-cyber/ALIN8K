@@ -955,20 +955,16 @@ fun HomePage(
                     }
                 }
                 item {
-                    if (ratedMovies.isNotEmpty()) ContentRow("Films populaires", ratedMovies, "movie")
-                    else ContentRow("Films à découvrir", movies, "movie")
+                    ContentRow("Films à découvrir", movies, "movie")
                 }
                 item {
-                    if (ratedSeries.isNotEmpty()) ContentRow("Séries populaires", ratedSeries, "series")
-                    else ContentRow("Séries à découvrir", series, "series")
+                    ContentRow("Séries à découvrir", series, "series")
                 }
                 item {
-                    if (yearMovies.isNotEmpty()) ContentRow("Nouveaux films", yearMovies, "movie")
-                    else ContentRow("Films disponibles", movies, "movie")
+                    ContentRow("Films disponibles", movies, "movie")
                 }
                 item {
-                    if (yearSeries.isNotEmpty()) ContentRow("Nouvelles séries", yearSeries, "series")
-                    else ContentRow("Séries disponibles", series, "series")
+                    ContentRow("Séries disponibles", series, "series")
                 }
                 item {
                     ContentRow("Films les mieux notés", ratedMovies, "movie")
