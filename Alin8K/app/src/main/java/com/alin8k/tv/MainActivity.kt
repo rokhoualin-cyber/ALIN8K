@@ -900,6 +900,7 @@ fun HomePage(
                     }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("En direct", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
                         if (live.isEmpty()) Text(if (loading) "Chargement des chaînes en direct…" else "Aucune chaîne en direct disponible",
@@ -927,8 +928,10 @@ fun HomePage(
                             }
                         }
                     }
+                    }
                 }
                 if (sportChannels.isNotEmpty()) item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("Sports", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -952,8 +955,10 @@ fun HomePage(
                             }
                         }
                     }
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Streaming Guide", color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp),
@@ -974,26 +979,39 @@ fun HomePage(
                             }
                         }
                     }
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     ContentRow(if (yearMovies.isNotEmpty()) "Nouveaux films" else "Films à découvrir", if (yearMovies.isNotEmpty()) yearMovies else movies, "movie")
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     ContentRow(if (yearSeries.isNotEmpty()) "Nouvelles séries" else "Séries à découvrir", if (yearSeries.isNotEmpty()) yearSeries else series, "series")
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Tous les films", movies, "movie")
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Toutes les séries", series, "series")
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Films les mieux notés", ratedMovies, "movie")
                     if (ratedMovies.isEmpty()) Text("Les notes ne sont pas fournies par cet abonnement.", color = Muted, fontSize = 10.sp)
+                    }
                 }
                 item {
+                    Box(Modifier.fillParentMaxHeight(0.78f), contentAlignment = Alignment.CenterStart) {
                     ContentRow("Séries les mieux notées", ratedSeries, "series")
                     if (ratedSeries.isEmpty()) Text("Les notes ne sont pas fournies par cet abonnement.", color = Muted, fontSize = 10.sp)
+                    }
                 }
                 if (channels.isEmpty() && !loading) item {
                     Text("Ajoutez ou actualisez un abonnement pour afficher vos chaînes, films et séries.",
