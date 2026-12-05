@@ -1025,7 +1025,7 @@ fun HomePage(
                 navigation.forEach { entry ->
                     var focused by remember(entry.first) { mutableStateOf(false) }
                     Box(
-                        Modifier.fillMaxWidth().height(if (compact) 43.dp else 50.dp)
+                        Modifier.fillMaxWidth().height(if (compact) 39.dp else 45.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (focused) Color(0xCC087FB8) else Color.Transparent)
                             .border(if (focused) 1.dp else 0.dp,
@@ -1036,7 +1036,7 @@ fun HomePage(
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Text(entry.first, color = if (focused) Color.White else Color(0xFFE7EDF5),
-                            fontSize = if (compact) 11.sp else 14.sp,
+                            fontSize = if (compact) 10.sp else 13.sp,
                             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1)
                     }
