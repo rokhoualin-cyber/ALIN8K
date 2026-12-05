@@ -878,33 +878,39 @@ fun HomePage(
         Row(Modifier.fillMaxSize().padding(start = if (compact) 8.dp else 18.dp,
             end = if (compact) 8.dp else 22.dp, top = 12.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
-            Column(Modifier.width(if (compact) 48.dp else 142.dp).fillMaxHeight()
-                .background(Color(0xAA07111B), RoundedCornerShape(14.dp))
-                .padding(vertical = 8.dp, horizontal = if (compact) 3.dp else 8.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("ROKHOU", color = Color.White, fontSize = if (compact) 7.sp else 15.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 1.sp,
-                    modifier = Modifier.padding(bottom = 8.dp).align(Alignment.CenterHorizontally))
+            Column(Modifier.width(if (compact) 138.dp else 190.dp).fillMaxHeight()
+                .background(Color(0xFF07111B))
+                .padding(vertical = 10.dp, horizontal = if (compact) 8.dp else 13.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Image(painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = "Logo ROKHOU CINEMA",
+                    modifier = Modifier.align(Alignment.Start).padding(start = 3.dp, bottom = 10.dp)
+                        .size(if (compact) 42.dp else 52.dp),
+                    contentScale = ContentScale.Fit)
                 navigation.forEach { entry ->
                     var focused by remember(entry.second) { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                        .background(if (focused) Color(0x5543B9F5) else Color.Transparent)
+                    Row(Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (focused) Color(0x332D9BCB) else Color.Transparent)
                         .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
-                        .padding(horizontal = if (compact) 3.dp else 8.dp, vertical = if (compact) 8.dp else 10.dp),
+                        .padding(horizontal = 7.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(entry.first, color = if (focused) accent else Color.White, fontSize = if (compact) 15.sp else 17.sp)
-                        if (!compact) Text(entry.second, color = if (focused) Color.White else Color.White.copy(alpha = .82f),
-                            fontSize = 11.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Text(entry.first, color = if (focused) Color(0xFF70D9FF) else Color(0xFFE8EDF2),
+                            fontSize = if (compact) 17.sp else 19.sp)
+                        Text(entry.second, color = if (focused) Color.White else Color(0xFFD0D7DE),
+                            fontSize = if (compact) 10.sp else 13.sp,
+                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()) {
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                     Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(13.dp))
-                    if (!compact) Text("  $digitalTime", color = Color.White, fontSize = 10.sp)
+                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(14.dp))
+                    Text("  $digitalTime", color = Color(0xFFE1E7EC), fontSize = 11.sp)
                 }
+            }
             LazyColumn(Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp),
                 contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp)) {
