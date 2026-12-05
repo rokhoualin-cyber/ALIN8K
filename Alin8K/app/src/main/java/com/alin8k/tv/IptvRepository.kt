@@ -331,10 +331,14 @@ object IptvRepository {
         )
     }
 
+    private const val MAX_M3U_BYTES = 64L * 1024L * 1024L
+    private const val MAX_M3U_CHANNELS = 20000
+
     private fun loadM3uUrl(address: String): List<TvChannel> {
         if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
         val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()
-        if (uri?.scheme !in setOf("http", "https")) {
+            ?: throw IllegalArgumentException("رابط M3U غير صالح.")
+        if (uri.scheme !in setOf("http", "https")) {
             throw IllegalArgumentException("رابط M3U يجب أن يبدأ بـ http أو https.")
         }
         if (uri.path.isNullOrBlank() && uri.getQueryParameter("username").isNullOrBlank()) {
@@ -436,11 +440,6 @@ object IptvRepository {
         } finally {
             connection.disconnect()
         }
-    }
-
-    private companion object {
-        const val MAX_M3U_BYTES = 64L * 1024L * 1024L
-        const val MAX_M3U_CHANNELS = 20000
     }
 
     fun parseM3u(text: String): List<TvChannel> = parseM3uLines(text.lineSequence())
