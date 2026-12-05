@@ -1,4 +1,5 @@
 name: Build ROKHOU Release APK
+# Rebuild after the approved full-screen layout and logo update.
 
 on:
   push:
