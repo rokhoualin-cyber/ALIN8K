@@ -893,32 +893,27 @@ fun HomePage(
                         verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("VOTRE UNIVERS DE DIVERTISSEMENT",
                             color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                        Text("Le cinéma\nprend vie chez vous.",
+                        Text("Le cinéma\\nprend vie chez vous.",
                             color = Color.White, fontSize = 29.sp, lineHeight = 34.sp,
                             fontWeight = FontWeight.Black)
                         Text("TV en direct • Films • Séries • Sport",
                             color = Color.White.copy(alpha = .82f), fontSize = 11.sp, letterSpacing = .2.sp)
                     }
-                    LazyRow(Modifier.fillMaxWidth().focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(Modifier.fillMaxWidth().focusGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(destinations) { item ->
-                            val (label, destination, icon) = item
+                            val (label, destination, _) = item
                             var itemFocused by remember(label) { mutableStateOf(false) }
-                            Row(
+                            Box(
                                 Modifier.then(if (label == "LIVE TV") Modifier.focusRequester(initialFocusRequester) else Modifier)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(if (label == "LIVE TV") accent.copy(alpha = .20f) else Color(0x99060A13))
-                                    .border(1.dp, if (label == "LIVE TV") accent.copy(alpha = .65f) else Color.White.copy(alpha = .16f), RoundedCornerShape(13.dp))
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(if (itemFocused) Color(0x553B82F6) else Color.Transparent)
                                     .clickable { onSelect(destination) }.focusable()
                                     .onFocusChanged { itemFocused = it.isFocused }
-                                    .border(if (itemFocused) 2.dp else 0.dp, if (itemFocused) Color.White else Color.Transparent, RoundedCornerShape(13.dp))
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    .padding(horizontal = 15.dp, vertical = 12.dp)
                             ) {
-                                Icon(icon, null, tint = if (label == "LIVE TV") accent else Color.White.copy(alpha = .9f),
-                                    modifier = Modifier.size(17.dp))
-                                Text(label, color = Color.White, fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+                                Text(label, color = if (itemFocused) Color.White else Color.White.copy(alpha = .88f),
+                                    fontSize = 12.sp, fontWeight = if (itemFocused) FontWeight.Black else FontWeight.SemiBold,
+                                    letterSpacing = 1.1.sp)
                             }
                         }
                     }
@@ -929,40 +924,30 @@ fun HomePage(
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("VOTRE UNIVERS DE DIVERTISSEMENT",
                             color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
-                        Text("Le cinéma\nprend vie chez vous.",
+                        Text("Le cinéma\\nprend vie chez vous.",
                             color = Color.White, fontSize = 34.sp, lineHeight = 41.sp,
                             fontWeight = FontWeight.Black)
                         Text("TV en direct • Films • Séries • Sport",
                             color = Color.White.copy(alpha = .82f), fontSize = 13.sp, letterSpacing = .5.sp)
                     }
-                    Column(
-                        Modifier.width(158.dp).focusGroup()
-                            .background(Color(0x99060A13), RoundedCornerShape(22.dp))
-                            .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp))
-                            .padding(vertical = 12.dp, horizontal = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    Column(Modifier.width(190.dp).focusGroup(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.Start
                     ) {
                         destinations.forEachIndexed { index, item ->
-                            val (label, destination, icon) = item
+                            val (label, destination, _) = item
                             var itemFocused by remember(label) { mutableStateOf(false) }
-                            Row(
+                            Box(
                                 Modifier.then(if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier)
-                                    .fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                                    .background(if (index == 0) accent.copy(alpha = .20f) else Color.Transparent)
-                                    .border(if (index == 0) 1.dp else 0.dp,
-                                        if (index == 0) accent.copy(alpha = .65f) else Color.Transparent,
-                                        RoundedCornerShape(13.dp))
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(if (itemFocused) Color(0x553B82F6) else Color.Transparent)
                                     .clickable { onSelect(destination) }.focusable()
                                     .onFocusChanged { itemFocused = it.isFocused }
-                                    .border(if (itemFocused) 2.dp else 0.dp, if (itemFocused) Color.White else Color.Transparent, RoundedCornerShape(13.dp))
-                                    .padding(horizontal = 12.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    .padding(horizontal = 18.dp, vertical = 11.dp)
                             ) {
-                                Icon(icon, null, tint = if (index == 0) accent else Color.White.copy(alpha = .9f),
-                                    modifier = Modifier.size(19.dp))
-                                Text(label, color = Color.White, fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+                                Text(label, color = if (itemFocused) Color.White else Color.White.copy(alpha = .88f),
+                                    fontSize = 15.sp, fontWeight = if (itemFocused) FontWeight.Black else FontWeight.SemiBold,
+                                    letterSpacing = 1.4.sp)
                             }
                         }
                     }
