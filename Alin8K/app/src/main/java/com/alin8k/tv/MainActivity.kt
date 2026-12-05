@@ -829,9 +829,9 @@ fun HomePage(
             Text(title, color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
                 contentPadding = PaddingValues(end = 20.dp)) {
-                items(data, key = { it.url + kind }) { item ->
+                items(data.take(30), key = { it.url }) { item ->
                     var focused by remember(item.url) { mutableStateOf(false) }
-                    Column(Modifier.width(if (compact) 112.dp else 158.dp)
+                    Column(Modifier.width(if (compact) 126.dp else 164.dp)
                         .clip(RoundedCornerShape(12.dp)).background(Color(0xCC101B29))
                         .border(if (focused) 2.dp else 1.dp, if (focused) accent else Color.White.copy(alpha = .18f),
                             RoundedCornerShape(12.dp))
@@ -839,7 +839,7 @@ fun HomePage(
                             focused = it.isFocused
                             if (it.isFocused && !item.logo.isNullOrBlank()) focusedBackdrop = item
                         }.focusable().padding(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.fillMaxWidth().height(if (compact) 104.dp else 142.dp)
+                        Box(Modifier.fillMaxWidth().height(if (compact) 150.dp else 205.dp)
                             .clip(RoundedCornerShape(8.dp)).background(Color(0xFF243447)), contentAlignment = Alignment.Center) {
                             if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -959,16 +959,16 @@ fun HomePage(
                     }
                 }
                 item {
-                    ContentRow("Films à découvrir", movies, "movie")
+                    ContentRow(if (yearMovies.isNotEmpty()) "Nouveaux films" else "Films à découvrir", if (yearMovies.isNotEmpty()) yearMovies else movies, "movie")
                 }
                 item {
-                    ContentRow("Séries à découvrir", series, "series")
+                    ContentRow(if (yearSeries.isNotEmpty()) "Nouvelles séries" else "Séries à découvrir", if (yearSeries.isNotEmpty()) yearSeries else series, "series")
                 }
                 item {
-                    ContentRow("Films disponibles", movies, "movie")
+                    ContentRow("Tous les films", movies, "movie")
                 }
                 item {
-                    ContentRow("Séries disponibles", series, "series")
+                    ContentRow("Toutes les séries", series, "series")
                 }
                 item {
                     ContentRow("Films les mieux notés", ratedMovies, "movie")
