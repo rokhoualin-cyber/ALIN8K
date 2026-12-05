@@ -68,6 +68,12 @@ private val Purple = Color(0xFF9A4DFF)
 private val Pink = Color(0xFFFF3D9A)
 private val Muted = Color(0xFF9DA6C8)
 
+private fun isAdultChannel(channel: TvChannel): Boolean {
+    val metadata = normalizeCountryText("${channel.name} ${channel.category} ${channel.groupName.orEmpty()}")
+    return Regex("""(^| )(xxx|adult|adults|porn|porno|pornography|erotic|erotique|18\+|x rated|sex tv|playboy)( |$)""")
+        .containsMatchIn(metadata)
+}
+
 private fun normalizeCountryText(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")
@@ -209,6 +215,9 @@ fun Alin8KApp() {
     var pendingProtectedSection by rememberSaveable { mutableStateOf<String?>(null) }
     var pinInput by rememberSaveable { mutableStateOf("") }
     var pinError by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingAdultChannel by remember { mutableStateOf<TvChannel?>(null) }
+    var adultPinInput by rememberSaveable { mutableStateOf("") }
+    var adultPinError by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingProfileSwitch by rememberSaveable { mutableStateOf<String?>(null) }
     var profileSwitchPin by rememberSaveable { mutableStateOf("") }
     var profileSwitchError by rememberSaveable { mutableStateOf<String?>(null) }
@@ -229,11 +238,21 @@ fun Alin8KApp() {
     var kidsModeEnabled by remember(activeProfile) {
         mutableStateOf(profilePrefs.getBoolean("kids_mode:$activeProfile", false))
     }
-    val navigateToSection: (String) -> Unit = { destination ->
-        val kidsSafeDestinations = setOf("Accueil", "Jeunesse", "Coran", "Paramètres")
-        if (kidsModeEnabled && destination !in kidsSafeDestinations) {
-            android.widget.Toast.makeText(appContext, "وضع الأطفال مفعّل: هذا القسم غير متاح.", android.widget.Toast.LENGTH_SHORT).show()
+    val requestChannelPlayback: (TvChannel, List<TvChannel>) -> Unit = { channel, queue ->
+        if (isAdultChannel(channel)) {
+            if (parentalPinHash.isNullOrBlank()) {
+                selected = "Paramètres"
+                android.widget.Toast.makeText(appContext, "يرجى إعداد رمز PIN للوالدين أولاً.", android.widget.Toast.LENGTH_LONG).show()
+            } else {
+                pendingAdultChannel = channel
+                adultPinInput = ""
+                adultPinError = null
+            }
         } else {
+            playChannel(appContext, channel, queue, activeProfile)
+        }
+    }
+    val navigateToSection: (String) -> Unit = { destination ->
         val isLocked = destination in protectedSections || destination in profileLockedSections
         if (isLocked) {
             if (parentalPinHash.isNullOrBlank()) {
@@ -245,7 +264,6 @@ fun Alin8KApp() {
                 pinError = null
             }
         } else selected = destination
-        }
     }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
@@ -413,7 +431,7 @@ fun Alin8KApp() {
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(sections.filter { !kidsModeEnabled || it.first in setOf("Accueil", "Jeunesse", "Coran", "Paramètres") }) { (name, icon) ->
+                    items(sections) { (name, icon) ->
                         val active = selected == name
                         Row(
                             Modifier
@@ -542,7 +560,7 @@ fun Alin8KApp() {
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                        playChannel(appContext, channel, profileName = activeProfile)
+                        requestChannelPlayback(channel, activeChannels)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "Recherche" -> GlobalSearchPage(
@@ -554,7 +572,7 @@ fun Alin8KApp() {
                         },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, activeChannels, activeProfile)
+                            requestChannelPlayback(channel, activeChannels)
                         }
                     )
                     "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
@@ -583,7 +601,11 @@ fun Alin8KApp() {
                                 else listOf(channel) + favoriteChannels
                         },
                         onLoad = loadChannels,
-                        onPlayQuad = { selectedChannels -> playQuadChannels(appContext, selectedChannels) },
+                        onPlayQuad = { selectedChannels ->
+                            if (selectedChannels.any { isAdultChannel(it) }) {
+                                android.widget.Toast.makeText(appContext, "القنوات المصنفة +18 لا تعمل في العرض الرباعي؛ افتحها منفردة برمز PIN.", android.widget.Toast.LENGTH_LONG).show()
+                            } else playQuadChannels(appContext, selectedChannels)
+                        },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
@@ -601,7 +623,7 @@ fun Alin8KApp() {
                         onLoad = loadChannels,
                         onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, queue)
+                            requestChannelPlayback(channel, queue)
                         }
                     )
                     else -> if (selected.startsWith("Plateforme: ")) PlatformPage(
@@ -629,6 +651,44 @@ fun Alin8KApp() {
             TextButton(onClick = { showExitConfirmation = false }) { Text("غير موافق") }
         }
     )
+    pendingAdultChannel?.let { channel ->
+        AlertDialog(
+            onDismissRequest = { pendingAdultChannel = null; adultPinInput = "" },
+            title = { Text("قناة محمية +18") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("أدخل رمز PIN الخاص بالوالدين لفتح: ${channel.name}")
+                    OutlinedTextField(
+                        value = adultPinInput,
+                        onValueChange = { adultPinInput = it.filter(Char::isDigit).take(4); adultPinError = null },
+                        label = { Text("Code PIN à 4 chiffres") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    adultPinError?.let { Text(it, color = Pink, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val stored = parentalPinHash
+                    if (!stored.isNullOrBlank() && PinSecurity.verify(adultPinInput, stored)) {
+                        if (PinSecurity.needsUpgrade(stored)) {
+                            val upgraded = PinSecurity.hash(adultPinInput)
+                            parentalPinHash = upgraded
+                            parentalPrefs.edit().putString("pin_hash", upgraded).apply()
+                        }
+                        val allowed = channel
+                        pendingAdultChannel = null
+                        adultPinInput = ""
+                        playChannel(appContext, allowed, listOf(allowed), activeProfile)
+                    } else adultPinError = "رمز PIN غير صحيح."
+                }) { Text("Déverrouiller") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAdultChannel = null; adultPinInput = "" }) { Text("Annuler") }
+            }
+        )
+    }
     pendingProtectedSection?.let { destination ->
         AlertDialog(
             onDismissRequest = { pendingProtectedSection = null },
