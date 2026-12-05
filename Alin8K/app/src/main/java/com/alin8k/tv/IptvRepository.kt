@@ -377,7 +377,7 @@ object IptvRepository {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("M3U HTTP $code")
-            val contentLength = connection.contentLengthLong
+            val contentLength = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
             if (contentLength > MAX_M3U_BYTES) {
                 throw IllegalStateException("قائمة M3U كبيرة جداً (أكثر من 64 MB). استعمل رابط قائمة أصغر من مزوّد الخدمة.")
             }
