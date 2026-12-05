@@ -414,6 +414,10 @@ fun Alin8KApp() {
     var kidsLimitPin by rememberSaveable { mutableStateOf("") }
     var kidsLimitPinError by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(activeProfile, kidsModeEnabled, kidsDailyLimitMinutes, appInForeground) {
+        if (kidsModeEnabled && kidsDailyLimitMinutes > 0 &&
+            kidsUsageMinutes >= kidsDailyLimitMinutes) {
+            kidsLimitReached = true
+        }
         while (kidsModeEnabled && appInForeground && kidsDailyLimitMinutes > 0 &&
             kidsUsageMinutes < kidsDailyLimitMinutes) {
             delay(60_000L)
