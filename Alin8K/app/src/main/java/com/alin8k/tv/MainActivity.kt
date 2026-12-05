@@ -171,10 +171,35 @@ private fun themeSurface(theme: String) = when (theme) {
     else -> Color(0xFF211A15)
 }
 
+@Composable
+private fun ROKHOUSplash(content: @Composable () -> Unit) {
+    var visible by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(7_000)
+        visible = false
+    }
+    Box(Modifier.fillMaxSize()) {
+        content()
+        if (visible) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF07111B)),
+                contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Image(painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+                        contentDescription = "ROKHOU CINEMA",
+                        modifier = Modifier.size(150.dp), contentScale = ContentScale.Fit)
+                    Text("ROKHOU CINEMA", color = Color(0xFFE9BE68),
+                        fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                }
+            }
+        }
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Alin8KApp() }
+        setContent { ROKHOUSplash { Alin8KApp() } }
     }
 }
 
@@ -875,42 +900,8 @@ fun HomePage(
             0f to Color(0xF007111B), .32f to Color(0xD007111B), .72f to Color(0xA007111B), 1f to Color(0xF007111B))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             0f to Color(0x8807111B), .38f to Color(0x6607111B), 1f to Color(0xF507111B))))
-        Row(Modifier.fillMaxSize().padding(start = if (compact) 8.dp else 18.dp,
-            end = if (compact) 8.dp else 22.dp, top = 12.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
-            Column(Modifier.width(if (compact) 138.dp else 190.dp).fillMaxHeight()
-                .background(Color(0xFF07111B))
-                .padding(vertical = 10.dp, horizontal = if (compact) 8.dp else 13.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Image(painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "Logo ROKHOU CINEMA",
-                    modifier = Modifier.align(Alignment.Start).padding(start = 3.dp, bottom = 10.dp)
-                        .size(if (compact) 42.dp else 52.dp),
-                    contentScale = ContentScale.Fit)
-                navigation.forEach { entry ->
-                    var focused by remember(entry.second) { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(if (focused) Color(0x332D9BCB) else Color.Transparent)
-                        .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
-                        .padding(horizontal = 7.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                        Text(entry.first, color = if (focused) Color(0xFF70D9FF) else Color(0xFFE8EDF2),
-                            fontSize = if (compact) 17.sp else 19.sp)
-                        Text(entry.second, color = if (focused) Color.White else Color(0xFFD0D7DE),
-                            fontSize = if (compact) 10.sp else 13.sp,
-                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                    Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                        tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(14.dp))
-                    Text("  $digitalTime", color = Color(0xFFE1E7EC), fontSize = 11.sp)
-                }
-            }
+        Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 8.dp, top = 58.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyColumn(Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp),
                 contentPadding = PaddingValues(top = 5.dp, bottom = 26.dp)) {
@@ -1095,8 +1086,42 @@ fun HomePage(
                         color = Muted, fontSize = 11.sp)
                 }
             }
+            Column(Modifier.width(if (compact) 66.dp else 82.dp).fillMaxHeight()
+                
+                .padding(vertical = 8.dp, horizontal = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                navigation.forEach { entry ->
+                    var focused by remember(entry.second) { mutableStateOf(false) }
+                    Column(Modifier.fillMaxWidth().height(if (compact) 49.dp else 57.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (focused) Color(0x332D9BCB) else Color.Transparent)
+                        .clickable { onSelect(entry.third) }.onFocusChanged { focused = it.isFocused }.focusable()
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center) {
+                        Text(entry.first, color = if (focused) Color(0xFF70D9FF) else Color(0xFFE8EDF2),
+                            fontSize = if (compact) 17.sp else 21.sp)
+                        Text(entry.second, color = if (focused) Color.White else Color(0xFFD0D7DE),
+                            fontSize = if (compact) 7.sp else 8.sp,
+                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
             }
         }
+        }
+        Image(painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+            contentDescription = "ROKHOU CINEMA",
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 10.dp)
+                .size(if (compact) 42.dp else 54.dp), contentScale = ContentScale.Fit)
+        Row(Modifier.align(Alignment.TopEnd).padding(end = if (compact) 92.dp else 112.dp, top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
+                tint = if (wifiConnected) Color(0xFF70E2A5) else Muted, modifier = Modifier.size(17.dp))
+            Text(digitalTime, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+
     }
 }
 @Composable
