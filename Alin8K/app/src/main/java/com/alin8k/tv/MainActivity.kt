@@ -338,6 +338,8 @@ fun Alin8KApp() {
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var channelLoadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var channelLoadGeneration by remember { mutableIntStateOf(0) }
     var extrasLoadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var pendingSportsReminder by remember { mutableStateOf<TvChannel?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -360,14 +362,19 @@ fun Alin8KApp() {
         }
     }
     val loadChannels: () -> Unit = {
+        channelLoadJob?.cancel()
+        channelLoadJob = null
+        channelLoadGeneration++
+        val generation = channelLoadGeneration
         if (subscriptions.isEmpty()) {
             extrasLoadJob?.cancel()
+            loadingChannels = false
             channels = emptyList()
             channelError = "Ajoutez d’abord une source Xtream ou M3U dans les paramètres."
         } else {
             extrasLoadJob?.cancel()
-            scope.launch {
             loadingChannels = true
+            channelLoadJob = scope.launch {
             channelError = null
             channels = emptyList()
             val loaded = mutableListOf<TvChannel>()
@@ -445,7 +452,10 @@ fun Alin8KApp() {
                     else -> null
                 }
             } finally {
-                loadingChannels = false
+                if (channelLoadGeneration == generation) {
+                    loadingChannels = false
+                    channelLoadJob = null
+                }
             }
             }
         }
