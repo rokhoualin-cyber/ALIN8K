@@ -1139,6 +1139,7 @@ fun HomePage(
         Triple("Accueil", "Accueil", Icons.Default.Home),
         Triple("Live", "TV en direct", Icons.Default.LiveTv),
         Triple("Guide TV", "TV en direct", Icons.Default.Event),
+        Triple("Explorer", "Explorer", Icons.Default.Explore),
         Triple("Sport", "Sport", Icons.Default.SportsSoccer),
         Triple("Historique", "Récemment vus", Icons.Default.History),
         Triple("Film", "Films", Icons.Default.Movie),
@@ -1481,6 +1482,8 @@ private fun sectionAccent(section: String): Color = when (section) {
     "Films" -> Color(0xFFFFC66D)
     "Séries" -> Color(0xFFC7A2FF)
     "Sport" -> Color(0xFF63C9E8)
+    "Musique" -> Color(0xFF7ED9C3)
+    "Documentaires" -> Color(0xFFB8C6FF)
     "Jeunesse" -> Color(0xFFFF91C8)
     "Paramètres" -> Color(0xFF9DBBFF)
     "Favoris" -> Color(0xFFFF7E9D)
