@@ -601,7 +601,7 @@ fun Alin8KApp() {
                     "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = navigateToSection, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, channels = activeChannels, loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
@@ -823,7 +823,8 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
 @Composable
 fun HomePage(
     onSelect: (String) -> Unit, channels: List<TvChannel>, loading: Boolean,
-    onLoad: () -> Unit, onExitRequest: () -> Unit, onPlay: (TvChannel) -> Unit
+    onLoad: () -> Unit, onExitRequest: () -> Unit, onPlay: (TvChannel) -> Unit,
+    theme: String
 ) {
     val context = LocalContext.current
     val compact = context.resources.configuration.screenWidthDp < 600
@@ -876,7 +877,6 @@ fun HomePage(
             delay(1000)
         }
     }
-    LaunchedEffect(channels) { if (channels.isEmpty()) onLoad() }
 
     @Composable
     fun EmptyContent(message: String) {
@@ -938,13 +938,8 @@ fun HomePage(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF071321))) {
-        AsyncImage(
-            model = "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=2400&q=90",
-            contentDescription = "Fond cinéma plein écran ROKHOU CINEMA",
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
-        )
-        Box(Modifier.fillMaxSize().background(Color(0x66051120)))
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(theme)))) {
+        Box(Modifier.fillMaxSize().background(Color(0x22051120)))
         Row(
             Modifier.fillMaxSize().padding(start = 18.dp, end = 12.dp, top = 66.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp)
@@ -2346,14 +2341,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
 
     LaunchedEffect(visibleChannels) {
-        if (selectedPreview == null || visibleChannels.none { it.url == selectedPreview?.url }) {
-            selectedPreview = visibleChannels.firstOrNull()
+        if (selectedPreview != null && visibleChannels.none { it.url == selectedPreview?.url }) {
+            selectedPreview = null
         }
     }
 
     var previewPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
     LaunchedEffect(selectedPreview?.url) {
-        previewPlayer?.release()
         previewPlayer = null
         val url = selectedPreview?.url
         if (!url.isNullOrBlank()) {
@@ -2365,7 +2359,8 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         }
     }
     DisposableEffect(previewPlayer) {
-        onDispose { previewPlayer?.release() }
+        val playerToRelease = previewPlayer
+        onDispose { playerToRelease?.release() }
     }
 
     val previewIndex = visibleChannels.indexOfFirst { it.url == selectedPreview?.url }
@@ -2400,7 +2395,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 )
             }
             Button(
-                onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                onClick = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
                 enabled = quadSelection.size == 4 && !loading,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
@@ -2540,7 +2535,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         if (player != null) AndroidView(factory = { viewContext ->
                             PlayerView(viewContext).apply { this.player = player; useController = false }
                         }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
-                        else CircularProgressIndicator(Modifier.align(Alignment.Center).size(25.dp), strokeWidth = 2.dp)
+                        else Text("اختَر قناة لبدء المعاينة", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.Center))
                     }
                     Text(selectedPreview?.name ?: "اختَر قناة لمعاينتها", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                     Text(selectedPreview?.category ?: "القناة المختارة تظهر هنا", color = Muted, fontSize = 10.sp, maxLines = 1)
@@ -2554,14 +2549,14 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية", tint = Color(0xFFE7C66A))
                         }
                         Spacer(Modifier.weight(1f))
-                        Button(onClick = { selectedPreview?.let { channel -> previewPlayer?.release(); previewPlayer = null; onPlay(channel) } },
+                        Button(onClick = { selectedPreview?.let { channel -> previewPlayer = null; onPlay(channel) } },
                             enabled = selectedPreview != null, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp)) {
                             Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(3.dp)); Text("تكبير", fontSize = 10.sp)
                         }
                     }
                     if (quadSelection.size == 4) {
-                        Button(onClick = { previewPlayer?.release(); previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                        Button(onClick = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
                             modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 7.dp)) { Text("تشغيل 4 قنوات", fontSize = 10.sp) }
                     }
                 }
