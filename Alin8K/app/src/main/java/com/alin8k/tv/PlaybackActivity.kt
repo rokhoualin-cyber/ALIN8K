@@ -50,6 +50,30 @@ class PlaybackActivity : ComponentActivity() {
     private var progressKey: String? = null
     private var progressTitle: String = ""
     private var restoredProgress = false
+    private val sleepTimerHandler = Handler(Looper.getMainLooper())
+    private var sleepTimerRunnable: Runnable? = null
+    private var showSleepTimerDialog by mutableStateOf(false)
+    private var sleepTimerMinutes by mutableStateOf<Int?>(null)
+    private var sleepTimerStatus by mutableStateOf<String?>(null)
+
+    private fun setSleepTimer(minutes: Int?) {
+        sleepTimerRunnable?.let(sleepTimerHandler::removeCallbacks)
+        sleepTimerRunnable = null
+        sleepTimerMinutes = minutes
+        if (minutes == null) {
+            sleepTimerStatus = null
+            return
+        }
+        sleepTimerStatus = "مؤقت النوم: $minutes دقيقة"
+        val task = Runnable {
+            players.forEach { it.pause() }
+            sleepTimerMinutes = null
+            sleepTimerStatus = "انتهى مؤقت النوم • تم إيقاف التشغيل"
+            sleepTimerRunnable = null
+        }
+        sleepTimerRunnable = task
+        sleepTimerHandler.postDelayed(task, minutes * 60_000L)
+    }
     private val progressRunnable = object : Runnable {
         override fun run() {
             saveVodProgress()
@@ -169,6 +193,14 @@ class PlaybackActivity : ComponentActivity() {
                         ) {
                             Text("رجوع", color = Color.White)
                         }
+                        TextButton(
+                            onClick = { showSleepTimerDialog = true },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
+                                .padding(12.dp)
+                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                        ) {
+                            Text(sleepTimerStatus ?: "مؤقت النوم", color = Color.White)
+                        }
                         playbackError?.let { message ->
                             Row(
                                 Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
@@ -191,6 +223,11 @@ class PlaybackActivity : ComponentActivity() {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (streams.size == 4) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
+                        if (streams.size == 1) {
+                            TextButton(onClick = { showSleepTimerDialog = true }) {
+                                Text(sleepTimerStatus ?: "مؤقت النوم", color = Color(0xFFE9BE68))
+                            }
+                        }
                         if (streams.size == 1 && !movieMode) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
                         if (streams.size == 4 && expandedTile >= 0) {
                             TextButton(onClick = { expandedTile = -1 }) { Text("Retour aux 4 écrans") }
@@ -294,6 +331,49 @@ class PlaybackActivity : ComponentActivity() {
             }
         }
     }
+    if (showSleepTimerDialog) {
+        AlertDialog(
+            onDismissRequest = { showSleepTimerDialog = false },
+            title = { Text("مؤقت النوم", color = Color.White) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("أوقف تشغيل الفيديو تلقائياً بعد المدة التي تختارها.", color = Color.LightGray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(15, 30).forEach { minutes ->
+                            OutlinedButton(onClick = {
+                                setSleepTimer(minutes)
+                                showSleepTimerDialog = false
+                            }) { Text("$minutes دقيقة") }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(60, 90).forEach { minutes ->
+                            OutlinedButton(onClick = {
+                                setSleepTimer(minutes)
+                                showSleepTimerDialog = false
+                            }) { Text("$minutes دقيقة") }
+                        }
+                    }
+                    if (sleepTimerMinutes != null) {
+                        Text("المؤقت الحالي: $sleepTimerMinutes دقيقة", color = Color(0xFFE9BE68))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSleepTimerDialog = false }) { Text("إغلاق") }
+            },
+            dismissButton = {
+                if (sleepTimerMinutes != null) {
+                    TextButton(onClick = {
+                        setSleepTimer(null)
+                        showSleepTimerDialog = false
+                    }) { Text("إلغاء المؤقت") }
+                }
+            },
+            containerColor = Color(0xFF111A27)
+        )
+    }
+
 
 
     @Suppress("DEPRECATION")
@@ -352,6 +432,8 @@ class PlaybackActivity : ComponentActivity() {
         }
     }
     override fun onDestroy() {
+        sleepTimerRunnable?.let(sleepTimerHandler::removeCallbacks)
+        sleepTimerRunnable = null
         saveVodProgress()
         retryHandler.removeCallbacksAndMessages(null)
         players.forEach { runCatching { it.release() } }
