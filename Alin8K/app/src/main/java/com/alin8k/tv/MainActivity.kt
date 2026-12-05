@@ -573,7 +573,8 @@ fun Alin8KApp() {
                             playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
-                        onBrowse = { selected = "TV en direct" })
+                        onBrowse = { selected = "TV en direct" },
+                        activeProfile = activeProfile)
                     "TV en direct" -> ChannelsPage(activeChannels.filter { it.mediaKind == "live" }, subscriptions, loadingChannels, channelError,
                         favorites = favoriteChannels.map { it.url }.toSet(),
                         selectedSubscriptionId = selectedSubscriptionId,
@@ -1255,7 +1256,7 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
 @Composable
 fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
     icon: androidx.compose.ui.graphics.vector.ImageVector, onPlay: (TvChannel) -> Unit,
-    onRemove: (TvChannel) -> Unit, onBrowse: () -> Unit) {
+    onRemove: (TvChannel) -> Unit, onBrowse: () -> Unit, activeProfile: String = "Principal") {
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var query by rememberSaveable(title) { mutableStateOf("") }
     val accent = if (title == "Favoris") Color(0xFFFF7E9D) else Color(0xFF80D8D0)
@@ -1302,9 +1303,28 @@ fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
                             else -> Icons.Default.LiveTv
                         }, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.width(13.dp))
+                        val savedProgress = remember(channel.url, activeProfile, title) {
+                            if (title == "Récemment vus" && channel.mediaKind != "live" && channel.mediaKind != "tv") {
+                                VODProgressStore.get(context, VODProgressStore.key(channel.url, activeProfile))
+                            } else VODProgress("", 0L, 0L)
+                        }
+                        val progressFraction = if (savedProgress.durationMs > 0L && savedProgress.positionMs > 0L &&
+                            savedProgress.positionMs < savedProgress.durationMs - 30_000L) {
+                            (savedProgress.positionMs.toFloat() / savedProgress.durationMs.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(channel.groupName ?: channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
                             Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            if (progressFraction > 0f) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.weight(1f).height(3.dp).background(Panel, RoundedCornerShape(3.dp))) {
+                                        Box(Modifier.fillMaxWidth(progressFraction).fillMaxHeight()
+                                            .background(accent, RoundedCornerShape(3.dp)))
+                                    }
+                                    Text("${(progressFraction * 100).toInt()}%", color = accent, fontSize = 9.sp)
+                                }
+                                Text("Continuer la lecture", color = accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                         val chosen = quadSelection.any { it.url == channel.url }
                         IconButton(onClick = {
