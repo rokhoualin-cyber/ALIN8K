@@ -976,9 +976,14 @@ fun HomePage(
                     Triple("SHAHID", "Shahid", Color(0xFFFFD15C))
                 )
                 platforms.forEachIndexed { index, platform ->
+                    var platformFocused by remember(platform.first) { mutableStateOf(false) }
                     Text(platform.first, Modifier.clip(RoundedCornerShape(8.dp))
                         .clickable { onSelect("Plateforme: ${platform.second}") }
-                        .focusable().padding(horizontal = if (compactLayout) 7.dp else 18.dp, vertical = 9.dp),
+                        .focusable()
+                        .onFocusChanged { platformFocused = it.isFocused }
+                        .background(if (platformFocused) Color.White.copy(alpha = .12f) else Color.Transparent, RoundedCornerShape(8.dp))
+                        .border(if (platformFocused) 1.dp else 0.dp, if (platformFocused) Color.White.copy(alpha = .8f) else Color.Transparent, RoundedCornerShape(8.dp))
+                        .padding(horizontal = if (compactLayout) 7.dp else 18.dp, vertical = 9.dp),
                         color = platform.third, fontSize = if (compactLayout) 9.sp else 12.sp, fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.1.sp)
                     if (index != platforms.lastIndex) {
