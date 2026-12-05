@@ -336,6 +336,7 @@ fun Alin8KApp() {
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var extrasLoadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var pendingSportsReminder by remember { mutableStateOf<TvChannel?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val pending = pendingSportsReminder
@@ -357,13 +358,19 @@ fun Alin8KApp() {
         }
     }
     val loadChannels: () -> Unit = {
-        if (subscriptions.isEmpty()) channelError = "Ajoutez d’abord une source Xtream ou M3U dans les paramètres."
-        else scope.launch {
+        if (subscriptions.isEmpty()) {
+            extrasLoadJob?.cancel()
+            channels = emptyList()
+            channelError = "Ajoutez d’abord une source Xtream ou M3U dans les paramètres."
+        } else {
+            extrasLoadJob?.cancel()
+            scope.launch {
             loadingChannels = true
             channelError = null
             channels = emptyList()
             val loaded = mutableListOf<TvChannel>()
             val failures = mutableListOf<String>()
+            val extraSources = mutableListOf<Subscription>()
             try {
                 subscriptions.forEach { source ->
                     try {
@@ -377,19 +384,8 @@ fun Alin8KApp() {
                         loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
 
-                        // Show live TV immediately. VOD and series are fetched in the background
-                        // so a large catalogue cannot make subscription setup appear frozen.
-                        if (source.type == "Xtream") {
-                            scope.launch {
-                                val extraContent = runCatching { IptvRepository.loadExtras(source) }.getOrDefault(emptyList())
-                                if (extraContent.isNotEmpty() && subscriptions.any { it.id == source.id }) {
-                                    val existingUrls = channels.map { "${it.sourceId}:${it.url}" }.toSet()
-                                    channels = channels + extraContent
-                                        .map { it.copy(sourceId = source.id) }
-                                        .filterNot { "${it.sourceId}:${it.url}" in existingUrls }
-                                }
-                            }
-                        }
+                        // Queue VOD and series work; one background worker processes sources sequentially.
+                        if (source.type == "Xtream") extraSources.add(source)
                         if (liveChannels.isEmpty() && source.type != "Xtream") {
                             throw IllegalStateException("Le fournisseur n'a retourné aucun contenu.")
                         }
@@ -415,6 +411,29 @@ fun Alin8KApp() {
                             ) else it
                         }
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
+                    }
+                }
+                if (extraSources.isNotEmpty()) {
+                    extrasLoadJob = scope.launch {
+                        for (source in extraSources) {
+                            val extraContent = try {
+                                IptvRepository.loadExtras(source)
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
+                            val sourceStillActive = subscriptions.any {
+                                it.id == source.id && it.address == source.address &&
+                                    it.username == source.username && it.password == source.password
+                            }
+                            if (extraContent.isNotEmpty() && sourceStillActive) {
+                                val existingUrls = channels.map { "${it.sourceId}:${it.url}" }.toSet()
+                                val additions = extraContent.map { it.copy(sourceId = source.id) }
+                                    .filterNot { "${it.sourceId}:${it.url}" in existingUrls }
+                                if (additions.isNotEmpty()) channels = channels + additions
+                            }
+                        }
                     }
                 }
                 channelError = when {
