@@ -307,12 +307,12 @@ object IptvRepository {
                     ?: continue
                 val name = item.optString("name").ifBlank { item.optString("title") }.ifBlank { "قناة $id" }
                 val extension = safeExtension(item.optString("container_extension"), "ts")
-                val categoryId = item.optString("category_id")
                 val category = item.optString("category_name").takeIf { it.isNotBlank() && it != "null" }
+                    ?: item.optString("category_id").takeIf { it.isNotBlank() && it != "null" }
                     ?: "TV en direct"
                 val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
                 val streamUrl = "$base/live/${pathSegment(subscription.username)}/${pathSegment(subscription.password)}/$id.$extension"
-                result.add(TvChannel(name, streamUrl, categoryId.ifBlank { category }, logo))
+                result.add(TvChannel(name, streamUrl, category, logo))
             }
             result
         }
