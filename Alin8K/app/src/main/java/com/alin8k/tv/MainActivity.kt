@@ -445,6 +445,7 @@ fun Alin8KApp() {
             } finally {
                 loadingChannels = false
             }
+            }
         }
     }
 
