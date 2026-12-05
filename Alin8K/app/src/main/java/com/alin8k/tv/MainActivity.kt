@@ -955,9 +955,7 @@ fun HomePage(
             }
             Spacer(Modifier.weight(1f))
             Row(
-                Modifier.fillMaxWidth().background(Color(0x99050912), RoundedCornerShape(18.dp))
-                    .border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(18.dp))
-                    .padding(horizontal = if (compactLayout) 7.dp else 22.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -973,8 +971,7 @@ fun HomePage(
                         .clickable { onSelect("Plateforme: ${platform.second}") }
                         .focusable()
                         .onFocusChanged { platformFocused = it.isFocused }
-                        .background(if (platformFocused) Color.White.copy(alpha = .12f) else Color.Transparent, RoundedCornerShape(8.dp))
-                        .border(if (platformFocused) 1.dp else 0.dp, if (platformFocused) Color.White.copy(alpha = .8f) else Color.Transparent, RoundedCornerShape(8.dp))
+                        .background(if (platformFocused) Color(0x553B82F6) else Color.Transparent, RoundedCornerShape(20.dp))
                         .padding(horizontal = if (compactLayout) 7.dp else 18.dp, vertical = 9.dp),
                         color = platform.third, fontSize = if (compactLayout) 9.sp else 12.sp, fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.1.sp)
