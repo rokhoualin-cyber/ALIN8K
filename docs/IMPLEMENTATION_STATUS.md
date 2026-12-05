@@ -13,6 +13,8 @@ Last updated: 2026-12-05
 | M3U music/radio stream classification | Implemented | Pending provider playlist test |
 | Music and Documentaries destinations | Implemented, catalogue-driven | Pending provider playlist test |
 | AI Cinema local catalogue finder and history-based suggestions | Implemented as local discovery, not a generative AI service | Pending CI build and catalogue test |
+| Personal Library overview | Implemented using profile-aware favorites/history stores | Pending CI build and profile-switch test |
+| Remote-friendly quiz game | Implemented locally with scoring and replay | Pending CI build and TV remote test |
 | Personal Library hub for favorites/history/profile settings | Implemented using existing profile-aware stores | Pending CI build and profile-switch test |
 | Remote-friendly local quiz | Implemented | Pending CI build and TV remote test |
 
@@ -40,6 +42,10 @@ Last updated: 2026-12-05
 - Recording (only if provider, rights, platform and storage permit).
 - Advanced audio/subtitle track selection, playback speed and player settings where supported by the source/player.
 - Full regression, performance and remote-navigation testing on actual TV/box/phone devices.
+
+## Current test build scope
+
+This release candidate includes the committed UI/player improvements above. It is not the completion of every item in the master plan; the not-yet-complete list below remains explicit and will be developed in follow-up updates after device testing.
 
 ## Release policy
 
