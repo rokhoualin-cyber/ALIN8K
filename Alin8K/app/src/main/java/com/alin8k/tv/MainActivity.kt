@@ -3462,27 +3462,74 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         } else {
             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (selectedPreview != null) {
-                    Row(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xE90A1020)).border(1.dp, Color(0x66E9BE68), RoundedCornerShape(14.dp))
-                        .padding(8.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.width(170.dp).fillMaxHeight().clip(RoundedCornerShape(9.dp)).background(Color.Black)) {
+                    val currentPreviewIndex = previewIndex.coerceAtLeast(0)
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xE90A1020))
+                            .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("LECTEUR MINI • EN DIRECT", color = Color(0xFFE9BE68),
+                                    fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text(selectedPreview?.name.orEmpty(), color = Color.White,
+                                    fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(selectedPreview?.category.orEmpty(), color = Muted, fontSize = 9.sp, maxLines = 1)
+                            }
+                            IconButton(onClick = { selectedPreview = null; previewPlayer = null }) {
+                                Icon(Icons.Default.Close, contentDescription = "Fermer le mini lecteur",
+                                    tint = Color(0xFFE9BE68))
+                            }
+                        }
+                        Box(
+                            Modifier.fillMaxWidth(0.62f).height(150.dp)
+                                .clip(RoundedCornerShape(10.dp)).background(Color.Black),
+                            contentAlignment = Alignment.Center
+                        ) {
                             val player = previewPlayer
                             if (player != null) AndroidView(factory = { viewContext ->
-                                PlayerView(viewContext).apply { this.player = player; useController = false }
+                                PlayerView(viewContext).apply {
+                                    this.player = player
+                                    useController = false
+                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                }
                             }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
-                            else Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color(0xFFE9BE68),
-                                modifier = Modifier.align(Alignment.Center).size(30.dp))
+                            else Icon(Icons.Default.LiveTv, contentDescription = null,
+                                tint = Color(0xFFE9BE68), modifier = Modifier.size(34.dp))
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("APERÇU EN DIRECT", color = Color(0xFFE9BE68), fontSize = 9.sp, fontWeight = FontWeight.Black)
-                            Text(selectedPreview?.name.orEmpty(), color = Color.White, fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(selectedPreview?.category.orEmpty(), color = Muted, fontSize = 9.sp, maxLines = 1)
-                            Button(onClick = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-                                Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp)); Text("Regarder", fontSize = 10.sp)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    if (currentPreviewIndex > 0) selectedPreview = visibleChannels[currentPreviewIndex - 1]
+                                },
+                                enabled = currentPreviewIndex > 0
+                            ) {
+                                Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة",
+                                    tint = if (currentPreviewIndex > 0) Color(0xFFE9BE68) else Muted)
+                            }
+                            IconButton(onClick = { selectedPreview?.let { previewPlayer = null; onPlay(it) } }) {
+                                Icon(Icons.Default.Fullscreen, contentDescription = "فتح المشغل الكامل",
+                                    tint = Color(0xFFE9BE68), modifier = Modifier.size(27.dp))
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (currentPreviewIndex < visibleChannels.lastIndex) selectedPreview = visibleChannels[currentPreviewIndex + 1]
+                                },
+                                enabled = currentPreviewIndex < visibleChannels.lastIndex
+                            ) {
+                                Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية",
+                                    tint = if (currentPreviewIndex < visibleChannels.lastIndex) Color(0xFFE9BE68) else Muted)
+                            }
+                            IconButton(onClick = { selectedPreview = null; previewPlayer = null }) {
+                                Icon(Icons.Default.ArrowBack, contentDescription = "رجوع للقنوات",
+                                    tint = Color.White)
                             }
                         }
                     }
