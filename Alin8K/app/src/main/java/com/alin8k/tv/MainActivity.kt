@@ -451,6 +451,7 @@ fun Alin8KApp() {
     }
     var favoriteChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadFavorites()) }
     var recentChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadRecent()) }
+    var customChannelLists by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadCustomLists()) }
     var selectedSubscriptionId by rememberSaveable(activeProfile) {
         mutableIntStateOf(profilePrefs.getInt("active_subscription_id:$activeProfile",
             if (activeProfile == "Principal") appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getInt("active_subscription_id", 0) else 0))
@@ -459,6 +460,9 @@ fun Alin8KApp() {
     LaunchedEffect(favoriteChannels, recentChannels, activeProfile) {
         channelLibraryStore.saveFavorites(favoriteChannels)
         channelLibraryStore.saveRecent(recentChannels)
+    }
+    LaunchedEffect(customChannelLists, activeProfile) {
+        channelLibraryStore.saveCustomLists(customChannelLists)
     }
     var showAdd by remember { mutableStateOf(false) }
     var showPhonePairing by remember { mutableStateOf(false) }
@@ -846,6 +850,8 @@ fun Alin8KApp() {
                         activeProfile = activeProfile)
                     "TV en direct" -> ChannelsPage(activeChannels.filter { it.mediaKind == "live" }, subscriptions, loadingChannels, channelError,
                         favorites = favoriteChannels.map { it.url }.toSet(),
+                        customLists = customChannelLists,
+                        onCustomListsChange = { customChannelLists = it },
                         selectedSubscriptionId = selectedSubscriptionId,
                         onSelectSubscription = { id ->
                             selectedSubscriptionId = id
@@ -2717,13 +2723,20 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 
 @Composable
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
-    error: String?, favorites: Set<String>, selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
+    error: String?, favorites: Set<String>, customLists: List<CustomChannelList>,
+    onCustomListsChange: (List<CustomChannelList>) -> Unit,
+    selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
     onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by rememberSaveable { mutableStateOf("Tout") }
     var selectedCountry by rememberSaveable { mutableStateOf("Tous les pays") }
     var channelSearch by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var selectedCustomListId by rememberSaveable { mutableStateOf("") }
+    var showCreateCustomList by remember { mutableStateOf(false) }
+    var newCustomListName by remember { mutableStateOf("") }
+    var channelToOrganize by remember { mutableStateOf<TvChannel?>(null) }
+    var pendingProgramReminder by remember { mutableStateOf<Pair<TvChannel, EpgProgram>?>(null) }
     var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
     var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
@@ -2732,6 +2745,29 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     var epgError by remember { mutableStateOf<String?>(null) }
     val epgScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingProgramReminder
+        pendingProgramReminder = null
+        if (granted && pending != null) {
+            if (!scheduleEpgProgramReminder(context, pending.first, pending.second)) {
+                android.widget.Toast.makeText(context, "تعذر ضبط التذكير لهذا البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        } else if (!granted) {
+            android.widget.Toast.makeText(context, "اسمح بالإشعارات لاستقبال تذكير البرامج.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val requestProgramReminder: (TvChannel, EpgProgram) -> Unit = { channel, program ->
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingProgramReminder = channel to program
+            reminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else if (!scheduleEpgProgramReminder(context, channel, program)) {
+            android.widget.Toast.makeText(context, "وقت بداية البرنامج غير متاح أو أن البرنامج بدأ بالفعل.", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            android.widget.Toast.makeText(context, "تم ضبط تذكير البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     // Large provider playlists can contain thousands of channels. Build the category
     // and country indexes away from the UI thread so opening Live stays responsive.
     val channelCatalog = rememberOffMain(
@@ -2760,14 +2796,17 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
     val normalizedSearch = remember(channelSearch) { channelSearch.trim().lowercase(Locale.ROOT) }
     val visibleChannels = rememberOffMain(
-        listOf(channels, selectedCountry, selectedCategory, normalizedSearch, favoritesOnly, favorites),
+        listOf(channels, selectedCountry, selectedCategory, normalizedSearch, favoritesOnly, favorites, customLists, selectedCustomListId),
         emptyList()
     ) {
         val countryChannels = if (selectedCountry == "Tous les pays") channels
             else countryGroups[selectedCountry].orEmpty()
         val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
             else countryChannels.filter { it.category == selectedCategory }
-        categoryChannels.filter { channel ->
+        val selectedListUrls = customLists.firstOrNull { it.id == selectedCustomListId }?.channelUrls?.toSet()
+        val listChannels = if (selectedListUrls == null) categoryChannels
+            else categoryChannels.filter { it.url in selectedListUrls }
+        listChannels.filter { channel ->
             val matchesSearch = normalizedSearch.isBlank() ||
                 channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
                 channel.category.lowercase(Locale.ROOT).contains(normalizedSearch)
@@ -2880,6 +2919,27 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             color = if (active) Color(0xFFE9BE68) else Muted, fontSize = 9.sp)
                     }
                 }
+            }
+        }
+
+        // User-created channel lists, saved independently for each profile.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(selected = selectedCustomListId.isBlank(),
+                        onClick = { selectedCustomListId = "" }, label = { Text("كل القنوات") })
+                }
+                items(customLists, key = { it.id }) { list ->
+                    FilterChip(selected = selectedCustomListId == list.id,
+                        onClick = { selectedCustomListId = list.id },
+                        label = { Text("${list.name} • ${list.channelUrls.size}", maxLines = 1) })
+                }
+            }
+            OutlinedButton(onClick = { newCustomListName = ""; showCreateCustomList = true },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                Text("قائمة", fontSize = 10.sp)
             }
         }
 
@@ -3007,6 +3067,10 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                                         tint = if (channel.url in favorites) Pink else Muted,
                                         modifier = Modifier.size(16.dp))
                                 }
+                                IconButton(onClick = { channelToOrganize = channel }, modifier = Modifier.size(29.dp)) {
+                                    Icon(Icons.Default.PlaylistAdd, contentDescription = "إضافة إلى قائمة مخصصة",
+                                        tint = Color(0xFFE9BE68), modifier = Modifier.size(16.dp))
+                                }
                                 IconButton(onClick = {
                                     epgChannel = channel
                                     epgPrograms = emptyList()
@@ -3103,6 +3167,65 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         }
     }
 
+    if (showCreateCustomList) {
+        AlertDialog(
+            onDismissRequest = { showCreateCustomList = false },
+            title = { Text("إنشاء قائمة قنوات") },
+            text = {
+                OutlinedTextField(value = newCustomListName, onValueChange = { newCustomListName = it },
+                    singleLine = true, label = { Text("اسم القائمة") }, placeholder = { Text("مثلاً: قنوات العائلة") })
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = newCustomListName.trim()
+                    if (name.isNotBlank() && customLists.none { it.name.equals(name, true) }) {
+                        val created = CustomChannelList(java.util.UUID.randomUUID().toString(), name, emptyList())
+                        onCustomListsChange(customLists + created)
+                        selectedCustomListId = created.id
+                        showCreateCustomList = false
+                    } else {
+                        android.widget.Toast.makeText(context, "اكتب اسماً جديداً للقائمة.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("إنشاء") }
+            },
+            dismissButton = { TextButton(onClick = { showCreateCustomList = false }) { Text("إلغاء") } }
+        )
+    }
+
+    channelToOrganize?.let { channel ->
+        AlertDialog(
+            onDismissRequest = { channelToOrganize = null },
+            title = { Text("تنظيم ${channel.name}") },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (customLists.isEmpty()) Text("أنشئ قائمة أولاً حتى تضيف إليها القنوات.", color = Muted)
+                    customLists.forEach { list ->
+                        val contains = channel.url in list.channelUrls
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(list.name, color = Color.White, modifier = Modifier.weight(1f))
+                            TextButton(onClick = {
+                                onCustomListsChange(customLists.map { item ->
+                                    if (item.id == list.id) item.copy(channelUrls =
+                                        if (contains) item.channelUrls.filterNot { it == channel.url }
+                                        else item.channelUrls + channel.url)
+                                    else item
+                                })
+                            }) { Text(if (contains) "إزالة" else "إضافة") }
+                            if (selectedCustomListId == list.id) {
+                                TextButton(onClick = {
+                                    onCustomListsChange(customLists.filterNot { it.id == list.id })
+                                    selectedCustomListId = ""
+                                }) { Text("حذف القائمة") }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { channelToOrganize = null }) { Text("تم") } }
+        )
+    }
+
     epgChannel?.let { channel ->
         AlertDialog(
             onDismissRequest = { epgChannel = null },
@@ -3115,11 +3238,31 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     if (epgError != null) Text(epgError!!, color = Pink, fontSize = 12.sp)
                     if (!epgLoading && epgError == null && epgPrograms.isEmpty()) Text("لا توجد برامج متاحة حالياً من المزوّد.", color = Muted)
                     epgPrograms.forEach { program ->
+                        val now = System.currentTimeMillis()
+                        val start = program.startTimeMillis
+                        val end = program.endTimeMillis
+                        val isCurrent = start != null && end != null && now in start until end
+                        val isUpcoming = start != null && start > now
+                        val progress = if (isCurrent && end != null && start != null && end > start)
+                            ((now - start).toFloat() / (end - start)).coerceIn(0f, 1f) else 0f
                         Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(program.title, color = Color.White, fontWeight = FontWeight.Bold)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(program.title, color = Color.White, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f))
+                                if (isCurrent) Text("الآن", color = Color(0xFF55D6A0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                else if (isUpcoming) Text("قادم", color = Color(0xFFE7C66A), fontSize = 10.sp)
+                            }
                             Text("${program.startLabel}  —  ${program.endLabel}", color = Color(0xFFE7C66A), fontSize = 11.sp)
+                            if (isCurrent) {
+                                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
+                                    color = Color(0xFF55D6A0), trackColor = Color.White.copy(alpha = .12f))
+                            }
                             if (program.description.isNotBlank()) Text(program.description, color = Muted, fontSize = 11.sp)
+                            if (isUpcoming) TextButton(onClick = { requestProgramReminder(channel, program) }) {
+                                Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(5.dp)); Text("ذكّرني عند بداية البرنامج")
+                            }
                         }
                     }
                 }
