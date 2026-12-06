@@ -152,7 +152,17 @@ internal fun channelCountry(channel: TvChannel): String {
     )
     return countries.firstOrNull { (_, aliases) ->
         aliases.any { alias -> value.contains(" ${normalizeCountryText(alias)} ") }
-    }?.first ?: "🌍 Autres"
+    }?.first ?: run {
+        // M3U playlists often use group-title as the bouquet name rather than
+        // a country code. Keep that bouquet visible instead of collapsing every
+        // unrecognized group into one empty-looking "Autres" country.
+        val group = channel.category.trim()
+            .substringBefore(" •").substringBefore(" |").substringBefore(" - ")
+            .trim()
+        if (group.isNotBlank() && group.length <= 42 &&
+            !group.equals("general", true) && !group.equals("عام", true) &&
+            !group.equals("tv en direct", true)) "📺 $group" else "🌍 Autres"
+    }
 }
 
 private data class CinemaBackground(val name: String, val url: String)
@@ -3483,6 +3493,9 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         if (selectedPreview != null && visibleChannels.none { it.url == selectedPreview?.url }) {
             selectedPreview = null
         }
+        if (selectedPreview == null && visibleChannels.isNotEmpty()) {
+            selectedPreview = visibleChannels.first()
+        }
     }
 
     var previewPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
@@ -3503,19 +3516,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
 
     val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("ROKHOU CINEMA • LIVE", color = Color(0xFFE9BE68), fontSize = 10.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("TV EN DIRECT", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                Text("${channels.size} chaînes disponibles", color = Muted, fontSize = 11.sp)
-            }
-            if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else IconButton(onClick = onLoad, enabled = subscriptions.isNotEmpty()) {
-                Icon(Icons.Default.Refresh, contentDescription = "Actualiser les chaînes", tint = Color(0xFFE9BE68))
-            }
-        }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("CHOISISSEZ UN PAYS", color = Color.White, fontSize = 11.sp,
@@ -3567,6 +3568,20 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 fontWeight = FontWeight.Bold)
         }
         if (error != null) Text(error, color = Pink, fontSize = 12.sp)
+        if (loading) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Text(" Chargement des chaînes…", color = Muted, fontSize = 10.sp)
+            }
+        } else if (subscriptions.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onLoad) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFFE9BE68))
+                    Text(" Actualiser", color = Color(0xFFE9BE68), fontSize = 10.sp)
+                }
+            }
+        }
 
     val toggleQuad: (TvChannel) -> Unit = { channel ->
         val chosen = quadSelection.any { it.url == channel.url }
