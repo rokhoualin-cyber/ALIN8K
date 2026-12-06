@@ -434,6 +434,7 @@ fun Alin8KApp() {
     var showScreensaver by rememberSaveable { mutableStateOf(false) }
     var lastUserInteractionAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var screensaverNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var screensaverBackgroundIndex by rememberSaveable { mutableIntStateOf(selectedBackgroundIndex) }
     val screensaverFocusRequester = remember { FocusRequester() }
     val lifecycleOwner = activity as? LifecycleOwner
     var appInForeground by remember(lifecycleOwner) {
@@ -484,6 +485,15 @@ fun Alin8KApp() {
         while (showScreensaver) {
             screensaverNow = System.currentTimeMillis()
             delay(1000L)
+        }
+    }
+    LaunchedEffect(showScreensaver) {
+        if (showScreensaver) {
+            screensaverBackgroundIndex = selectedBackgroundIndex
+            while (showScreensaver) {
+                delay(30_000L)
+                screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % cinemaBackgrounds.size
+            }
         }
     }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
@@ -1188,7 +1198,7 @@ fun Alin8KApp() {
                     } else false
                 }.clickable { showScreensaver = false; lastUserInteractionAt = System.currentTimeMillis() }
             ) {
-                AsyncImage(model = selectedBackgroundUrl, contentDescription = null,
+                AsyncImage(model = cinemaBackgrounds[screensaverBackgroundIndex].url, contentDescription = null,
                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                     listOf(Color(0xAA020611), Color(0x33020611), Color(0xCC020611))
@@ -1197,8 +1207,9 @@ fun Alin8KApp() {
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("ROKHOU CINEMA", color = Color(0xFFE9BE68), fontSize = 15.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-                    Text(SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(screensaverNow)),
-                        color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Black)
+                    Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(screensaverNow)),
+                        color = Color.White, fontSize = 104.sp, fontWeight = FontWeight.Black,
+                        letterSpacing = 2.sp)
                     Text(SimpleDateFormat("EEEE  •  dd MMMM yyyy", Locale.getDefault()).format(Date(screensaverNow)),
                         color = Color.White.copy(alpha = .85f), fontSize = 17.sp)
                     Text("اضغط أي زر للعودة", color = Color(0xFFE9BE68), fontSize = 12.sp)
