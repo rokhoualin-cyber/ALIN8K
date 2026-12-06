@@ -98,7 +98,7 @@ private fun normalizeCountryText(value: String): String =
 private fun isAdultContent(channel: TvChannel): Boolean {
     val raw = "${channel.name} ${channel.category} ${channel.groupName.orEmpty()}".lowercase(Locale.ROOT)
     val searchable = normalizeCountryText(raw)
-    val latin = Regex("""(^|\\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex|18)(\\s|$)""", RegexOption.IGNORE_CASE)
+    val latin = Regex("""(^|\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex|18)(\s|$)""", RegexOption.IGNORE_CASE)
     val arabicTerms = listOf("اباحي", "إباحي", "للكبار", "جنس", "محتوى للكبار")
     return latin.containsMatchIn(searchable) || arabicTerms.any { raw.contains(it) }
 }
@@ -729,7 +729,7 @@ fun Alin8KApp() {
                 )
             }
             Column(
-                Modifier.fillMaxSize().padding(end = 78.dp)
+                Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.padding(end = 78.dp))
                 .onPreviewKeyEvent { event ->
                     if (event.key == androidx.compose.ui.input.key.Key.Unknown) false
                     else {
@@ -1050,7 +1050,7 @@ fun Alin8KApp() {
                 }
             }
         }
-            Column(
+            if (selected != "Accueil") Column(
                 Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
                     .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
