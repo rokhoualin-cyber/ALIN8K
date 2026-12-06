@@ -255,7 +255,9 @@ private data class ChannelCatalog(
     val categories: List<String>,
     val countryGroups: Map<String, List<TvChannel>>,
     val countryOptions: List<String>,
-    val countryChannelCounts: Map<String, Int>
+    val countryChannelCounts: Map<String, Int>,
+    val bouquetOptions: List<String>,
+    val bouquetChannelCounts: Map<String, Int>
 )
 
 @Composable
@@ -3450,6 +3452,8 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
     var selectedCategory by rememberSaveable { mutableStateOf("Tout") }
     var selectedCountry by rememberSaveable { mutableStateOf("Tous les pays") }
+    var selectedBrowseMode by rememberSaveable { mutableStateOf("PAYS") }
+    var selectedBouquet by rememberSaveable { mutableStateOf("Toutes les bouquets") }
     var channelSearch by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var selectedCustomListId by rememberSaveable { mutableStateOf("") }
@@ -3495,20 +3499,29 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     // and country indexes away from the UI thread so opening Live stays responsive.
     val channelCatalog = rememberOffMain(
         channels,
-        ChannelCatalog(listOf("Tout"), emptyMap(), listOf("Tous les pays"), emptyMap())
+        ChannelCatalog(listOf("Tout"), emptyMap(), listOf("Tous les pays"), emptyMap(), listOf("Toutes les bouquets"), emptyMap())
     ) {
         val grouped = channels.groupBy(::channelCountry).filterValues { it.isNotEmpty() }
+        val bouquets = channels.groupBy { it.groupName?.takeIf(String::isNotBlank) ?: it.category }
+            .filterValues { it.isNotEmpty() }
         ChannelCatalog(
-            categories = listOf("Tout") + channels.map { it.category }.distinct().sorted(),
+            categories = listOf("Tout") + channels.map { it.category }.filter(String::isNotBlank).distinct().sorted(),
             countryGroups = grouped,
             countryOptions = listOf("Tous les pays") + grouped.keys.sorted(),
-            countryChannelCounts = grouped.mapValues { (_, values) -> values.size }
+            countryChannelCounts = grouped.mapValues { (_, values) -> values.size },
+            bouquetOptions = listOf("Toutes les bouquets") + bouquets.keys.sorted(),
+            bouquetChannelCounts = bouquets.mapValues { (_, values) -> values.size }
         )
     }
     val categories = channelCatalog.categories
     val countryGroups = channelCatalog.countryGroups
     val countryOptions = channelCatalog.countryOptions
     val countryChannelCounts = channelCatalog.countryChannelCounts
+    val bouquetOptions = channelCatalog.bouquetOptions
+    val bouquetChannelCounts = channelCatalog.bouquetChannelCounts
+    LaunchedEffect(bouquetOptions) {
+        if (selectedBouquet !in bouquetOptions) selectedBouquet = "Toutes les bouquets"
+    }
     LaunchedEffect(categories) {
         if (selectedCategory !in categories) selectedCategory = "Tout"
     }
@@ -3519,16 +3532,18 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
     val normalizedSearch = remember(channelSearch) { channelSearch.trim().lowercase(Locale.ROOT) }
     val visibleChannels = rememberOffMain(
-        listOf(channels, selectedCountry, selectedCategory, normalizedSearch, favoritesOnly, favorites, customLists, selectedCustomListId),
+        listOf(channels, selectedCountry, selectedCategory, selectedBrowseMode, selectedBouquet, normalizedSearch, favoritesOnly, favorites, customLists, selectedCustomListId),
         emptyList()
     ) {
         val countryChannels = if (selectedCountry == "Tous les pays") channels
             else countryGroups[selectedCountry].orEmpty()
-        val categoryChannels = if (selectedCategory !in categories || selectedCategory == "Tout") countryChannels
+        val categoryChannels = if (selectedBrowseMode != "SPÉCIALITÉS" || selectedCategory !in categories || selectedCategory == "Tout") countryChannels
             else countryChannels.filter { it.category == selectedCategory }
+        val bouquetChannels = if (selectedBrowseMode != "BOUQUETS" || selectedBouquet == "Toutes les bouquets") categoryChannels
+            else categoryChannels.filter { (it.groupName?.takeIf(String::isNotBlank) ?: it.category) == selectedBouquet }
         val selectedListUrls = customLists.firstOrNull { it.id == selectedCustomListId }?.channelUrls?.toSet()
-        val listChannels = if (selectedListUrls == null) categoryChannels
-            else categoryChannels.filter { it.url in selectedListUrls }
+        val listChannels = if (selectedListUrls == null) bouquetChannels
+            else bouquetChannels.filter { it.url in selectedListUrls }
         listChannels.filter { channel ->
             val matchesSearch = normalizedSearch.isBlank() ||
                 channel.name.lowercase(Locale.ROOT).contains(normalizedSearch) ||
@@ -3584,33 +3599,50 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             Text("${visibleChannels.size}", color = Color(0xFFE9BE68), fontSize = 13.sp,
                 fontWeight = FontWeight.Bold)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("CHOISISSEZ UN PAYS", color = Color.White, fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Spacer(Modifier.weight(1f))
-                Text("${(countryOptions.size - 1).coerceAtLeast(0)} pays", color = Muted, fontSize = 10.sp)
+        // Premium three-way browser: countries, provider bouquets, or specialties.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("PAYS", "BOUQUETS", "SPÉCIALITÉS").forEach { mode ->
+                FilterChip(
+                    selected = selectedBrowseMode == mode,
+                    onClick = {
+                        selectedBrowseMode = mode
+                        selectedCountry = "Tous les pays"
+                        selectedCategory = "Tout"
+                        selectedBouquet = "Toutes les bouquets"
+                        channelSearch = ""
+                    },
+                    label = { Text(mode, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                )
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(countryOptions, key = { it }) { country ->
-                    val active = selectedCountry == country
-                    val countryName = country.substringBefore(" •")
-                    Row(Modifier.clip(RoundedCornerShape(24.dp))
-                        .background(if (active) Color(0xFF3B2E1B) else Color(0x55111827))
-                        .border(if (active) 1.5.dp else 1.dp,
-                            if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .12f), RoundedCornerShape(24.dp))
-                        .clickable {
-                            selectedCountry = country
-                            selectedCategory = "Tout"
-                            channelSearch = ""
-                            favoritesOnly = false
-                            quadSelection = emptyList()
-                        }.focusable().padding(horizontal = 13.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "),
-                            fontSize = 16.sp)
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        }
+        when (selectedBrowseMode) {
+            "PAYS" -> {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("CHOISISSEZ UN PAYS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("${(countryOptions.size - 1).coerceAtLeast(0)} pays", color = Muted, fontSize = 10.sp)
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(countryOptions, key = { it }) { country ->
+                        val active = selectedCountry == country
+                        val countryName = country.substringBefore(" •")
+                        Column(
+                            Modifier.widthIn(min = 100.dp, max = 150.dp).clip(RoundedCornerShape(16.dp))
+                                .background(if (active) Color(0xFF3B2E1B) else Color(0x55111827))
+                                .border(if (active) 1.5.dp else 1.dp,
+                                    if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .12f), RoundedCornerShape(16.dp))
+                                .clickable {
+                                    selectedCountry = country
+                                    selectedCategory = "Tout"
+                                    selectedBouquet = "Toutes les bouquets"
+                                    channelSearch = ""
+                                    favoritesOnly = false
+                                    quadSelection = emptyList()
+                                }.focusable().padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalAlignment = Alignment.Start,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "), fontSize = 18.sp)
                             Text(countryName, color = Color.White, fontSize = 10.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                             Text("${if (country == "Tous les pays") channels.size else countryChannelCounts[country] ?: 0} chaînes",
@@ -3619,19 +3651,42 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     }
                 }
             }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 2.dp)) {
-            items(categories, key = { "live-category:$it" }) { category ->
-                val active = selectedCategory == category
-                Text(category, modifier = Modifier.clip(RoundedCornerShape(18.dp))
-                    .background(if (active) Color(0xFF3B2E1B) else Color(0x22111827))
-                    .border(1.dp, if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .12f),
-                        RoundedCornerShape(18.dp))
-                    .clickable { selectedCategory = category }.focusable()
-                    .padding(horizontal = 13.dp, vertical = 7.dp),
-                    color = if (active) Color(0xFFE9BE68) else Color(0xFFD8E0EB),
-                    fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+            "BOUQUETS" -> {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("BOUQUETS DE VOTRE ABONNEMENT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("${(bouquetOptions.size - 1).coerceAtLeast(0)} bouquets", color = Muted, fontSize = 10.sp)
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(bouquetOptions, key = { "bouquet:$it" }) { bouquet ->
+                        val active = selectedBouquet == bouquet
+                        FilterChip(
+                            selected = active,
+                            onClick = { selectedBouquet = bouquet },
+                            label = {
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(bouquet, fontSize = 10.sp, maxLines = 1)
+                                    Text("${if (bouquet == "Toutes les bouquets") channels.size else bouquetChannelCounts[bouquet] ?: 0} chaînes",
+                                        fontSize = 8.sp, color = Color(0xFFE9BE68))
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+            else -> {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("CHOISISSEZ UNE SPÉCIALITÉ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("${(categories.size - 1).coerceAtLeast(0)} catégories", color = Muted, fontSize = 10.sp)
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+                    items(categories, key = { "live-category:$it" }) { category ->
+                        val active = selectedCategory == category
+                        FilterChip(selected = active, onClick = { selectedCategory = category },
+                            label = { Text(category, fontSize = 10.sp) })
+                    }
+                }
             }
         }
         if (error != null) Text(error, color = Pink, fontSize = 12.sp)
