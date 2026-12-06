@@ -206,7 +206,7 @@ private val cinemaBackgrounds = listOf(
     CinemaBackground("FANTASY CASTLE", "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
     CinemaBackground("STARRY HORIZON", "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp")
 )
-private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED", "PLATINUM")
+private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
     "OCEAN BLUE" -> Color(0xFF35C8F2)
@@ -2570,21 +2570,21 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(themeNames) { theme ->
                     val accent = themeAccent(theme)
-                    Column(Modifier.width(205.dp).height(132.dp).clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(themeBackground(theme)))
-                        .border(if (selectedTheme == theme) 2.dp else 1.dp, if (selectedTheme == theme) accent else accent.copy(.35f), RoundedCornerShape(18.dp))
-                        .clickable { onThemeChange(theme) }.padding(13.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(10.dp).background(accent, RoundedCornerShape(50)))
-                            Spacer(Modifier.width(7.dp))
-                            Text(if (selectedTheme == theme) "ACTIF" else "APERÇU", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                            Spacer(Modifier.weight(1f))
+                    Column(Modifier.width(190.dp).clickable { onThemeChange(theme) }.padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.size(28.dp).background(Brush.linearGradient(themeBackground(theme))))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(theme, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .3.sp)
+                                Text(if (selectedTheme == theme) "ACTIF" else "APERÇU", color = accent,
+                                    fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            }
                             if (selectedTheme == theme) Icon(Icons.Default.CheckCircle, contentDescription = "Sélectionné", tint = accent)
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(theme, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = .5.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                repeat(4) { index -> Box(Modifier.weight(1f).height(8.dp).background(if (index % 2 == 0) accent else themeSecondary(theme), RoundedCornerShape(5.dp))) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            repeat(4) { index ->
+                                Box(Modifier.weight(1f).height(5.dp)
+                                    .background(if (index % 2 == 0) accent else themeSecondary(theme)))
                             }
                         }
                     }
@@ -2594,10 +2594,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(cinemaBackgrounds.indices.toList()) { index ->
                     val background = cinemaBackgrounds[index]
-                    Column(Modifier.width(150.dp).clip(RoundedCornerShape(12.dp))
-                        .border(if (backgroundIndex == index) 2.dp else 1.dp,
-                            if (backgroundIndex == index) Color(0xFFE9BE68) else Color.White.copy(.2f), RoundedCornerShape(12.dp))
-                        .clickable { onBackgroundChange(index) }) {
+                    Column(Modifier.width(150.dp).clickable { onBackgroundChange(index) }) {
                         Box(Modifier.fillMaxWidth().height(82.dp)
                             .background(Brush.linearGradient(themeBackground(selectedTheme)))) {
                             // Keep a cinematic thumbnail visible even when the remote wallpaper
@@ -2646,11 +2643,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 ).forEach { (code, name, shortCode) ->
                     Row(
                         Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selectedLanguage == code) Color(0x332F2618) else Panel)
-                            .border(if (selectedLanguage == code) 1.dp else 0.dp,
-                                if (selectedLanguage == code) Color(0xFFE9BE68) else Color.Transparent,
-                                RoundedCornerShape(12.dp))
+                            .background(if (selectedLanguage == code) Color(0x332F2618) else Color.Transparent)
                             .clickable { onLanguageChange(code) }
                             .padding(horizontal = 14.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
