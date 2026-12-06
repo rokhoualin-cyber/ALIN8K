@@ -11,6 +11,8 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class RokhouBackupData(
     val subscriptions: List<Subscription>,
@@ -33,22 +35,24 @@ object BackupRestoreRepository {
     private const val IV_SIZE = 12
     private const val ITERATIONS = 120_000
 
-    fun export(context: Context, uri: Uri, password: String, data: RokhouBackupData) {
-        require(password.length >= 8) { "كلمة مرور النسخة الاحتياطية يجب أن تكون 8 أحرف على الأقل." }
-        val encrypted = encrypt(toJson(data).toString().toByteArray(Charsets.UTF_8), password)
-        val output = context.contentResolver.openOutputStream(uri, "w")
-            ?: throw IllegalStateException("تعذر فتح ملف النسخة الاحتياطية للكتابة.")
-        output.use { it.write(encrypted) }
-    }
+    suspend fun export(context: Context, uri: Uri, password: String, data: RokhouBackupData) =
+        withContext(Dispatchers.IO) {
+            require(password.length >= 8) { "كلمة مرور النسخة الاحتياطية يجب أن تكون 8 أحرف على الأقل." }
+            val encrypted = encrypt(toJson(data).toString().toByteArray(Charsets.UTF_8), password)
+            val output = context.contentResolver.openOutputStream(uri, "w")
+                ?: throw IllegalStateException("تعذر فتح ملف النسخة الاحتياطية للكتابة.")
+            output.use { it.write(encrypted) }
+        }
 
-    fun restore(context: Context, uri: Uri, password: String): RokhouBackupData {
-        require(password.length >= 8) { "أدخل كلمة مرور النسخة الاحتياطية." }
-        val input = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalStateException("تعذر فتح ملف النسخة الاحتياطية.")
-        val bytes = input.use { it.readBytes() }
-        val json = decrypt(bytes, password).toString(Charsets.UTF_8)
-        return fromJson(JSONObject(json))
-    }
+    suspend fun restore(context: Context, uri: Uri, password: String): RokhouBackupData =
+        withContext(Dispatchers.IO) {
+            require(password.length >= 8) { "أدخل كلمة مرور النسخة الاحتياطية." }
+            val input = context.contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("تعذر فتح ملف النسخة الاحتياطية.")
+            val bytes = input.use { it.readBytes() }
+            val json = decrypt(bytes, password).toString(Charsets.UTF_8)
+            fromJson(JSONObject(json))
+        }
 
     private fun encrypt(plain: ByteArray, password: String): ByteArray {
         val random = SecureRandom()
