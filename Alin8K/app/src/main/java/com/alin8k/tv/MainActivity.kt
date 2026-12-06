@@ -2022,21 +2022,21 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             Triple("subscriptions", "SOURCES", "Abonnements"),
             Triple("system", "SYSTÈME", "Informations")
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            settingsTiles.chunked(4).forEach { tileRow ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            settingsTiles.chunked(2).forEach { tileRow ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     tileRow.forEach { (key, title, subtitle) ->
                         val active = expanded == key
                         Column(
-                            Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(14.dp))
+                            Modifier.weight(1f).height(108.dp).clip(RoundedCornerShape(18.dp))
                                 .background(if (active) Color(0xFF302719) else Panel)
                                 .border(
                                     if (active) 2.dp else 1.dp,
-                                    if (active) Color(0xFFE9BE68) else Purple.copy(alpha = .28f),
-                                    RoundedCornerShape(14.dp)
+                                    if (active) Color(0xFFE9BE68) else Purple.copy(alpha = .32f),
+                                    RoundedCornerShape(18.dp)
                                 )
                                 .clickable { expanded = if (active) "" else key }
-                                .padding(horizontal = 9.dp, vertical = 8.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -2052,11 +2052,12 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                             }
                             Icon(tileIcon, contentDescription = null,
                                 tint = if (active) Color(0xFFE9BE68) else Muted,
-                                modifier = Modifier.size(21.dp))
-                            Spacer(Modifier.height(4.dp))
-                            Text(title, color = Color.White, fontSize = 10.sp,
+                                modifier = Modifier.size(27.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text(title, color = Color.White, fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 1)
+                            Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            if (active) Text("مفتوح", color = Color(0xFFE9BE68), fontSize = 9.sp)
                         }
                     }
                 }
