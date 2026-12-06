@@ -332,10 +332,23 @@ private suspend fun checkForRemoteAppUpdate(context: android.content.Context): R
         }
     }
 
+
+private fun applySavedAppLocale(context: android.content.Context) {
+    val code = context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE)
+        .getString("app_language", "fr")?.takeIf { it in setOf("fr", "ar", "en") } ?: "fr"
+    val locale = Locale.forLanguageTag(code)
+    Locale.setDefault(locale)
+    val configuration = android.content.res.Configuration(context.resources.configuration)
+    configuration.setLocale(locale)
+    @Suppress("DEPRECATION")
+    context.resources.updateConfiguration(configuration, context.resources.displayMetrics)
+}
+
 @androidx.media3.common.util.UnstableApi
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applySavedAppLocale(this)
         installCrashDiagnostics()
         setContent { Alin8KApp() }
         showPreviousCrashIfAvailable()
@@ -832,6 +845,11 @@ fun Alin8KApp() {
         }
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides
+            if (selectedLanguage == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl
+            else androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
     MaterialTheme(colorScheme = darkColorScheme(
         background = themeBackground(selectedTheme).last(), surface = themeSurface(selectedTheme),
         primary = themeAccent(selectedTheme), secondary = themeSecondary(selectedTheme),
@@ -934,7 +952,13 @@ fun Alin8KApp() {
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, backgroundIndex = selectedBackgroundIndex,
                         selectedLanguage = selectedLanguage,
-                        onLanguageChange = { language -> selectedLanguage = language; uiPreferences.edit().putString("app_language", language).apply() },
+                        onLanguageChange = { language ->
+                            if (language != selectedLanguage) {
+                                selectedLanguage = language
+                                uiPreferences.edit().putString("app_language", language).apply()
+                                activity?.recreate()
+                            }
+                        },
                         screensaverEnabled = screensaverEnabled,
                         screensaverTimeoutMinutes = screensaverTimeoutMinutes,
                         onScreensaverEnabledChange = { enabled -> screensaverEnabled = enabled; uiPreferences.edit().putBoolean("screensaver_enabled", enabled).apply() },
@@ -4993,5 +5017,6 @@ fun QuranDetailPage(
                 Text("اللهم صل وسلم على نبينا محمد", color = Muted, fontSize = 16.sp)
             }
         }
+    }
     }
 }
