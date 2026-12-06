@@ -425,6 +425,11 @@ fun Alin8KApp() {
     var screensaverEnabled by rememberSaveable {
         mutableStateOf(uiPreferences.getBoolean("screensaver_enabled", true))
     }
+    val isTelevisionDevice = remember(appContext) {
+        val uiMode = appContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK
+        uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            appContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+    }
     var screensaverTimeoutMinutes by rememberSaveable {
         mutableIntStateOf(uiPreferences.getInt("screensaver_timeout_minutes", 5).coerceIn(1, 30))
     }
@@ -469,10 +474,12 @@ fun Alin8KApp() {
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
-    LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected) {
-        if (screensaverEnabled && appInForeground && selected != "Paramètres") {
+    LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
+        if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
             showScreensaver = true
+        } else {
+            showScreensaver = false
         }
     }
     LaunchedEffect(showScreensaver) {
@@ -1495,6 +1502,7 @@ fun HomePage(
     val accent = Color(0xFF38BDF8)
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
+    var settingsIconFocused by remember { mutableStateOf(false) }
     val homeCatalog = rememberOffMain(
         channels,
         HomeCatalog(emptyList(), emptyList(), emptyList(), emptyList())
@@ -1745,6 +1753,19 @@ fun HomePage(
         }
         Row(Modifier.align(Alignment.TopEnd).padding(end = if (compact) 70.dp else 82.dp, top = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier.size(38.dp).clip(CircleShape)
+                    .background(if (settingsIconFocused) Color(0xD9A96B22) else Color(0x66202D3B))
+                    .border(1.dp, if (settingsIconFocused) Color(0xFFE9BE68) else Color.White.copy(alpha = .28f), CircleShape)
+                    .clickable { onSelect("Paramètres") }
+                    .onFocusChanged { settingsIconFocused = it.isFocused }
+                    .focusable(),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Settings, contentDescription = "Paramètres",
+                    tint = if (settingsIconFocused) Color.White else Color(0xFFE9BE68),
+                    modifier = Modifier.size(21.dp))
+            }
             Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
                 tint = if (wifiConnected) Color(0xFF70E2A5) else Color(0xFFB8C6D4), modifier = Modifier.size(17.dp))
             Text(digitalTime, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
