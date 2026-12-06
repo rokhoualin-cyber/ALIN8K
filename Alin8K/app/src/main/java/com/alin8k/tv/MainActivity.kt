@@ -3191,57 +3191,6 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 }
 
 @Composable
-fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
-    error: String?, favorites: Set<String>, customLists: List<CustomChannelList>,
-    onCustomListsChange: (List<CustomChannelList>) -> Unit,
-    notificationsEnabled: Boolean,
-    selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
-    onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
-    onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
-    var selectedCategory by rememberSaveable { mutableStateOf("Tout") }
-    var selectedCountry by rememberSaveable { mutableStateOf("Tous les pays") }
-    var channelSearch by rememberSaveable { mutableStateOf("") }
-    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
-    var selectedCustomListId by rememberSaveable { mutableStateOf("") }
-    var showCreateCustomList by remember { mutableStateOf(false) }
-    var newCustomListName by remember { mutableStateOf("") }
-    var channelToOrganize by remember { mutableStateOf<TvChannel?>(null) }
-    var pendingProgramReminder by remember { mutableStateOf<Pair<TvChannel, EpgProgram>?>(null) }
-    var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
-    var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
-    var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
-    var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
-    var epgLoading by remember { mutableStateOf(false) }
-    var epgError by remember { mutableStateOf<String?>(null) }
-    val epgScope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val pending = pendingProgramReminder
-        pendingProgramReminder = null
-        if (granted && pending != null && notificationsEnabled) {
-            if (!scheduleEpgProgramReminder(context, pending.first, pending.second)) {
-                android.widget.Toast.makeText(context, "تعذر ضبط التذكير لهذا البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        } else if (!granted) {
-            android.widget.Toast.makeText(context, "اسمح بالإشعارات لاستقبال تذكير البرامج.", android.widget.Toast.LENGTH_LONG).show()
-        }
-    }
-    val requestProgramReminder: (TvChannel, EpgProgram) -> Unit = { channel, program ->
-        if (!notificationsEnabled) {
-            android.widget.Toast.makeText(context, "التنبيهات متوقفة من الإعدادات.", android.widget.Toast.LENGTH_SHORT).show()
-        } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            pendingProgramReminder = channel to program
-            reminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        } else if (!scheduleEpgProgramReminder(context, channel, program)) {
-            android.widget.Toast.makeText(context, "وقت بداية البرنامج غير متاح أو أن البرنامج بدأ بالفعل.", android.widget.Toast.LENGTH_SHORT).show()
-        } else {
-            android.widget.Toast.makeText(context, "تم ضبط تذكير البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
-        }
-    }
-
-@Composable
 private fun LiveMiniPlayerPanel(
     channel: TvChannel?, player: ExoPlayer?, channels: List<TvChannel>,
     previewIndex: Int, compact: Boolean, modifier: Modifier,
@@ -3390,6 +3339,57 @@ private fun LiveChannelBrowserPanel(
         }
     }
 }
+
+@Composable
+fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
+    error: String?, favorites: Set<String>, customLists: List<CustomChannelList>,
+    onCustomListsChange: (List<CustomChannelList>) -> Unit,
+    notificationsEnabled: Boolean,
+    selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
+    onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
+    onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
+    var selectedCategory by rememberSaveable { mutableStateOf("Tout") }
+    var selectedCountry by rememberSaveable { mutableStateOf("Tous les pays") }
+    var channelSearch by rememberSaveable { mutableStateOf("") }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var selectedCustomListId by rememberSaveable { mutableStateOf("") }
+    var showCreateCustomList by remember { mutableStateOf(false) }
+    var newCustomListName by remember { mutableStateOf("") }
+    var channelToOrganize by remember { mutableStateOf<TvChannel?>(null) }
+    var pendingProgramReminder by remember { mutableStateOf<Pair<TvChannel, EpgProgram>?>(null) }
+    var quadSelection by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var selectedPreview by remember { mutableStateOf<TvChannel?>(null) }
+    var epgChannel by remember { mutableStateOf<TvChannel?>(null) }
+    var epgPrograms by remember { mutableStateOf<List<EpgProgram>>(emptyList()) }
+    var epgLoading by remember { mutableStateOf(false) }
+    var epgError by remember { mutableStateOf<String?>(null) }
+    val epgScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingProgramReminder
+        pendingProgramReminder = null
+        if (granted && pending != null && notificationsEnabled) {
+            if (!scheduleEpgProgramReminder(context, pending.first, pending.second)) {
+                android.widget.Toast.makeText(context, "تعذر ضبط التذكير لهذا البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        } else if (!granted) {
+            android.widget.Toast.makeText(context, "اسمح بالإشعارات لاستقبال تذكير البرامج.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val requestProgramReminder: (TvChannel, EpgProgram) -> Unit = { channel, program ->
+        if (!notificationsEnabled) {
+            android.widget.Toast.makeText(context, "التنبيهات متوقفة من الإعدادات.", android.widget.Toast.LENGTH_SHORT).show()
+        } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingProgramReminder = channel to program
+            reminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else if (!scheduleEpgProgramReminder(context, channel, program)) {
+            android.widget.Toast.makeText(context, "وقت بداية البرنامج غير متاح أو أن البرنامج بدأ بالفعل.", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            android.widget.Toast.makeText(context, "تم ضبط تذكير البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // Large provider playlists can contain thousands of channels. Build the category
     // and country indexes away from the UI thread so opening Live stays responsive.
