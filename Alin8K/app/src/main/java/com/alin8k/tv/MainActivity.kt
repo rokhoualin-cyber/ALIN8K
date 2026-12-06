@@ -3539,6 +3539,23 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 
     val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it },
+                modifier = Modifier.fillMaxWidth(.48f).height(42.dp), singleLine = true,
+                placeholder = { Text("Rechercher une chaîne…", fontSize = 11.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (channelSearch.isNotEmpty()) IconButton(onClick = { channelSearch = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Effacer")
+                    }
+                })
+            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
+                label = { Text("Favoris") },
+                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(15.dp)) })
+            Text("${visibleChannels.size}", color = Color(0xFFE9BE68), fontSize = 13.sp,
+                fontWeight = FontWeight.Bold)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("CHOISISSEZ UN PAYS", color = Color.White, fontSize = 11.sp,
@@ -3588,23 +3605,6 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     color = if (active) Color(0xFFE9BE68) else Color(0xFFD8E0EB),
                     fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp), singleLine = true,
-                placeholder = { Text("Rechercher une chaîne…", fontSize = 11.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (channelSearch.isNotEmpty()) IconButton(onClick = { channelSearch = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = "Effacer")
-                    }
-                })
-            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
-                label = { Text("Favoris") },
-                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(15.dp)) })
-            Text("${visibleChannels.size}", color = Color(0xFFE9BE68), fontSize = 13.sp,
-                fontWeight = FontWeight.Bold)
         }
         if (error != null) Text(error, color = Pink, fontSize = 12.sp)
         if (loading) {
