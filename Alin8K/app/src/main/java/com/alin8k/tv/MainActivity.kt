@@ -413,6 +413,32 @@ data class Subscription(
     val loadSeries: Boolean = true
 )
 
+private fun localizedSectionName(name: String, language: String): String {
+    if (language == "fr") return name
+    val labels = mapOf(
+        "Accueil" to ("الرئيسية" to "Home"),
+        "TV en direct" to ("البث المباشر" to "Live TV"),
+        "Films" to ("الأفلام" to "Movies"),
+        "Séries" to ("المسلسلات" to "Series"),
+        "Sport" to ("الرياضة" to "Sports"),
+        "Musique" to ("الموسيقى" to "Music"),
+        "Documentaires" to ("وثائقيات" to "Documentaries"),
+        "Jeunesse" to ("الأطفال" to "Kids"),
+        "Ramadan" to ("رمضان" to "Ramadan"),
+        "Coran" to ("القرآن الكريم" to "Quran"),
+        "Explorer" to ("استكشف" to "Explore"),
+        "AI CINEMA" to ("سينما الذكاء الاصطناعي" to "AI CINEMA"),
+        "Jeux & Divertissement" to ("الألعاب والترفيه" to "Games & Fun"),
+        "Ma Bibliothèque" to ("مكتبتي" to "My Library"),
+        "Recherche" to ("بحث" to "Search"),
+        "Alertes sportives" to ("تنبيهات رياضية" to "Sports Alerts"),
+        "Watch Party" to ("مشاهدة جماعية" to "Watch Party"),
+        "Paramètres" to ("الإعدادات" to "Settings")
+    )
+    val pair = labels[name] ?: return name
+    return if (language == "ar") pair.first else pair.second
+}
+
 private val sections = listOf(
      "Accueil" to Icons.Default.Home, "TV en direct" to Icons.Default.LiveTv,
     "Films" to Icons.Default.Movie, "Séries" to Icons.Default.Theaters,
@@ -1236,7 +1262,7 @@ fun Alin8KApp() {
                             Icon(icon, contentDescription = name,
                                 tint = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .82f),
                                 modifier = Modifier.size(21.dp))
-                            Text(name, color = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .78f),
+                            Text(localizedSectionName(name, selectedLanguage), color = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .78f),
                                 fontSize = 7.sp, maxLines = 1)
                             if (selected == name) {
                                 Box(Modifier.width(20.dp).height(2.dp).background(themeAccent(selectedTheme), RoundedCornerShape(2.dp)))
