@@ -2828,7 +2828,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("تفعيل شاشة التوقف", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("تظهر تلقائياً عند عدم استعمال التطبيق.", color = Muted, fontSize = 11.sp)
+                        Text("تعمل على أجهزة التلفاز فقط بعد مدة الخمول المختارة.", color = Muted, fontSize = 11.sp)
                     }
                     Switch(checked = screensaverEnabled, onCheckedChange = onScreensaverEnabledChange)
                 }

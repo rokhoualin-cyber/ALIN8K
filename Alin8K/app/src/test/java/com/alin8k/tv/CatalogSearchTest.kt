@@ -21,20 +21,20 @@ class CatalogSearchTest {
 
     @Test
     fun arabicMovieCategoriesAreRecognized() {
-        val film = TvChannel(name = "رحلة إلى الفضاء", category = "أفلام عربية", mediaKind = "live")
+        val film = TvChannel(name = "رحلة إلى الفضاء", url = "https://example.test/film", category = "أفلام عربية", mediaKind = "live")
         assertTrue(channelMatchesSection(film, "Films"))
     }
 
     @Test
     fun arabicCountryBouquetsAreRecognized() {
-        val algerian = TvChannel(name = "القناة الأولى", category = "الجزائر", mediaKind = "live")
+        val algerian = TvChannel(name = "القناة الأولى", url = "https://example.test/dz", category = "الجزائر", mediaKind = "live")
         assertEquals("🇩🇿 Algérie", channelCountry(algerian))
     }
 
     @Test
     fun kidsModeRecognizesArabicAdultLabels() {
-        val adult = TvChannel(name = "قناة خاصة", category = "محتوى للكبار", mediaKind = "live")
-        val family = TvChannel(name = "قناة العائلة", category = "عام", mediaKind = "live")
+        val adult = TvChannel(name = "قناة خاصة", url = "https://example.test/adult", category = "محتوى للكبار", mediaKind = "live")
+        val family = TvChannel(name = "قناة العائلة", url = "https://example.test/family", category = "عام", mediaKind = "live")
         assertTrue(isAdultContent(adult))
         assertFalse(isAdultContent(family))
     }
