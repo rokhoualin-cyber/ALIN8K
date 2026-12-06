@@ -1466,7 +1466,7 @@ fun HomePage(
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 14.dp)) {
                     items(data.take(30), key = { "${kind}:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
-                        var focused by remember(item.url) { mutableStateOf(false) }
+                        var focused by remember(item.sourceId, item.url, item.contentId) { mutableStateOf(false) }
                         Column(
                             Modifier.width(if (compact) 112.dp else 150.dp)
                                 .clip(RoundedCornerShape(10.dp))
@@ -1539,7 +1539,7 @@ fun HomePage(
                         if (live.isEmpty()) EmptyContent(if (loading) "Chargement des chaînes…" else "Ajoutez votre abonnement pour afficher les logos des chaînes en direct.")
                         else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(live.take(40), key = { "live:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                                var focused by remember(channel.url) { mutableStateOf(false) }
+                                var focused by remember(channel.sourceId, channel.url, channel.contentId) { mutableStateOf(false) }
                                 Column(Modifier.width(if (compact) 88.dp else 112.dp)
                                     .clip(RoundedCornerShape(10.dp)).background(Color(0xB8172638))
                                     .border(if (focused) 2.dp else 1.dp,
@@ -1590,7 +1590,7 @@ fun HomePage(
                         SectionTitle("Sport", "CHAÎNES SPORTIVES")
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(sportChannels.take(30), key = { "sport:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                                var focused by remember(channel.url) { mutableStateOf(false) }
+                                var focused by remember(channel.sourceId, channel.url, channel.contentId) { mutableStateOf(false) }
                                 Row(Modifier.width(if (compact) 175.dp else 220.dp).height(76.dp)
                                     .clip(RoundedCornerShape(10.dp)).background(Color(0xB8172638))
                                     .border(if (focused) 2.dp else 1.dp,
@@ -1998,7 +1998,7 @@ fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
             if (visible.isEmpty()) Text("Aucun résultat correspondant.", color = Muted)
             else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                items(visible, key = { it.url }) { channel ->
+                items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                             modifier = Modifier.size(width = 82.dp, height = 58.dp), contentScale = ContentScale.Crop)
@@ -3775,7 +3775,7 @@ fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit)
             Text("لم نعثر على قنوات رياضية في الاشتراك الحالي. حمّل قائمة القنوات أو جرّب اشتراكاً آخر.", color = Muted)
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(channels.distinctBy { it.url }, key = { it.url }) { channel ->
+                items(channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.SportsSoccer, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(28.dp))
@@ -3808,7 +3808,7 @@ fun WatchPartyPage(channels: List<TvChannel>) {
             Text("حمّل اشتراكاً يحتوي على قنوات أو أفلام أو مسلسلات أولاً.", color = Muted)
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(channels.distinctBy { it.url }, key = { it.url }) { channel ->
+                items(channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().background(if (selected?.url == channel.url) Color(0xFF26314A) else Panel, RoundedCornerShape(10.dp))
                         .clickable { selected = channel }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (channel.mediaKind == "live") Icons.Default.LiveTv else Icons.Default.Movie,
@@ -3929,7 +3929,7 @@ fun GlobalSearchPage(
                     color = Muted, fontSize = 12.sp)
             } else {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    items(highlights, key = { it.url }) { channel ->
+                    items(highlights, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(
                             Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
                                 .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(12.dp))
@@ -3961,7 +3961,7 @@ fun GlobalSearchPage(
                 else -> "${results.size} نتيجة من مكتبتك"
             }, color = Muted, fontSize = 12.sp)
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(results, key = { it.url }) { channel ->
+                items(results, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(
                         Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
                             .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(12.dp))
@@ -4148,7 +4148,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 Text("EXPLORER LES AFFICHES", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                 LazyRow(Modifier.fillMaxWidth().height(142.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(visible, key = { it.url }) { item ->
+                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var focused by remember { mutableStateOf(false) }
                         val activeFilm = film?.url == item.url
                         Column(Modifier.width(92.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
@@ -4196,7 +4196,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp, letterSpacing = 1.3.sp,
                     fontWeight = FontWeight.Bold)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { it.url }) { channel ->
+                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("LIVE", color = Color(0xFFFF6578), fontSize = 9.sp, fontWeight = FontWeight.Black,
@@ -4219,7 +4219,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 Text("DÉCOUVRIR • APPRENDRE • S’AMUSER", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { it.url }) { channel ->
+                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.ChildCare, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
@@ -4242,7 +4242,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                 }
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { it.url }) { channel ->
+                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("☾", color = accent, fontSize = 24.sp, modifier = Modifier.width(42.dp))
@@ -4257,7 +4257,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(visible, key = { it.url }) { channel ->
+                items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(Color(0xAA111827)).clickable { onPlay(channel, visible) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
