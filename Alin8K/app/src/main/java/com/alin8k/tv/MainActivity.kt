@@ -3550,6 +3550,20 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 }
             }
         }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 2.dp)) {
+            items(categories, key = { "live-category:$it" }) { category ->
+                val active = selectedCategory == category
+                Text(category, modifier = Modifier.clip(RoundedCornerShape(18.dp))
+                    .background(if (active) Color(0xFF3B2E1B) else Color(0x22111827))
+                    .border(1.dp, if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .12f),
+                        RoundedCornerShape(18.dp))
+                    .clickable { selectedCategory = category }.focusable()
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                    color = if (active) Color(0xFFE9BE68) else Color(0xFFD8E0EB),
+                    fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+            }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it },
@@ -3625,34 +3639,27 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 Text("Aucune chaîne dans cette sélection.", color = Muted)
             }
         } else if (wideLayout) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LiveMiniPlayerPanel(
-                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = false, modifier = Modifier.weight(1.18f).fillMaxHeight(),
-                    onSelect = { selectedPreview = it },
-                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                    onClose = { selectedPreview = null; previewPlayer = null }
-                )
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LiveChannelBrowserPanel(
                     channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
                     quadSelection = quadSelection, favorites = favorites,
-                    modifier = Modifier.weight(.82f).fillMaxHeight(),
+                    modifier = Modifier.weight(1.35f).fillMaxHeight(),
                     onSelect = { selectedPreview = it }, onQuad = toggleQuad,
                     onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
                     onEpg = showEpg,
                     onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
                     onClearQuad = { quadSelection = emptyList() }
                 )
-            }
-        } else {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 LiveMiniPlayerPanel(
                     channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = true, modifier = Modifier.fillMaxWidth(),
+                    previewIndex = previewIndex, compact = false, modifier = Modifier.weight(.78f).fillMaxHeight(),
                     onSelect = { selectedPreview = it },
                     onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
                     onClose = { selectedPreview = null; previewPlayer = null }
                 )
+            }
+        } else {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 LiveChannelBrowserPanel(
                     channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
                     quadSelection = quadSelection, favorites = favorites,
@@ -3662,6 +3669,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     onEpg = showEpg,
                     onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
                     onClearQuad = { quadSelection = emptyList() }
+                )
+                LiveMiniPlayerPanel(
+                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
+                    previewIndex = previewIndex, compact = true, modifier = Modifier.fillMaxWidth(),
+                    onSelect = { selectedPreview = it },
+                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                    onClose = { selectedPreview = null; previewPlayer = null }
                 )
             }
         }
@@ -4342,14 +4356,16 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var focused by remember { mutableStateOf(false) }
                         val activeFilm = film?.url == item.url
-                        Column(Modifier.width(132.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp))
-                            .background(if (activeFilm) Color(0xFF29364D) else Color(0xAA080D18))
-                            .border(if (activeFilm || focused) 2.dp else 1.dp,
-                                if (activeFilm || focused) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp))
+                        Column(Modifier.width(132.dp).fillMaxHeight()
                             .onFocusChanged { focused = it.isFocused }
-                            .clickable { selectedItem = item }.focusable().padding(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Panel),
+                            .clickable { selectedItem = item }.focusable(),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Box(Modifier.weight(1f).fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(Panel)
+                                .border(if (activeFilm || focused) 2.dp else 0.dp,
+                                    if (activeFilm || focused) accent else Color.Transparent,
+                                    RoundedCornerShape(9.dp)),
                                 contentAlignment = Alignment.Center) {
                                 if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
                                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -4410,13 +4426,13 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     LazyRow(Modifier.fillMaxWidth().height(148.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(visible, key = { "series-poster:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
                             val selected = activeSeries.url == serie.url
-                            Column(Modifier.width(104.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp))
-                                .background(if (selected) Color(0xFF29364D) else Color(0xAA080D18))
-                                .border(if (selected) 2.dp else 1.dp,
-                                    if (selected) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(11.dp))
-                                .clickable { selectedItem = serie }.focusable().padding(5.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Panel),
+                            Column(Modifier.width(116.dp).fillMaxHeight()
+                                .clickable { selectedItem = serie }.focusable(),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Box(Modifier.weight(1f).fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp)).background(Panel)
+                                    .border(if (selected) 2.dp else 0.dp,
+                                        if (selected) accent else Color.Transparent, RoundedCornerShape(9.dp)),
                                     contentAlignment = Alignment.Center) {
                                     if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo,
                                         contentDescription = serie.groupName ?: serie.name,
