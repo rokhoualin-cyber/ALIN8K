@@ -16,7 +16,9 @@ data class EpgProgram(
     val title: String,
     val description: String,
     val startLabel: String,
-    val endLabel: String
+    val endLabel: String,
+    val startTimeMillis: Long? = null,
+    val endTimeMillis: Long? = null
 )
 
 /** Reads provider EPG data from Xtream or an optional XMLTV feed. */
@@ -62,13 +64,17 @@ object EpgRepository {
                         val end = item.optString("stop_timestamp").toLongOrNull()
                             ?: item.optString("end_timestamp").toLongOrNull()
                             ?: item.optString("stop").toLongOrNull()
+                        val startMillis = start?.let { if (it > 100000000000L) it else it * 1000L }
+                        val endMillis = end?.let { if (it > 100000000000L) it else it * 1000L }
                         add(EpgProgram(
                             title = title,
                             description = item.optString("description").takeIf { it != "null" }.orEmpty(),
-                            startLabel = start?.let { clock.format(Date(if (it > 100000000000L) it else it * 1000)) }
+                            startLabel = startMillis?.let { clock.format(Date(it)) }
                                 ?: item.optString("start").take(16),
-                            endLabel = end?.let { clock.format(Date(if (it > 100000000000L) it else it * 1000)) }
-                                ?: item.optString("end").take(16)
+                            endLabel = endMillis?.let { clock.format(Date(it)) }
+                                ?: item.optString("end").take(16),
+                            startTimeMillis = startMillis,
+                            endTimeMillis = endMillis
                         ))
                     }
                 }
@@ -114,7 +120,10 @@ object EpgRepository {
                     }
                     org.xmlpull.v1.XmlPullParser.END_TAG -> if (parser.name.equals("programme", true) &&
                         programmeChannel == channelId && title.isNotBlank()) {
-                        results.add(EpgProgram(title, description, xmltvClock(startValue), xmltvClock(stopValue)))
+                        results.add(EpgProgram(
+                            title, description, xmltvClock(startValue), xmltvClock(stopValue),
+                            xmltvMillis(startValue), xmltvMillis(stopValue)
+                        ))
                     }
                 }
                 event = parser.next()
@@ -125,12 +134,15 @@ object EpgRepository {
         }
     }
 
-    private fun xmltvClock(value: String): String {
+    private fun xmltvMillis(value: String): Long? {
         val trimmed = value.trim()
-        if (trimmed.isBlank()) return "--:--"
+        if (trimmed.isBlank()) return null
         val normalized = if (Regex("[+-]\\d{4}$").containsMatchIn(trimmed)) trimmed else "$trimmed +0000"
-        val parsed = runCatching { SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US).parse(normalized) }.getOrNull()
-            ?: return "--:--"
-        return SimpleDateFormat("HH:mm", Locale.getDefault()).format(parsed)
+        return runCatching { SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US).parse(normalized)?.time }.getOrNull()
+    }
+
+    private fun xmltvClock(value: String): String {
+        val parsed = xmltvMillis(value) ?: return "--:--"
+        return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(parsed))
     }
 }
