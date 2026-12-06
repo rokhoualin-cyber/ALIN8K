@@ -761,7 +761,7 @@ fun Alin8KApp() {
     // Only changes to the ACTIVE source should reload its catalogue.
     // Adding another subscription or updating status/expiry metadata must not trigger a full re-read.
     val activeSourceSignature = subscriptions.firstOrNull { it.id == selectedSubscriptionId }?.let {
-        "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}"
+        "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}:live=${it.loadLive}:movies=${it.loadMovies}:series=${it.loadSeries}"
     }.orEmpty()
     val sourceSignature = "$activeProfile|active=$selectedSubscriptionId|$activeSourceSignature"
     LaunchedEffect(sourceSignature) {
