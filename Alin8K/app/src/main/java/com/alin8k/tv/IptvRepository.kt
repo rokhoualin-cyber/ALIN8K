@@ -511,7 +511,7 @@ object IptvRepository {
                 totalPages = if (total > 0) ((total + perPage - 1) / perPage).coerceAtLeast(pageNumber)
                     else if (data.length() == perPage && data.length() > 0) pageNumber + 1 else pageNumber
                 pageNumber++
-            } while (pageNumber <= totalPages && pageNumber <= 100000)
+            } while (pageNumber <= totalPages)
             return all
         }
 
@@ -520,7 +520,9 @@ object IptvRepository {
             if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) return raw
             val id = item.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return ""
             val command = raw.ifBlank { "/media/file_$id.mpg" }
-            val response = portalGet("type=$type&action=create_link&cmd=${pathSegment(command)}&JsHttpRequest=1-xml")
+            val createType = if (type == "series") "vod" else type
+            val seriesFlag = if (type == "series") "&series=1" else ""
+            val response = portalGet("type=$createType&action=create_link&cmd=${pathSegment(command)}$seriesFlag&JsHttpRequest=1-xml")
             return response.optJSONObject("js")?.optString("cmd").orEmpty()
                 .removePrefix("ffmpeg ").removePrefix("ffrt ").trim()
                 .takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }.orEmpty()
