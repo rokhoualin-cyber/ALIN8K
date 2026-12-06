@@ -1549,7 +1549,7 @@ fun HomePage(
                     items(data.take(30), key = { "${kind}:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var focused by remember(item.sourceId, item.url, item.contentId) { mutableStateOf(false) }
                         Column(
-                            Modifier.width(if (compact) 112.dp else 150.dp)
+                            Modifier.width(if (compact) 96.dp else 118.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(Color(0xB8172638))
                                 .border(if (focused) 2.dp else 1.dp,
@@ -1560,7 +1560,7 @@ fun HomePage(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Box(
-                                Modifier.fillMaxWidth().height(if (compact) 142.dp else 190.dp)
+                                Modifier.fillMaxWidth().height(if (compact) 112.dp else 140.dp)
                                     .clip(RoundedCornerShape(7.dp)).background(Color(0xFF24364A)),
                                 contentAlignment = Alignment.Center
                             ) {
