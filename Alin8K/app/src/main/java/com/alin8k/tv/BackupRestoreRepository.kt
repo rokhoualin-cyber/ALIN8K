@@ -101,6 +101,10 @@ object BackupRestoreRepository {
             put("username", sub.username); put("password", sub.password); put("status", sub.status)
             put("isOfficial", sub.isOfficial); put("isWorking", sub.isWorking); put("channelCount", sub.channelCount)
             put("lastTestAt", sub.lastTestAt); put("xmltvUrl", sub.xmltvUrl)
+            put("expiresAt", sub.expiresAt)
+            put("loadLive", sub.loadLive)
+            put("loadMovies", sub.loadMovies)
+            put("loadSeries", sub.loadSeries)
         }) } })
         put("favorites", channelsJson(data.favorites))
         put("recent", channelsJson(data.recent))
@@ -137,7 +141,11 @@ object BackupRestoreRepository {
                     isWorking = if (item.isNull("isWorking")) null else item.optBoolean("isWorking"),
                     channelCount = item.optInt("channelCount"),
                     lastTestAt = if (item.isNull("lastTestAt")) null else item.optLong("lastTestAt"),
-                    xmltvUrl = item.optString("xmltvUrl")
+                    xmltvUrl = item.optString("xmltvUrl"),
+                    expiresAt = if (item.isNull("expiresAt")) null else item.optLong("expiresAt"),
+                    loadLive = item.optBoolean("loadLive", true),
+                    loadMovies = item.optBoolean("loadMovies", true),
+                    loadSeries = item.optBoolean("loadSeries", true)
                 ))
             }
         }
