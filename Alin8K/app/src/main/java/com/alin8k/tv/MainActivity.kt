@@ -612,7 +612,7 @@ fun Alin8KApp() {
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
 
                         // Queue VOD and series work; one background worker processes sources sequentially.
-                        if (source.type == "Xtream") extraSources.add(source)
+                        if (source.type == "Xtream" || source.type == "Stalker") extraSources.add(source)
                         if (liveChannels.isEmpty() && source.type != "Xtream") {
                             throw IllegalStateException("Le fournisseur n'a retourné aucun contenu.")
                         }
