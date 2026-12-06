@@ -360,6 +360,7 @@ fun Alin8KApp() {
     var showScreensaver by rememberSaveable { mutableStateOf(false) }
     var lastUserInteractionAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var screensaverNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val screensaverFocusRequester = remember { FocusRequester() }
     val lifecycleOwner = activity as? LifecycleOwner
     var appInForeground by remember(lifecycleOwner) {
         mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true)
@@ -391,6 +392,12 @@ fun Alin8KApp() {
         if (screensaverEnabled && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
             showScreensaver = true
+        }
+    }
+    LaunchedEffect(showScreensaver) {
+        if (showScreensaver) {
+            delay(120L)
+            runCatching { screensaverFocusRequester.requestFocus() }
         }
     }
     LaunchedEffect(showScreensaver) {
@@ -769,7 +776,9 @@ fun Alin8KApp() {
                             screensaverEnabled, screensaverTimeoutMinutes, notificationsEnabled
                         ),
                         onRestoreBackup = { backup ->
-                            subscriptions = backup.subscriptions
+                            val protectedOfficial = subscriptions.firstOrNull { it.isOfficial }
+                            subscriptions = backup.subscriptions.filterNot { it.isOfficial || it.id == protectedOfficial?.id } +
+                                listOfNotNull(protectedOfficial)
                             favoriteChannels = backup.favorites
                             recentChannels = backup.recent
                             customChannelLists = backup.customLists
@@ -1007,7 +1016,8 @@ fun Alin8KApp() {
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Box(
-                Modifier.fillMaxSize().background(Color.Black).focusable().onPreviewKeyEvent { event ->
+                Modifier.fillMaxSize().background(Color.Black)
+                    .focusRequester(screensaverFocusRequester).focusable().onPreviewKeyEvent { event ->
                     if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
                         showScreensaver = false
                         lastUserInteractionAt = System.currentTimeMillis()
