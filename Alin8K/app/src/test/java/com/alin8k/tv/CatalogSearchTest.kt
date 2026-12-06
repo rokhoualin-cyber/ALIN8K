@@ -38,4 +38,43 @@ class CatalogSearchTest {
         assertTrue(isAdultContent(adult))
         assertFalse(isAdultContent(family))
     }
+
+    @Test
+    fun m3uParserKeepsQuotedMetadataAndCommasInChannelNames() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="dz.one" tvg-name="Canal 1" tvg-logo="https://example.test/logo.png" group-title="Algérie, HD",Canal 1, HD
+            https://example.test/live/1
+        """.trimIndent()
+
+        val channel = IptvRepository.parseM3u(playlist).single()
+        assertEquals("Canal 1, HD", channel.name)
+        assertEquals("Algérie, HD", channel.category)
+        assertEquals("dz.one", channel.tvgId)
+        assertEquals("https://example.test/logo.png", channel.logo)
+        assertEquals("live", channel.mediaKind)
+    }
+
+    @Test
+    fun m3uParserClassifiesMoviesAndSeriesEpisodes() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 group-title="Movies",A Great Film
+            https://example.test/movie/1
+            #EXTINF:-1 group-title="Series",Show Name • S01E01
+            https://example.test/series/1
+        """.trimIndent()
+
+        val channels = IptvRepository.parseM3u(playlist)
+        assertEquals(listOf("movie", "series_episode"), channels.map { it.mediaKind })
+        assertEquals("Show Name", channels[1].groupName)
+        assertEquals("S01E01", channels[1].episodeTitle)
+    }
+
+    @Test
+    fun m3uParserRejectsNonPlaylistResponses() {
+        val failure = runCatching { IptvRepository.parseM3u("Not an IPTV playlist") }.exceptionOrNull()
+        assertTrue(failure is IllegalStateException)
+    }
+
 }
