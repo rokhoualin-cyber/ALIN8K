@@ -688,7 +688,7 @@ object IptvRepository {
             }
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
-                    val comma = lastUnquotedComma(line)
+                    val comma = firstUnquotedComma(line)
                     val displayTitle = if (comma >= 0) line.substring(comma + 1).trim() else ""
                     val tvgName = nameRegex.find(line)?.groupValues?.getOrNull(1).orEmpty().trim()
                     title = displayTitle.ifBlank { tvgName }.ifBlank { "قناة ${result.size + 1}" }
@@ -734,15 +734,14 @@ object IptvRepository {
         return result
     }
 
-    private fun lastUnquotedComma(value: String): Int {
+    private fun firstUnquotedComma(value: String): Int {
         var quote: Char? = null
-        var lastComma = -1
         value.forEachIndexed { index, char ->
             if (quote == null && (char == '"' || char == '\'')) quote = char
             else if (quote == char) quote = null
-            else if (char == ',' && quote == null) lastComma = index
+            else if (char == ',' && quote == null) return index
         }
-        return lastComma
+        return -1
     }
 
     private fun xtreamBase(address: String): String =
