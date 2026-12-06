@@ -115,11 +115,11 @@ object IptvRepository {
 
         val seriesEpisodes = try {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
-            // Keep initial TV-device memory and network usage bounded.
-            // Full series catalogues can contain hundreds or thousands of entries.
+            // Read every series returned by the provider. The semaphore limits simultaneous
+            // requests only; it does not limit the number of series or episodes loaded.
             coroutineScope {
                 val semaphore = Semaphore(2)
-                (0 until minOf(seriesJson.length(), 20)).map { index ->
+                (0 until seriesJson.length()).map { index ->
                     async {
                         semaphore.withPermit {
                             val series = seriesJson.optJSONObject(index)
@@ -375,10 +375,6 @@ object IptvRepository {
         )
     }
 
-    private const val MAX_M3U_BYTES = 64L * 1024L * 1024L
-    private const val MAX_M3U_CHANNELS = 20000
-    private const val MAX_API_RESPONSE_BYTES = 32L * 1024L * 1024L
-
     private fun loadM3uUrl(address: String): List<TvChannel> {
         if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
         val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()
@@ -403,10 +399,6 @@ object IptvRepository {
         try {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("M3U HTTP $code")
-            val contentLength = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
-            if (contentLength > MAX_M3U_BYTES) {
-                throw IllegalStateException("قائمة M3U كبيرة جداً (أكثر من 64 MB). استعمل رابط قائمة أصغر من مزوّد الخدمة.")
-            }
             val channels = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 parseM3uLines(reader.lineSequence())
             }
@@ -489,9 +481,6 @@ object IptvRepository {
                     val count = reader.read(buffer)
                     if (count < 0) break
                     totalBytes += String(buffer, 0, count).toByteArray(Charsets.UTF_8).size
-                    if (totalBytes > MAX_API_RESPONSE_BYTES) {
-                        throw IllegalStateException("ردّ الخادم كبير جداً؛ تم إيقاف التحميل لحماية ذاكرة التلفاز.")
-                    }
                     output.append(buffer, 0, count)
                 }
                 output.toString()
@@ -518,10 +507,6 @@ object IptvRepository {
 
         for (raw in lines) {
             totalBytes += raw.toByteArray(Charsets.UTF_8).size + 1L
-            if (totalBytes > MAX_M3U_BYTES) {
-                throw IllegalStateException("قائمة M3U تجاوزت الحد الآمن 64 MB. اطلب من المزوّد رابط قائمة أصغر.")
-            }
-            if (result.size >= MAX_M3U_CHANNELS) break
             val line = raw.removePrefix("\uFEFF").trim()
             if (!headerFound) {
                 if (line.isBlank()) continue
