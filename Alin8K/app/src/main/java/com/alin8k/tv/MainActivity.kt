@@ -3389,12 +3389,12 @@ private fun LiveMiniPlayerPanel(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("EN DIRECT", color = Color(0xFFE9BE68),
+                Text("EN DIRECT", color = MaterialTheme.colorScheme.primary,
                     fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                 Text(channel?.name ?: "Choisissez une chaîne", color = Color.White,
                     fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            if (channel != null) Text("● LIVE", color = Color(0xFFFFC078), fontSize = 8.sp,
+            if (channel != null) Text("● LIVE", color = MaterialTheme.colorScheme.secondary, fontSize = 8.sp,
                 fontWeight = FontWeight.Black)
         }
         Box(
@@ -3415,7 +3415,7 @@ private fun LiveMiniPlayerPanel(
                 modifier = Modifier.fillMaxSize()
             ) else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.LiveTv, contentDescription = null,
-                    tint = Color(0xFFE9BE68), modifier = Modifier.size(30.dp))
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                 Text("APERÇU EN DIRECT", color = Muted, fontSize = 8.sp)
             }
         }
@@ -3424,16 +3424,16 @@ private fun LiveMiniPlayerPanel(
             IconButton(onClick = { if (index > 0) onSelect(channels[index - 1]) },
                 enabled = channel != null && index > 0, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة",
-                    tint = if (channel != null && index > 0) Color(0xFFE9BE68) else Muted)
+                    tint = if (channel != null && index > 0) MaterialTheme.colorScheme.primary else Muted)
             }
             IconButton(onClick = onFullscreen, enabled = channel != null, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Default.Fullscreen, contentDescription = "فتح المشغل الكامل",
-                    tint = if (channel != null) Color(0xFFE9BE68) else Muted, modifier = Modifier.size(24.dp))
+                    tint = if (channel != null) MaterialTheme.colorScheme.primary else Muted, modifier = Modifier.size(24.dp))
             }
             IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
                 enabled = channel != null && index < channels.lastIndex, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية",
-                    tint = if (channel != null && index < channels.lastIndex) Color(0xFFE9BE68) else Muted)
+                    tint = if (channel != null && index < channels.lastIndex) MaterialTheme.colorScheme.primary else Muted)
             }
             IconButton(onClick = onClose, enabled = channel != null, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "رجوع للقنوات", tint = Color.White)
