@@ -3263,7 +3263,7 @@ private fun LiveMiniPlayerPanel(
         }
         Box(
             Modifier.fillMaxWidth(if (compact) .68f else 1f)
-                .height(if (compact) 96.dp else 150.dp)
+                .height(if (compact) 126.dp else 190.dp)
                 .clip(RoundedCornerShape(10.dp)).background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
@@ -3373,14 +3373,6 @@ private fun LiveChannelBrowserPanel(
                         Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "المفضلة", tint = if (channel.url in favorites) Pink else Muted,
                             modifier = Modifier.size(15.dp))
-                    }
-                    IconButton(onClick = { onOrganize(channel) }, modifier = Modifier.size(27.dp)) {
-                        Icon(Icons.Default.PlaylistAdd, contentDescription = "قائمة مخصصة",
-                            tint = Color(0xFFE9BE68), modifier = Modifier.size(15.dp))
-                    }
-                    IconButton(onClick = { onEpg(channel) }, modifier = Modifier.size(27.dp)) {
-                        Icon(Icons.Default.DateRange, contentDescription = "دليل البرامج",
-                            tint = Color(0xFFE9BE68), modifier = Modifier.size(15.dp))
                     }
                 }
             }
@@ -3694,7 +3686,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LiveMiniPlayerPanel(
                     channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = false, modifier = Modifier.weight(.88f).fillMaxHeight(),
+                    previewIndex = previewIndex, compact = false, modifier = Modifier.weight(1.18f).fillMaxHeight(),
                     onSelect = { selectedPreview = it },
                     onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
                     onClose = { selectedPreview = null; previewPlayer = null }
@@ -3702,7 +3694,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 LiveChannelBrowserPanel(
                     channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
                     quadSelection = quadSelection, favorites = favorites,
-                    modifier = Modifier.weight(1.12f).fillMaxHeight(),
+                    modifier = Modifier.weight(.82f).fillMaxHeight(),
                     onSelect = { selectedPreview = it }, onQuad = toggleQuad,
                     onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
                     onEpg = showEpg,
