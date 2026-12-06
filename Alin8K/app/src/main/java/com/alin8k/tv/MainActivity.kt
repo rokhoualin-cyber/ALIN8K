@@ -4387,11 +4387,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
                 Text("EXPLORER LES AFFICHES", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                LazyRow(Modifier.fillMaxWidth().height(142.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(Modifier.fillMaxWidth().height(174.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var focused by remember { mutableStateOf(false) }
                         val activeFilm = film?.url == item.url
-                        Column(Modifier.width(92.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                        Column(Modifier.width(116.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
                             .background(if (activeFilm) Color(0xFF29364D) else Color(0xAA080D18))
                             .border(if (activeFilm || focused) 2.dp else 1.dp,
                                 if (activeFilm || focused) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp))
@@ -4411,24 +4411,93 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Séries" -> {
-                Text("VOTRE SÉLECTION • SAISONS ET ÉPISODES", color = accent, fontSize = 9.sp,
-                    letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { "series:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
-                        Row(Modifier.fillMaxWidth().clickable { selectedItem = serie }.focusable().padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
-                                modifier = Modifier.size(width = 132.dp, height = 82.dp), contentScale = ContentScale.Crop)
-                            else Icon(Icons.Default.Theaters, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
-                            Spacer(Modifier.width(15.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(serie.groupName ?: serie.name.substringBefore(" • "), color = Color.White,
-                                    fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                                Text(serie.category, color = Muted, fontSize = 10.sp, maxLines = 2)
-                                Text("VOIR LES ÉPISODES  →", color = accent, fontSize = 9.sp, letterSpacing = 1.sp)
+                val activeSeries = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
+                    ?: visible.firstOrNull()
+                val activeGroup = activeSeries?.let { chosen ->
+                    chosen.groupId ?: chosen.groupName ?: chosen.name.substringBefore(" • ")
+                }
+                val episodes = if (activeSeries == null) emptyList() else matching.filter { episode ->
+                    episode.sourceId == activeSeries.sourceId &&
+                        (episode.groupId ?: episode.groupName ?: episode.name.substringBefore(" • ")) == activeGroup
+                }
+                Text("SÉLECTION • ${visible.size} SÉRIES", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                if (activeSeries != null) {
+                    Row(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(20.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xEE080D18), Color(0xCC172238), Color(0xDD080D18))))
+                        .border(1.dp, accent.copy(alpha = .42f), RoundedCornerShape(20.dp)).padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(170.dp).fillMaxHeight().clip(RoundedCornerShape(13.dp))
+                            .background(Panel), contentAlignment = Alignment.Center) {
+                            if (!activeSeries.logo.isNullOrBlank()) AsyncImage(model = activeSeries.logo,
+                                contentDescription = activeSeries.groupName ?: activeSeries.name,
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            else Icon(Icons.Default.Theaters, null, tint = accent, modifier = Modifier.size(54.dp))
+                        }
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("ROKHOU CINEMA • SÉRIE À LA UNE", color = accent, fontSize = 9.sp,
+                                letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                            Text(activeSeries.groupName ?: activeSeries.name.substringBefore(" • "),
+                                color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 3)
+                            Text("${episodes.size} épisodes disponibles", color = Muted, fontSize = 11.sp)
+                            Text(activeSeries.category, color = Color(0xFFD4D9E5), fontSize = 11.sp, maxLines = 2)
+                            Spacer(Modifier.weight(1f))
+                            Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
+                                enabled = episodes.isNotEmpty()) {
+                                Icon(Icons.Default.PlayArrow, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("REGARDER")
                             }
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .22f)))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("VOS SÉRIES", color = accent, fontSize = 10.sp,
+                            letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("Choisissez une affiche", color = Muted, fontSize = 10.sp)
+                    }
+                    LazyRow(Modifier.fillMaxWidth().height(148.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(visible, key = { "series-poster:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
+                            val selected = activeSeries.url == serie.url
+                            Column(Modifier.width(104.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp))
+                                .background(if (selected) Color(0xFF29364D) else Color(0xAA080D18))
+                                .border(if (selected) 2.dp else 1.dp,
+                                    if (selected) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(11.dp))
+                                .clickable { selectedItem = serie }.focusable().padding(5.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Panel),
+                                    contentAlignment = Alignment.Center) {
+                                    if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo,
+                                        contentDescription = serie.groupName ?: serie.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    else Icon(Icons.Default.Theaters, null, tint = accent)
+                                }
+                                Text(serie.groupName ?: serie.name.substringBefore(" • "), color = Color.White,
+                                    fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
+                            letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("Lecture directe", color = Muted, fontSize = 10.sp)
+                    }
+                    LazyRow(Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
+                            Row(Modifier.width(230.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xAA111827))
+                                .border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(12.dp))
+                                .clickable { onPlay(episode, matching) }.focusable().padding(horizontal = 11.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Icon(Icons.Default.PlayCircle, null, tint = accent, modifier = Modifier.size(25.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(episode.name, color = Color.White, fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                    Text(episode.category, color = Muted, fontSize = 9.sp, maxLines = 1)
+                                }
+                            }
+                        }
                     }
                 }
             }
