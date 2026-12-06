@@ -115,7 +115,7 @@ object IptvRepository {
             throw cancelled
         } catch (_: Exception) {
             emptyList()
-        }
+        } else emptyList()
 
         val seriesEpisodes = if (source.loadSeries) try {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
@@ -146,7 +146,7 @@ object IptvRepository {
             throw cancelled
         } catch (_: Exception) {
             emptyList()
-        }
+        } else emptyList()
 
         movies + seriesEpisodes
     }
