@@ -45,6 +45,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -3350,6 +3351,9 @@ private fun LiveChannelBrowserPanel(
     onFavorite: (TvChannel) -> Unit, onOrganize: (TvChannel) -> Unit,
     onEpg: (TvChannel) -> Unit, onPlayQuad: () -> Unit, onClearQuad: () -> Unit
 ) {
+    val channelListState = rememberLazyListState()
+    val channelScrollScope = rememberCoroutineScope()
+    val quickLetters = remember { ("ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "ابتثجحخدذرزسشصضطظعغفقكلمنهوي").map { it.toString() } }
     Column(
         modifier.padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -3369,7 +3373,31 @@ private fun LiveChannelBrowserPanel(
                     tint = Muted, modifier = Modifier.size(15.dp))
             }
         }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        // One-tap alphabet navigation prevents long scrolling through large playlists.
+        LazyRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(horizontal = 2.dp)
+        ) {
+            items(quickLetters) { letter ->
+                val firstMatch = remember(channels, letter) {
+                    channels.indexOfFirst { normalizeCountryText(it.name).startsWith(letter.lowercase(Locale.ROOT)) }
+                }
+                if (firstMatch >= 0) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { channelScrollScope.launch { channelListState.animateScrollToItem(firstMatch) } },
+                        label = { Text(letter, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                        modifier = Modifier.height(30.dp)
+                    )
+                }
+            }
+        }
+        LazyColumn(
+            state = channelListState,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
             items(channels, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                 val quad = quadSelection.any { it.url == channel.url }
                 val preview = selectedPreview?.url == channel.url
