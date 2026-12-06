@@ -692,7 +692,7 @@ fun Alin8KApp() {
         Column(
             Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))
                 .onPreviewKeyEvent { event ->
-                    if (event.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) false
+                    if (event.key == androidx.compose.ui.input.key.Key.Unknown) false
                     else {
                         lastUserInteractionAt = System.currentTimeMillis()
                         if (showScreensaver) {
@@ -1019,7 +1019,7 @@ fun Alin8KApp() {
             Box(
                 Modifier.fillMaxSize().background(Color.Black)
                     .focusRequester(screensaverFocusRequester).focusable().onPreviewKeyEvent { event ->
-                    if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                    if (event.key != androidx.compose.ui.input.key.Key.Unknown) {
                         showScreensaver = false
                         lastUserInteractionAt = System.currentTimeMillis()
                         true
