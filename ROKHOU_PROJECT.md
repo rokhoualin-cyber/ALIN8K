@@ -1,9 +1,9 @@
-# ROKHOU IPTV PREMIUM
+# ROKHOU CINEMA
 
 ## Official project identity
 
-- Product name: **ROKHOU IPTV PREMIUM**
-- Android launcher label: **ROKHOU**
+- Product name: **ROKHOU CINEMA**
+- Android launcher label: **ROKHOU CINEMA**
 - Gradle root project name: **ROKHOU**
 - Main development branch: `main`
 
@@ -17,7 +17,7 @@ stored app data. A package/namespace migration must therefore be planned and tes
 separately before it is applied.
 
 The repository's current GitHub path is `rokhoualin-cyber/ALIN8K`.
-The product identity is ROKHOU IPTV PREMIUM; the repository path can be renamed
+The product identity is ROKHOU CINEMA; the repository path can be renamed
 separately in GitHub settings when the owner is ready. Renaming the repository does
 not require changing the Android application ID.
 
