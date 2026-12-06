@@ -922,8 +922,9 @@ fun HomePage(
                     }
                 }
 
-                Spacer(Modifier.weight(1f))
-                Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 22.dp),
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Spacer(Modifier.height(28.dp))
+                    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(11.dp)) {
                     Text("VOTRE UNIVERS DE DIVERTISSEMENT",
                         color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
@@ -934,8 +935,8 @@ fun HomePage(
                         color = Color.White.copy(alpha = .82f), fontSize = 13.sp)
                 }
 
-                Spacer(Modifier.weight(1f))
-                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    Spacer(Modifier.height(28.dp))
+                    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Column(Modifier.weight(1f)) {
@@ -984,6 +985,7 @@ fun HomePage(
                                 fontWeight = FontWeight.ExtraBold)
                         }
                     }
+                }
                 }
             }
 
