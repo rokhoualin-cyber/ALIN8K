@@ -519,11 +519,17 @@ fun Alin8KApp() {
     var showAdd by remember { mutableStateOf(false) }
     var showPhonePairing by remember { mutableStateOf(false) }
     var phonePairingUrl by remember { mutableStateOf<String?>(null) }
+    var phonePairingServerReady by remember { mutableStateOf(false) }
     val phonePairingServer = remember(appContext) { PhoneSubscriptionServer() }
     DisposableEffect(phonePairingServer) {
-        runCatching { phonePairingServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
-        
-        onDispose { phonePairingServer.stop() }
+        phonePairingServerReady = runCatching {
+            phonePairingServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+            true
+        }.getOrDefault(false)
+        onDispose {
+            phonePairingServerReady = false
+            phonePairingServer.stop()
+        }
     }
     LaunchedEffect(phonePairingServer, activeProfile) {
         while (true) {
@@ -867,8 +873,21 @@ fun Alin8KApp() {
                         },
                         onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
                         onAdd = { showAdd = true }, onAddFromPhone = {
-                            phonePairingUrl = phonePairingServer.newPairingUrl()
-                            showPhonePairing = true
+                            if (!phonePairingServerReady) {
+                                android.widget.Toast.makeText(appContext,
+                                    "تعذر تشغيل خدمة الربط. أغلق التطبيق وأعد فتحه، وتأكد من عدم استخدام المنفذ من تطبيق آخر.",
+                                    android.widget.Toast.LENGTH_LONG).show()
+                            } else {
+                                val pairingUrl = phonePairingServer.newPairingUrl()
+                                if (pairingUrl == null) {
+                                    android.widget.Toast.makeText(appContext,
+                                        "لم يتم العثور على عنوان Wi-Fi للتلفاز. تأكد من اتصاله بنفس الشبكة ثم أعد المحاولة.",
+                                        android.widget.Toast.LENGTH_LONG).show()
+                                } else {
+                                    phonePairingUrl = pairingUrl
+                                    showPhonePairing = true
+                                }
+                            }
                         },
                         onEdit = { item -> if (!item.isOfficial) editing = item },
                         onDelete = { item -> if (!item.isOfficial) subscriptions = subscriptions.filterNot { it.id == item.id } },
