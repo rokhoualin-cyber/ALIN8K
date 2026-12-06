@@ -1,7 +1,7 @@
-# ROKHOU IPTV PREMIUM
+# ROKHOU CINEMA
 
 Android IPTV application source and automated signed release APK build.
 
-The official product name is **ROKHOU IPTV PREMIUM** and the Android launcher label is **ROKHOU**.
+The official product name and Android launcher label are **ROKHOU CINEMA**.
 
 See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for the project identity, compatibility notes, and preservation rules. See the Actions tab for build status and downloadable APK artifacts.
