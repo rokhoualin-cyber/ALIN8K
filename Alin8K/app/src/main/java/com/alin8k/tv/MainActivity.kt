@@ -2389,8 +2389,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             .getOrDefault("غير معروف")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("CENTRE DE CONTRÔLE ROKHOU", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text("Personnalisez votre expérience de divertissement depuis des rubriques simples et indépendantes.", color = Muted, fontSize = 12.sp)
+        Text("VOTRE ESPACE", color = Color(0xFFE9BE68), fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("Paramètres", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+        Text("Tout votre univers, organisé simplement.", color = Muted, fontSize = 12.sp)
 
         val settingsGroups = listOf(
             "PROFILS & PROTECTION" to listOf(
@@ -2419,48 +2421,42 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(groupTitle, color = Color(0xFFE9BE68), fontSize = 11.sp,
                         fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    settingsTiles.chunked(2).forEach { tileRow ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            tileRow.forEach { (key, title, subtitle) ->
+                    settingsTiles.forEach { (key, title, subtitle) ->
                         val active = expanded == key
-                        Column(
-                            Modifier.weight(1f).height(108.dp).clip(RoundedCornerShape(18.dp))
-                                .background(if (active) Color(0xFF302719) else Panel)
-                                .border(
-                                    if (active) 2.dp else 1.dp,
-                                    if (active) Color(0xFFE9BE68) else Purple.copy(alpha = .32f),
-                                    RoundedCornerShape(18.dp)
-                                )
-                                .clickable { expanded = if (active) "" else key }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            val tileIcon = when (key) {
-                                "profiles" -> Icons.Default.People
-                                "themes" -> Icons.Default.Palette
-                                "playback" -> Icons.Default.PlayCircle
-                                "weather" -> Icons.Default.AccessTime
-                                "network" -> Icons.Default.NetworkCheck
-                                "security" -> Icons.Default.Security
-                                "subscriptions" -> Icons.Default.PlaylistPlay
-                                "screensaver" -> Icons.Default.AutoAwesome
-                                "backup" -> Icons.Default.Backup
-                                "notifications" -> Icons.Default.NotificationsActive
-                                "remote" -> Icons.Default.Keyboard
-                                else -> Icons.Default.Info
-                            }
+                        val tileIcon = when (key) {
+                            "profiles" -> Icons.Default.People
+                            "themes" -> Icons.Default.Palette
+                            "playback" -> Icons.Default.PlayCircle
+                            "weather" -> Icons.Default.AccessTime
+                            "network" -> Icons.Default.NetworkCheck
+                            "security" -> Icons.Default.Security
+                            "subscriptions" -> Icons.Default.PlaylistPlay
+                            "screensaver" -> Icons.Default.AutoAwesome
+                            "backup" -> Icons.Default.Backup
+                            "notifications" -> Icons.Default.NotificationsActive
+                            "remote" -> Icons.Default.Keyboard
+                            else -> Icons.Default.Info
+                        }
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(if (active) Color(0x332F2618) else Color.Transparent)
+                            .clickable { expanded = if (active) "" else key }
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(tileIcon, contentDescription = null,
                                 tint = if (active) Color(0xFFE9BE68) else Muted,
-                                modifier = Modifier.size(27.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text(title, color = Color.White, fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
-                            if (active) Text("مفتوح", color = Color(0xFFE9BE68), fontSize = 9.sp)
-                        }
+                                modifier = Modifier.size(21.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(title, color = Color.White, fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
                             }
+                            if (active) Text("مفتوح", color = Color(0xFFE9BE68), fontSize = 9.sp)
+                            Icon(if (active) Icons.Default.ExpandLess else Icons.Default.ChevronRight,
+                                contentDescription = null, tint = if (active) Color(0xFFE9BE68) else Muted,
+                                modifier = Modifier.size(18.dp))
                         }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
                     }
                 }
             }
@@ -3262,15 +3258,14 @@ private fun LiveMiniPlayerPanel(
 ) {
     val index = previewIndex.coerceAtLeast(0)
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xE90A1020))
-            .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(16.dp)).padding(10.dp),
+        modifier.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("ROKHOU • LIVE PLAYER", color = Color(0xFFE9BE68),
-                    fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("EN DIRECT", color = Color(0xFFE9BE68),
+                    fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                 Text(channel?.name ?: "Choisissez une chaîne", color = Color.White,
                     fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
@@ -3280,7 +3275,7 @@ private fun LiveMiniPlayerPanel(
         Box(
             Modifier.fillMaxWidth(if (compact) .68f else 1f)
                 .height(if (compact) 126.dp else 190.dp)
-                .clip(RoundedCornerShape(10.dp)).background(Color.Black),
+                .clip(RoundedCornerShape(7.dp)).background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
             if (player != null) AndroidView(
@@ -3331,8 +3326,7 @@ private fun LiveChannelBrowserPanel(
     onEpg: (TvChannel) -> Unit, onPlayQuad: () -> Unit, onClearQuad: () -> Unit
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xEB0B1220))
-            .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(16.dp)).padding(9.dp),
+        modifier.padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3356,13 +3350,10 @@ private fun LiveChannelBrowserPanel(
                 val preview = selectedPreview?.url == channel.url
                 var focused by remember { mutableStateOf(false) }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .background(if (preview) Color(0xFF322A1C) else if (focused) Color(0xFF202D40) else Color(0x6618273D))
-                        .border(if (preview || focused) 1.3.dp else 1.dp,
-                            if (preview || focused) Color(0xFFE9BE68) else Color.White.copy(alpha = .06f),
-                            RoundedCornerShape(10.dp))
+                    Modifier.fillMaxWidth()
+                        .background(if (preview) Color(0x332F2618) else if (focused) Color(0x22202D40) else Color.Transparent)
                         .onFocusChanged { focused = it.isFocused }
-                        .clickable { onSelect(channel) }.focusable().padding(horizontal = 7.dp, vertical = 5.dp),
+                        .clickable { onSelect(channel) }.focusable().padding(horizontal = 5.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp))
@@ -3534,24 +3525,27 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 items(countryOptions, key = { it }) { country ->
                     val active = selectedCountry == country
                     val countryName = country.substringBefore(" •")
-                    Column(Modifier.width(112.dp).height(76.dp).clip(RoundedCornerShape(13.dp))
-                        .background(if (active) Color(0xFF3B2E1B) else Color(0xCC111827))
-                        .border(if (active) 2.dp else 1.dp,
-                            if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .1f), RoundedCornerShape(13.dp))
+                    Row(Modifier.clip(RoundedCornerShape(24.dp))
+                        .background(if (active) Color(0xFF3B2E1B) else Color(0x55111827))
+                        .border(if (active) 1.5.dp else 1.dp,
+                            if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .12f), RoundedCornerShape(24.dp))
                         .clickable {
                             selectedCountry = country
                             selectedCategory = "Tout"
                             channelSearch = ""
                             favoritesOnly = false
                             quadSelection = emptyList()
-                        }.focusable().padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalArrangement = Arrangement.Center) {
+                        }.focusable().padding(horizontal = 13.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "),
-                            fontSize = 22.sp)
-                        Text(countryName, color = Color.White, fontSize = 10.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                        Text("${if (country == "Tous les pays") channels.size else countryChannelCounts[country] ?: 0} chaînes",
-                            color = Color(0xFFE9BE68), fontSize = 9.sp)
+                            fontSize = 16.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(countryName, color = Color.White, fontSize = 10.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                            Text("${if (country == "Tous les pays") channels.size else countryChannelCounts[country] ?: 0} chaînes",
+                                color = Color(0xFFE9BE68), fontSize = 8.sp)
+                        }
                     }
                 }
             }
@@ -4241,15 +4235,24 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 11.sp)
             }
         }
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-            singleLine = true, label = { Text(when (title) {
-                "Films" -> "Rechercher un film"
-                "Séries" -> "Rechercher une série"
-                "Sport" -> "Rechercher une chaîne ou un sport"
-                "Jeunesse" -> "Rechercher un programme jeunesse"
-                "Ramadan" -> "Rechercher dans les programmes"
-                else -> "Rechercher"
-            }) }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
+        OutlinedTextField(value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            singleLine = true, shape = RoundedCornerShape(24.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
+                focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
+            ),
+            placeholder = { Text(when (title) {
+                "Films" -> "Rechercher un film…"
+                "Séries" -> "Rechercher une série…"
+                "Sport" -> "Rechercher une chaîne ou un sport…"
+                "Jeunesse" -> "Rechercher un programme jeunesse…"
+                "Ramadan" -> "Rechercher dans les programmes…"
+                else -> "Rechercher…"
+            }, color = Muted) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
