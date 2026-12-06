@@ -95,6 +95,13 @@ private fun normalizeCountryText(value: String): String =
         .replace(Regex("[^a-z0-9]+"), " ")
         .trim()
 
+private fun isAdultContent(channel: TvChannel): Boolean {
+    val searchable = normalizeCountryText("${channel.name} ${channel.category} ${channel.groupName.orEmpty()}")
+    val latin = Regex("""(^|\\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex)(\\s|$|[._-])""", RegexOption.IGNORE_CASE)
+    return latin.containsMatchIn(searchable) ||
+        listOf("اباحي", "إباحي", "للكبار", "جنس", "محتوى للكبار").any { searchable.contains(normalizeCountryText(it)) }
+}
+
 private fun channelCountry(channel: TvChannel): String {
     // Xtream providers usually put the country in category_name; M3U providers
     // often put it in group-title. Include the group name as a further clue.
@@ -344,8 +351,12 @@ fun Alin8KApp() {
     var selectedBackgroundIndex by rememberSaveable {
         mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(cinemaBackgrounds.indices))
     }
-    var backgroundAutoRotate by rememberSaveable { mutableStateOf(true) }
-    var backgroundRotationSeconds by rememberSaveable { mutableIntStateOf(30) }
+    var backgroundAutoRotate by rememberSaveable {
+        mutableStateOf(uiPreferences.getBoolean("cinema_background_auto_rotate", true))
+    }
+    var backgroundRotationSeconds by rememberSaveable {
+        mutableIntStateOf(uiPreferences.getInt("cinema_background_rotation_seconds", 30).coerceIn(30, 60))
+    }
     var screensaverEnabled by rememberSaveable {
         mutableStateOf(uiPreferences.getBoolean("screensaver_enabled", true))
     }
@@ -378,15 +389,17 @@ fun Alin8KApp() {
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
-    LaunchedEffect(selected, selectedBackgroundIndex, appInForeground) {
-        if (selected in setOf("Accueil", "TV en direct", "Films", "Séries") && appInForeground) {
-            delay(30_000L)
-            selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
-            uiPreferences.edit()
-                .putInt("cinema_background_index", selectedBackgroundIndex)
-                .putBoolean("cinema_background_auto_rotate", true)
-                .putInt("cinema_background_rotation_seconds", 30)
-                .apply()
+    LaunchedEffect(selected, appInForeground, backgroundAutoRotate, backgroundRotationSeconds) {
+        if (backgroundAutoRotate && selected in setOf("Accueil", "TV en direct", "Films", "Séries") && appInForeground) {
+            while (true) {
+                delay(backgroundRotationSeconds.coerceIn(30, 60) * 1_000L)
+                selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
+                uiPreferences.edit()
+                    .putInt("cinema_background_index", selectedBackgroundIndex)
+                    .putBoolean("cinema_background_auto_rotate", backgroundAutoRotate)
+                    .putInt("cinema_background_rotation_seconds", backgroundRotationSeconds)
+                    .apply()
+            }
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
@@ -466,10 +479,6 @@ fun Alin8KApp() {
         }
     }
     val navigateToSection: (String) -> Unit = { destination ->
-        val kidsSafeDestinations = setOf("Accueil", "Jeunesse", "Coran", "Paramètres")
-        if (kidsModeEnabled && destination !in kidsSafeDestinations) {
-            android.widget.Toast.makeText(appContext, "وضع الأطفال مفعّل: هذا القسم غير متاح.", android.widget.Toast.LENGTH_SHORT).show()
-        } else {
         val isLocked = destination in protectedSections || destination in profileLockedSections
         if (isLocked) {
             if (parentalPinHash.isNullOrBlank()) {
@@ -481,7 +490,6 @@ fun Alin8KApp() {
                 pinError = null
             }
         } else selected = destination
-        }
     }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
@@ -537,9 +545,10 @@ fun Alin8KApp() {
     }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
-    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId), emptyList()) {
-        if (selectedSubscriptionId == 0) channels
-        else channels.filter { it.sourceId == selectedSubscriptionId }
+    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, kidsModeEnabled), emptyList()) {
+        val selectedSource = if (selectedSubscriptionId == 0) channels
+            else channels.filter { it.sourceId == selectedSubscriptionId }
+        if (kidsModeEnabled) selectedSource.filterNot(::isAdultContent) else selectedSource
     }
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
@@ -711,8 +720,15 @@ fun Alin8KApp() {
         primary = themeAccent(selectedTheme), secondary = themeSecondary(selectedTheme),
         onBackground = Color.White, onSurface = Color.White
     )) {
-        Column(
-            Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))) {
+            if (selected != "Accueil") {
+                SectionBackdrop(
+                    if (selected == "Coran" && quranSection != null) quranSection!! else selected,
+                    selectedBackgroundUrl
+                )
+            }
+            Column(
+                Modifier.fillMaxSize().padding(end = 78.dp)
                 .onPreviewKeyEvent { event ->
                     if (event.key == androidx.compose.ui.input.key.Key.Unknown) false
                     else {
@@ -771,7 +787,6 @@ fun Alin8KApp() {
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
-                if (selected != "Accueil") SectionBackdrop(visualSection, selectedBackgroundUrl)
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
                     Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
                 )).then(if (selected == "Accueil") Modifier else Modifier.padding(horizontal = 28.dp, vertical = 22.dp))) {
@@ -919,7 +934,7 @@ fun Alin8KApp() {
                     "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = recentChannels.take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = recentChannels.filter { !kidsModeEnabled || !isAdultContent(it) }.take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
@@ -935,8 +950,8 @@ fun Alin8KApp() {
                         onOpenSearch = { selected = "Recherche" }
                     )
                     "Ma Bibliothèque" -> LibraryHubPage(
-                        favoritesCount = favoriteChannels.size,
-                        recentCount = recentChannels.size,
+                        favoritesCount = favoriteChannels.count { !kidsModeEnabled || !isAdultContent(it) },
+                        recentCount = recentChannels.count { !kidsModeEnabled || !isAdultContent(it) },
                         onOpenFavorites = { selected = "Favoris" },
                         onOpenRecent = { selected = "Récemment vus" },
                         onOpenSettings = { selected = "Paramètres" }
@@ -954,14 +969,14 @@ fun Alin8KApp() {
                             playChannel(appContext, channel, activeChannels, activeProfile)
                         }
                     )
-                    "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels, Icons.Default.Favorite,
+                    "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.Favorite,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
                         onBrowse = { selected = "TV en direct" })
-                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels, Icons.Default.History,
+                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.History,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
@@ -1034,6 +1049,31 @@ fun Alin8KApp() {
                 }
             }
         }
+            Column(
+                Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
+                    .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                sections.forEach { (name, icon) ->
+                    Column(
+                        Modifier.fillMaxWidth().clickable { navigateToSection(name) }.focusable()
+                            .padding(horizontal = 3.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(icon, contentDescription = name,
+                            tint = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .82f),
+                            modifier = Modifier.size(21.dp))
+                        Text(name, color = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .78f),
+                            fontSize = 7.sp, maxLines = 1)
+                        if (selected == name) {
+                            Box(Modifier.width(20.dp).height(2.dp).background(themeAccent(selectedTheme), RoundedCornerShape(2.dp)))
+                        }
+                    }
+                }
+            }
+        }
     }
     if (showScreensaver) {
         androidx.compose.ui.window.Dialog(
@@ -1090,7 +1130,7 @@ fun Alin8KApp() {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     navigationGroups.forEach { (groupTitle, names) ->
-                        val visibleNames = names.filter { !kidsModeEnabled || it in setOf("Jeunesse", "Coran", "Paramètres") }
+                        val visibleNames = names
                         if (visibleNames.isNotEmpty()) {
                             Column(
                                 Modifier.fillMaxWidth()
@@ -2303,7 +2343,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("وضع الأطفال • Kids Mode", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text(if (kidsModeEnabled) "مفعّل: الأقسام المناسبة للأطفال فقط" else "يحصر هذا الملف في قسم الشباب والمحتوى الآمن",
+                        Text(if (kidsModeEnabled) "مفعّل: تُخفى القنوات والمواد المصنّفة للكبار فقط" else "عند التفعيل تُخفى المواد المصنّفة للكبار فقط، وتبقى بقية الأقسام متاحة",
                             color = Muted, fontSize = 10.sp)
                     }
                     Switch(checked = kidsModeEnabled, onCheckedChange = { enabled ->
