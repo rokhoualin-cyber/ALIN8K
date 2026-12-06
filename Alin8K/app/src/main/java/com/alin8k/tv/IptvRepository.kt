@@ -531,7 +531,8 @@ object IptvRepository {
         val result = mutableListOf<TvChannel>()
         for (movie in allPages("vod")) {
             if (movie.optString("is_series") == "1" || movie.optBoolean("is_series")) continue
-            val name = movie.optString("name").ifBlank { continue }
+            val name = movie.optString("name")
+            if (name.isBlank()) continue
             val url = resolveLink("vod", movie)
             if (url.isBlank()) continue
             val id = movie.optString("id")
