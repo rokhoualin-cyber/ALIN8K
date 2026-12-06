@@ -2299,10 +2299,10 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         }
         // Compact live preview stays inside the channel browser; the list remains the primary focus.
         if (previewVisible && selectedPreview != null) {
-            Row(Modifier.fillMaxWidth().height(164.dp).background(Color(0xE90A1020), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0x55E7C66A), RoundedCornerShape(16.dp)).padding(9.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1.15f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(Color.Black)) {
+            Row(Modifier.fillMaxWidth().height(238.dp).background(Color(0xCC080D18), RoundedCornerShape(10.dp))
+                .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1.8f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
                     val player = previewPlayer
                     if (player != null) AndroidView(factory = { viewContext ->
                         PlayerView(viewContext).apply { this.player = player; useController = false }
@@ -2351,14 +2351,12 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     val isQuadSelected = quadSelection.any { it.url == channel.url }
                     val isPreview = selectedPreview?.url == channel.url
                     Row(Modifier.fillMaxWidth()
-                        .background(if (isPreview) Color(0xFF26314A) else Color(0xFF18294B), RoundedCornerShape(12.dp))
-                        .border(if (isPreview) 1.5.dp else if (isQuadSelected) 2.dp else 1.dp,
-                            if (isPreview) Color(0xFFE7C66A) else if (isQuadSelected) Blue else Blue.copy(.18f), RoundedCornerShape(12.dp))
-                        .clickable { selectedPreview = channel; previewVisible = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        .background(if (isPreview) Color(0x332E405D) else Color.Transparent, RoundedCornerShape(8.dp))
+                        .clickable { selectedPreview = channel; previewVisible = true }.padding(horizontal = 8.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
-                            modifier = Modifier.size(40.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)), contentScale = ContentScale.Fit)
-                        else Box(Modifier.size(40.dp).background(Color(0xFF202842), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Fit)
+                        else Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(24.dp))
                         }
                         Spacer(Modifier.width(10.dp))
