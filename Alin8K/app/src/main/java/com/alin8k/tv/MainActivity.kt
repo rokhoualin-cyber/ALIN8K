@@ -1801,20 +1801,11 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
     val logoUrl = platformLogoUrl(platform)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Row(
-            Modifier.fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(listOf(accent.copy(alpha = .20f), Color(0x33101425), Color.Transparent)),
-                    RoundedCornerShape(18.dp)
-                )
-                .border(1.dp, accent.copy(alpha = .30f), RoundedCornerShape(18.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(66.dp)
-                    .shadow(16.dp, RoundedCornerShape(16.dp), ambientColor = accent.copy(alpha = .45f), spotColor = accent.copy(alpha = .35f))
-                    .background(accent.copy(alpha = .16f), RoundedCornerShape(16.dp))
-                    .border(1.dp, accent.copy(alpha = .58f), RoundedCornerShape(16.dp)),
+                Modifier.size(56.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(model = logoUrl, contentDescription = "$platform logo",
@@ -2199,8 +2190,7 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(note, color = Muted, fontSize = 13.sp)
         items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF151A37), Color(0xFF101329), Color(0xFF111027))), RoundedCornerShape(15.dp))
-                .border(1.dp, Blue.copy(.30f), RoundedCornerShape(15.dp)).padding(18.dp),
+            Row(Modifier.fillMaxWidth().padding(vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(categoryIcon(item), contentDescription = item, tint = Blue, modifier = Modifier.size(23.dp))
                 Spacer(Modifier.width(14.dp))
@@ -3966,7 +3956,7 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
         if (query.isNotBlank()) {
             Text("النتائج: ${results.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
             results.forEach { item ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { onPlay(item) }.focusable().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { onPlay(item) }.focusable().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.size(56.dp, 72.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) { Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold); Text(item.category, color = Muted, fontSize = 10.sp) }
@@ -3975,13 +3965,13 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
             }
             if (results.isEmpty()) Text("لا توجد نتائج مطابقة في بيانات اشتراكك.", color = Muted)
         } else {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable(onClick = onOpenSearch).focusable().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = onOpenSearch).focusable().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.ManageSearch, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("البحث في كامل المكتبة", color = Color.White, fontWeight = FontWeight.Bold)
             }
             Text("اقتراحات تناسب ذوقك", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
         Text("نرتّبها حسب الأنواع والأعمال التي شاهدتها أو أضفتها للمفضلة.", color = Muted, fontSize = 10.sp)
             suggestions.forEach { item ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { onPlay(item) }.focusable().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { onPlay(item) }.focusable().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.size(56.dp, 72.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -4166,8 +4156,7 @@ fun GlobalSearchPage(
                 Text("Qu’avez-vous envie de regarder ?", color = Color.White,
                     fontSize = 23.sp, fontWeight = FontWeight.Black)
             }
-            Box(Modifier.size(46.dp).background(Color(0x33E9BE68), RoundedCornerShape(15.dp))
-                .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(15.dp)),
+            Box(Modifier.size(46.dp),
                 contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = "ROKHOU AI",
                     tint = Color(0xFFE9BE68), modifier = Modifier.size(25.dp))
@@ -4220,14 +4209,12 @@ fun GlobalSearchPage(
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(highlights, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(
-                            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(12.dp))
-                                .clickable { onPlay(channel) }.padding(10.dp),
+                            Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (!channel.logo.isNullOrBlank()) AsyncImage(
                                 model = channel.logo, contentDescription = channel.name,
-                                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)),
+                                modifier = Modifier.size(52.dp),
                                 contentScale = ContentScale.Crop
                             ) else Icon(Icons.Default.Movie, contentDescription = null,
                                 tint = Color(0xFFE9BE68), modifier = Modifier.size(42.dp))
@@ -4252,14 +4239,12 @@ fun GlobalSearchPage(
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(results, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(
-                        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(12.dp))
-                            .clickable { onPlay(channel) }.padding(10.dp),
+                        Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(
                             model = channel.logo, contentDescription = channel.name,
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+                            modifier = Modifier.size(48.dp),
                             contentScale = ContentScale.Crop
                         ) else Icon(
                             when (channel.mediaKind) {
@@ -4820,7 +4805,7 @@ fun QuranDetailPage(
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(surahs, key = { it.number }) { surah ->
                             Row(
-                                Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp))
+                                Modifier.fillMaxWidth()
                                     .clickable {
                                         if (section == "قارئ القرآن الكريم") onPlayAudio(surah)
                                         else scope.launch {
@@ -4855,7 +4840,7 @@ fun QuranDetailPage(
                         items(ayahs, key = { it.number }) { ayah ->
                             Text(
                                 ayah.text + "  ۞ " + ayah.number,
-                                Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(15.dp),
+                                Modifier.fillMaxWidth().padding(vertical = 15.dp),
                                 color = Color.White, fontSize = 20.sp, lineHeight = 36.sp
                             )
                         }
@@ -4877,7 +4862,7 @@ fun QuranDetailPage(
                 }, enabled = !loading && city.isNotBlank()) { Text(if (loading) "جارٍ التحميل..." else "عرض مواقيت الصلاة") }
                 if (loading) CircularProgressIndicator()
                 prayerTimes.forEach { (name, time) ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, color = Color.White, modifier = Modifier.weight(1f))
                         Text(time, color = Blue, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }

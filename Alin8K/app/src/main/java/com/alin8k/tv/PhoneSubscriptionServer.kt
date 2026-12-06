@@ -13,7 +13,7 @@ data class PhoneSubscription(
     val password: String
 )
 
-/** Short-lived, one-use pairing session for local Wi-Fi subscription transfer. */
+/** Short-lived, token-protected pairing session for local Wi-Fi subscription transfer. */
 class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
     private val pending = ArrayDeque<PhoneSubscription>()
     private val lock = Any()
@@ -105,7 +105,11 @@ class PhoneSubscriptionServer : NanoHTTPD("0.0.0.0", 8765) {
                     newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Pairing code expired")
                 } else {
                     val storedType = if (type == "M3U8") "M3U" else type
-                    synchronized(lock) { pending.addLast(PhoneSubscription(name, storedType, address, username, password)) }
+                    val accepted = synchronized(lock) {
+                        if (pending.size >= 20) false
+                        else { pending.addLast(PhoneSubscription(name, storedType, address, username, password)); true }
+                    }
+                    if (!accepted) return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "text/plain", "TV queue is full. Please try again shortly.")
                     newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8",
                         "<meta name='viewport' content='width=device-width'><body style='background:#080d20;color:white;font:20px Arial;text-align:center;padding:50px'><h2>تم الإرسال بنجاح ✓</h2><p>ارجع إلى تلفازك، سيظهر الاشتراك في ROKHOU.</p></body>")
                 }
