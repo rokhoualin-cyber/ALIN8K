@@ -60,6 +60,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusGroup
@@ -346,6 +348,18 @@ fun Alin8KApp() {
     var backgroundRotationSeconds by rememberSaveable {
         mutableIntStateOf(uiPreferences.getInt("cinema_background_rotation_seconds", 60).let { if (it == 30) 30 else 60 })
     }
+    var screensaverEnabled by rememberSaveable {
+        mutableStateOf(uiPreferences.getBoolean("screensaver_enabled", true))
+    }
+    var screensaverTimeoutMinutes by rememberSaveable {
+        mutableIntStateOf(uiPreferences.getInt("screensaver_timeout_minutes", 5).coerceIn(1, 30))
+    }
+    var notificationsEnabled by rememberSaveable {
+        mutableStateOf(uiPreferences.getBoolean("notifications_enabled", true))
+    }
+    var showScreensaver by rememberSaveable { mutableStateOf(false) }
+    var lastUserInteractionAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var screensaverNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val lifecycleOwner = activity as? LifecycleOwner
     var appInForeground by remember(lifecycleOwner) {
         mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true)
@@ -369,6 +383,18 @@ fun Alin8KApp() {
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
+    LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected) {
+        if (screensaverEnabled && appInForeground && selected != "Paramètres") {
+            delay(screensaverTimeoutMinutes * 60_000L)
+            showScreensaver = true
+        }
+    }
+    LaunchedEffect(showScreensaver) {
+        while (showScreensaver) {
+            screensaverNow = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
     var parentalPinHash by rememberSaveable { mutableStateOf(parentalPrefs.getString("pin_hash", null)) }
@@ -508,14 +534,16 @@ fun Alin8KApp() {
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val pending = pendingSportsReminder
         pendingSportsReminder = null
-        if (granted && pending != null) {
+        if (granted && pending != null && notificationsEnabled) {
             scheduleSportsReminder(activity ?: appContext, pending)
         } else if (!granted) {
             android.widget.Toast.makeText(appContext, "يجب السماح بالإشعارات لاستقبال التذكير الرياضي.", android.widget.Toast.LENGTH_LONG).show()
         }
     }
     val requestSportsReminder: (TvChannel) -> Unit = { channel ->
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+        if (!notificationsEnabled) {
+            android.widget.Toast.makeText(appContext, "التنبيهات متوقفة من الإعدادات.", android.widget.Toast.LENGTH_SHORT).show()
+        } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
             appContext.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             pendingSportsReminder = channel
@@ -649,7 +677,29 @@ fun Alin8KApp() {
         primary = themeAccent(selectedTheme), secondary = themeSecondary(selectedTheme),
         onBackground = Color.White, onSurface = Color.White
     )) {
-        Column(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))) {
+        Column(
+            Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))
+                .onPreviewKeyEvent { event ->
+                    if (event.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) false
+                    else {
+                        lastUserInteractionAt = System.currentTimeMillis()
+                        if (showScreensaver) {
+                            showScreensaver = false
+                            true
+                        } else {
+                            when (event.nativeKeyEvent.keyCode) {
+                                android.view.KeyEvent.KEYCODE_MENU -> { showSectionDirectory = true; true }
+                                android.view.KeyEvent.KEYCODE_SEARCH -> { selected = "Recherche"; true }
+                                android.view.KeyEvent.KEYCODE_F1 -> { navigateToSection("TV en direct"); true }
+                                android.view.KeyEvent.KEYCODE_F2 -> { navigateToSection("Films"); true }
+                                android.view.KeyEvent.KEYCODE_F3 -> { navigateToSection("Séries"); true }
+                                android.view.KeyEvent.KEYCODE_F4 -> { navigateToSection("Sport"); true }
+                                else -> false
+                            }
+                        }
+                    }
+                }
+        ) {
             if (selected != "Accueil") {
             Row(
                 Modifier.fillMaxWidth()
@@ -703,6 +753,38 @@ fun Alin8KApp() {
                 }
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, backgroundIndex = selectedBackgroundIndex,
+                        screensaverEnabled = screensaverEnabled,
+                        screensaverTimeoutMinutes = screensaverTimeoutMinutes,
+                        onScreensaverEnabledChange = { enabled -> screensaverEnabled = enabled; uiPreferences.edit().putBoolean("screensaver_enabled", enabled).apply() },
+                        onScreensaverTimeoutChange = { minutes -> screensaverTimeoutMinutes = minutes; uiPreferences.edit().putInt("screensaver_timeout_minutes", minutes).apply() },
+                        notificationsEnabled = notificationsEnabled,
+                        onNotificationsEnabledChange = { enabled -> notificationsEnabled = enabled; uiPreferences.edit().putBoolean("notifications_enabled", enabled).apply() },
+                        backupData = RokhouBackupData(
+                            subscriptions, favoriteChannels, recentChannels, customChannelLists, selectedTheme,
+                            selectedBackgroundIndex, backgroundAutoRotate, backgroundRotationSeconds,
+                            screensaverEnabled, screensaverTimeoutMinutes, notificationsEnabled
+                        ),
+                        onRestoreBackup = { backup ->
+                            subscriptions = backup.subscriptions
+                            favoriteChannels = backup.favorites
+                            recentChannels = backup.recent
+                            customChannelLists = backup.customLists
+                            selectedTheme = backup.selectedTheme.takeIf { it in themeNames } ?: "GOLDEN CINEMA"
+                            selectedBackgroundIndex = backup.backgroundIndex.coerceIn(cinemaBackgrounds.indices)
+                            backgroundAutoRotate = backup.backgroundAutoRotate
+                            backgroundRotationSeconds = if (backup.backgroundRotationSeconds == 30) 30 else 60
+                            screensaverEnabled = backup.screensaverEnabled
+                            screensaverTimeoutMinutes = backup.screensaverTimeoutMinutes.coerceIn(1, 30)
+                            notificationsEnabled = backup.notificationsEnabled
+                            uiPreferences.edit()
+                                .putString("theme", selectedTheme).putBoolean("theme_selected", true)
+                                .putInt("cinema_background_index", selectedBackgroundIndex)
+                                .putBoolean("cinema_background_auto_rotate", backgroundAutoRotate)
+                                .putInt("cinema_background_rotation_seconds", backgroundRotationSeconds)
+                                .putBoolean("screensaver_enabled", screensaverEnabled)
+                                .putInt("screensaver_timeout_minutes", screensaverTimeoutMinutes)
+                                .putBoolean("notifications_enabled", notificationsEnabled).apply()
+                        },
                         onBackgroundChange = { index -> selectedBackgroundIndex = index; uiPreferences.edit().putInt("cinema_background_index", index).apply() },
                         backgroundAutoRotate = backgroundAutoRotate,
                         onBackgroundAutoRotateChange = { enabled -> backgroundAutoRotate = enabled; uiPreferences.edit().putBoolean("cinema_background_auto_rotate", enabled).apply() },
@@ -853,6 +935,7 @@ fun Alin8KApp() {
                         favorites = favoriteChannels.map { it.url }.toSet(),
                         customLists = customChannelLists,
                         onCustomListsChange = { customChannelLists = it },
+                        notificationsEnabled = notificationsEnabled,
                         selectedSubscriptionId = selectedSubscriptionId,
                         onSelectSubscription = { id ->
                             selectedSubscriptionId = id
@@ -910,6 +993,38 @@ fun Alin8KApp() {
                         }
                     ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "Cette rubrique sera alimentée par le catalogue de votre fournisseur.")
                 }
+                }
+            }
+        }
+    }
+    if (showScreensaver) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showScreensaver = false; lastUserInteractionAt = System.currentTimeMillis() },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black).focusable().onPreviewKeyEvent { event ->
+                    if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                        showScreensaver = false
+                        lastUserInteractionAt = System.currentTimeMillis()
+                        true
+                    } else false
+                }.clickable { showScreensaver = false; lastUserInteractionAt = System.currentTimeMillis() }
+            ) {
+                AsyncImage(model = selectedBackgroundUrl, contentDescription = null,
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    listOf(Color(0xAA020611), Color(0x33020611), Color(0xCC020611))
+                )))
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("ROKHOU CINEMA", color = Color(0xFFE9BE68), fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+                    Text(SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(screensaverNow)),
+                        color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Black)
+                    Text(SimpleDateFormat("EEEE  •  dd MMMM yyyy", Locale.getDefault()).format(Date(screensaverNow)),
+                        color = Color.White.copy(alpha = .85f), fontSize = 17.sp)
+                    Text("اضغط أي زر للعودة", color = Color(0xFFE9BE68), fontSize = 12.sp)
                 }
             }
         }
