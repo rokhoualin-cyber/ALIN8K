@@ -329,14 +329,34 @@ class PlaybackActivity : ComponentActivity() {
                                 if (expandedTile >= 0) {
                                     Box(Modifier.fillMaxSize().background(Color(0xFF111827), RoundedCornerShape(10.dp))
                                         .clickable { expandedTile = -1 }.focusable()) {
+                                        val sourceIndex = quadOrder[expandedTile]
                                         AndroidView(factory = { context -> PlayerView(context).apply {
-                                            player = players[expandedTile]
+                                            player = players[sourceIndex]
                                             useController = true
                                             this.resizeMode = effectiveResizeMode
                                         } }, modifier = Modifier.fillMaxSize())
-                                        Text(titles.getOrNull(expandedTile) ?: "Chaîne ${expandedTile + 1}",
+                                        Text(titles.getOrNull(sourceIndex) ?: "Chaîne ${sourceIndex + 1}",
                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
                                                 .padding(10.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(7.dp))
+                                        Row(
+                                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                                .fillMaxWidth().background(Color(0xCC101522))
+                                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceEvenly
+                                        ) {
+                                            (0..3).filter { it != expandedTile }.forEach { target ->
+                                                TextButton(onClick = {
+                                                    val updated = quadOrder.toMutableList()
+                                                    val currentSource = updated[expandedTile]
+                                                    updated[expandedTile] = updated[target]
+                                                    updated[target] = currentSource
+                                                    quadOrder = updated
+                                                    expandedTile = target
+                                                }) {
+                                                    Text("بدّل مع ${target + 1}", color = Color(0xFFE9BE68))
+                                                }
+                                            }
+                                        }
                                     }
                                 } else {
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -344,15 +364,16 @@ class PlaybackActivity : ComponentActivity() {
                                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 for (col in 0..1) {
                                                     val index = row * 2 + col
+                                                    val sourceIndex = quadOrder[index]
                                                     Box(Modifier.weight(1f).fillMaxHeight()
                                                         .background(Color(0xFF111827), RoundedCornerShape(10.dp))
                                                         .clickable { expandedTile = index }.focusable()) {
                                                         AndroidView(factory = { context -> PlayerView(context).apply {
-                                                            player = players[index]
+                                                            player = players[sourceIndex]
                                                             useController = false
                                                             this.resizeMode = effectiveResizeMode
                                                         } }, modifier = Modifier.fillMaxSize())
-                                                        Text(titles.getOrNull(index) ?: "Chaîne ${index + 1}",
+                                                        Text(titles.getOrNull(sourceIndex) ?: "Chaîne ${sourceIndex + 1}",
                                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
                                                                 .padding(8.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(6.dp))
                                                         TextButton(onClick = { expandedTile = index },
