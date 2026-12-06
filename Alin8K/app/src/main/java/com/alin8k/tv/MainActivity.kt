@@ -700,7 +700,7 @@ fun Alin8KApp() {
                         } else {
                             when (event.nativeKeyEvent.keyCode) {
                                 android.view.KeyEvent.KEYCODE_MENU -> { showSectionDirectory = true; true }
-                                android.view.KeyEvent.KEYCODE_SEARCH -> { selected = "Recherche"; true }
+                                android.view.KeyEvent.KEYCODE_SEARCH -> { navigateToSection("Recherche"); true }
                                 android.view.KeyEvent.KEYCODE_F1 -> { navigateToSection("TV en direct"); true }
                                 android.view.KeyEvent.KEYCODE_F2 -> { navigateToSection("Films"); true }
                                 android.view.KeyEvent.KEYCODE_F3 -> { navigateToSection("Séries"); true }
