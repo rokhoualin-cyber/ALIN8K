@@ -2060,32 +2060,55 @@ fun BrowsePage(onSelect: (String) -> Unit) {
     }
 }
 
+private fun savePlaybackPayload(context: android.content.Context, payload: JSONObject): String? {
+    return runCatching {
+        val id = java.util.UUID.randomUUID().toString()
+        val file = java.io.File(context.cacheDir, "playback_payload_$id.json")
+        file.writeText(payload.toString(), Charsets.UTF_8)
+        id
+    }.getOrNull()
+}
+
 @androidx.media3.common.util.UnstableApi
 private fun playQuadChannels(context: android.content.Context, channels: List<TvChannel>) {
     PlaybackActivity.stopExistingPlayback()
     val selected = channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }.take(4)
     if (selected.size != 4) return
+    val payload = JSONObject()
+        .put("quad_urls", org.json.JSONArray(selected.map { it.url }))
+        .put("quad_titles", org.json.JSONArray(selected.map { it.name }))
+    val payloadId = savePlaybackPayload(context, payload)
+    if (payloadId == null) {
+        android.widget.Toast.makeText(context, "تعذر تجهيز الشاشات المتعددة.", android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
-        putStringArrayListExtra("quad_urls", ArrayList(selected.map { it.url }))
-        putStringArrayListExtra("quad_titles", ArrayList(selected.map { it.name }))
+        putExtra("playback_payload_id", payloadId)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     })
 }
 
-// Pass the active family profile into playback so VOD resume history stays private per person.
+// Keep large channel queues in the app cache; Android Intents carry only a short token.
 @androidx.media3.common.util.UnstableApi
 fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal") {
     PlaybackActivity.stopExistingPlayback()
     val queue = playlist.ifEmpty { listOf(channel) }
     val startIndex = queue.indexOfFirst { it.url == channel.url }.coerceAtLeast(0)
+    val payload = JSONObject()
+        .put("stream_url", channel.url)
+        .put("stream_title", channel.name)
+        .put("media_kind", channel.mediaKind)
+        .put("queue_urls", org.json.JSONArray(queue.map { it.url }))
+        .put("queue_titles", org.json.JSONArray(queue.map { it.name }))
+        .put("queue_index", startIndex)
+    val payloadId = savePlaybackPayload(context, payload)
+    if (payloadId == null) {
+        android.widget.Toast.makeText(context, "تعذر تجهيز القناة للتشغيل.", android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
-        putExtra("stream_url", channel.url)
-        putExtra("stream_title", channel.name)
-        putExtra("media_kind", channel.mediaKind)
+        putExtra("playback_payload_id", payloadId)
         putExtra("active_profile", profileName)
-        putStringArrayListExtra("queue_urls", ArrayList(queue.map { it.url }))
-        putStringArrayListExtra("queue_titles", ArrayList(queue.map { it.name }))
-        putExtra("queue_index", startIndex)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     })
 }
