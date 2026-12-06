@@ -578,7 +578,7 @@ fun Alin8KApp() {
             extrasLoadJob?.cancel()
             loadingChannels = false
             channels = emptyList()
-            channelError = "Ajoutez d’abord une source Xtream ou M3U dans les paramètres."
+            channelError = "Ajoutez une source IPTV dans les paramètres, puis choisissez celle à activer."
         } else {
             extrasLoadJob?.cancel()
             loadingChannels = true
@@ -599,6 +599,15 @@ fun Alin8KApp() {
                             ) else it
                         }
                         val liveChannels = IptvRepository.load(source)
+                        val expiryTimestamp = if (source.type == "Xtream") {
+                            try {
+                                IptvRepository.getExpiryTimestamp(source)
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                null
+                            }
+                        } else null
                         loaded.addAll(liveChannels.map { it.copy(sourceId = source.id) })
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
 
@@ -612,7 +621,8 @@ fun Alin8KApp() {
                                 status = "Connexion réussie • ${liveChannels.size} chaînes",
                                 isWorking = true,
                                 channelCount = liveChannels.size,
-                                lastTestAt = System.currentTimeMillis()
+                                lastTestAt = System.currentTimeMillis(),
+                                expiresAt = expiryTimestamp ?: it.expiresAt
                             ) else it
                         }
                     } catch (e: kotlinx.coroutines.CancellationException) {
