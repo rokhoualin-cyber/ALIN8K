@@ -3567,7 +3567,6 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 fontWeight = FontWeight.Bold)
         }
         if (error != null) Text(error, color = Pink, fontSize = 12.sp)
-    }
 
     val toggleQuad: (TvChannel) -> Unit = { channel ->
         val chosen = quadSelection.any { it.url == channel.url }
@@ -3755,6 +3754,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             },
             confirmButton = { TextButton(onClick = { epgChannel = null }) { Text("إغلاق") } }
         )
+    }
     }
 }
 
