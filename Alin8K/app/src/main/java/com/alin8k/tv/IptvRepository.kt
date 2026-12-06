@@ -283,7 +283,13 @@ object IptvRepository {
     }
 
 
-    private suspend fun validateXtreamAccount(subscription: Subscription) {
+    suspend fun getExpiryTimestamp(subscription: Subscription): Long? = withContext(Dispatchers.IO) {
+        val source = normalizeSubscription(subscription)
+        if (source.type != "Xtream") return@withContext null
+        validateXtreamAccount(source)
+    }
+
+    private suspend fun validateXtreamAccount(subscription: Subscription): Long? {
         val response = JSONObject(
             getText("${xtreamBase(subscription.address)}/player_api.php?${xtreamAuth(subscription)}")
         )
@@ -302,6 +308,7 @@ object IptvRepository {
         if (expiration > 0L && expiration <= System.currentTimeMillis() / 1000L) {
             throw IllegalStateException("Abonnement Xtream expiré.")
         }
+        expiration.takeIf { it > 0L }
     }
 
     private suspend fun loadXtreamLive(subscription: Subscription): List<TvChannel> = coroutineScope {
