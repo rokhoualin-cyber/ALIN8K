@@ -1189,26 +1189,28 @@ fun Alin8KApp() {
                 }
             }
         }
-            Column(
-                Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
-                    .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                sections.forEach { (name, icon) ->
-                    Column(
-                        Modifier.fillMaxWidth().clickable { navigateToSection(name) }.focusable()
-                            .padding(horizontal = 3.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(icon, contentDescription = name,
-                            tint = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .82f),
-                            modifier = Modifier.size(21.dp))
-                        Text(name, color = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .78f),
-                            fontSize = 7.sp, maxLines = 1)
-                        if (selected == name) {
-                            Box(Modifier.width(20.dp).height(2.dp).background(themeAccent(selectedTheme), RoundedCornerShape(2.dp)))
+            if (selected != "Accueil") {
+                Column(
+                    Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
+                        .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    sections.forEach { (name, icon) ->
+                        Column(
+                            Modifier.fillMaxWidth().clickable { navigateToSection(name) }.focusable()
+                                .padding(horizontal = 3.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(icon, contentDescription = name,
+                                tint = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .82f),
+                                modifier = Modifier.size(21.dp))
+                            Text(name, color = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .78f),
+                                fontSize = 7.sp, maxLines = 1)
+                            if (selected == name) {
+                                Box(Modifier.width(20.dp).height(2.dp).background(themeAccent(selectedTheme), RoundedCornerShape(2.dp)))
+                            }
                         }
                     }
                 }
