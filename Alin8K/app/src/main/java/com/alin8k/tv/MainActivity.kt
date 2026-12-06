@@ -3240,6 +3240,157 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             android.widget.Toast.makeText(context, "تم ضبط تذكير البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
+
+@Composable
+private fun LiveMiniPlayerPanel(
+    channel: TvChannel?, player: ExoPlayer?, channels: List<TvChannel>,
+    previewIndex: Int, compact: Boolean, modifier: Modifier,
+    onSelect: (TvChannel) -> Unit, onFullscreen: () -> Unit, onClose: () -> Unit
+) {
+    val index = previewIndex.coerceAtLeast(0)
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xE90A1020))
+            .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(16.dp)).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ROKHOU • LIVE PLAYER", color = Color(0xFFE9BE68),
+                    fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text(channel?.name ?: "Choisissez une chaîne", color = Color.White,
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            if (channel != null) Text("● LIVE", color = Color(0xFFFFC078), fontSize = 8.sp,
+                fontWeight = FontWeight.Black)
+        }
+        Box(
+            Modifier.fillMaxWidth(if (compact) .68f else 1f)
+                .height(if (compact) 96.dp else 150.dp)
+                .clip(RoundedCornerShape(10.dp)).background(Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            if (player != null) AndroidView(
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        this.player = player
+                        useController = false
+                        resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                },
+                update = { it.player = player },
+                modifier = Modifier.fillMaxSize()
+            ) else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.LiveTv, contentDescription = null,
+                    tint = Color(0xFFE9BE68), modifier = Modifier.size(30.dp))
+                Text("APERÇU EN DIRECT", color = Muted, fontSize = 8.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { if (index > 0) onSelect(channels[index - 1]) },
+                enabled = channel != null && index > 0, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة",
+                    tint = if (channel != null && index > 0) Color(0xFFE9BE68) else Muted)
+            }
+            IconButton(onClick = onFullscreen, enabled = channel != null, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Default.Fullscreen, contentDescription = "فتح المشغل الكامل",
+                    tint = if (channel != null) Color(0xFFE9BE68) else Muted, modifier = Modifier.size(24.dp))
+            }
+            IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
+                enabled = channel != null && index < channels.lastIndex, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية",
+                    tint = if (channel != null && index < channels.lastIndex) Color(0xFFE9BE68) else Muted)
+            }
+            IconButton(onClick = onClose, enabled = channel != null, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "رجوع للقنوات", tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveChannelBrowserPanel(
+    channels: List<TvChannel>, country: String, selectedPreview: TvChannel?,
+    quadSelection: List<TvChannel>, favorites: Set<String>, modifier: Modifier,
+    onSelect: (TvChannel) -> Unit, onQuad: (TvChannel) -> Unit,
+    onFavorite: (TvChannel) -> Unit, onOrganize: (TvChannel) -> Unit,
+    onEpg: (TvChannel) -> Unit, onPlayQuad: () -> Unit, onClearQuad: () -> Unit
+) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xEB0B1220))
+            .border(1.dp, Color(0x33E9BE68), RoundedCornerShape(16.dp)).padding(9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (country == "Tous les pays") "TOUTES LES CHAÎNES"
+                    else country.substringBefore(" •").uppercase(Locale.ROOT),
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text("${channels.size} chaînes • choisissez pour prévisualiser", color = Muted, fontSize = 9.sp)
+            }
+            Text("${quadSelection.size}/4", color = Color(0xFFE9BE68), fontSize = 10.sp,
+                fontWeight = FontWeight.Bold)
+            if (quadSelection.size == 4) TextButton(onClick = onPlayQuad) { Text("Lancer", fontSize = 10.sp) }
+            if (quadSelection.isNotEmpty()) IconButton(onClick = onClearQuad, modifier = Modifier.size(27.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "Vider la sélection",
+                    tint = Muted, modifier = Modifier.size(15.dp))
+            }
+        }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(channels, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                val quad = quadSelection.any { it.url == channel.url }
+                val preview = selectedPreview?.url == channel.url
+                var focused by remember { mutableStateOf(false) }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(if (preview) Color(0xFF322A1C) else if (focused) Color(0xFF202D40) else Color(0x6618273D))
+                        .border(if (preview || focused) 1.3.dp else 1.dp,
+                            if (preview || focused) Color(0xFFE9BE68) else Color.White.copy(alpha = .06f),
+                            RoundedCornerShape(10.dp))
+                        .onFocusChanged { focused = it.isFocused }
+                        .clickable { onSelect(channel) }.focusable().padding(horizontal = 7.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF101B2D)), contentAlignment = Alignment.Center) {
+                        if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
+                            contentDescription = channel.name,
+                            modifier = Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
+                        else Icon(Icons.Default.LiveTv, contentDescription = null,
+                            tint = Color(0xFFE9BE68), modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(channel.name, color = Color.White, fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(channel.category, color = Muted, fontSize = 8.sp, maxLines = 1)
+                    }
+                    IconButton(onClick = { onQuad(channel) }, enabled = quad || quadSelection.size < 4,
+                        modifier = Modifier.size(27.dp)) {
+                        Icon(if (quad) Icons.Default.CheckCircle else Icons.Default.GridView,
+                            contentDescription = "اختيار للشاشة الرباعية",
+                            tint = if (quad) Color(0xFFE9BE68) else Muted, modifier = Modifier.size(15.dp))
+                    }
+                    IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(27.dp)) {
+                        Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "المفضلة", tint = if (channel.url in favorites) Pink else Muted,
+                            modifier = Modifier.size(15.dp))
+                    }
+                    IconButton(onClick = { onOrganize(channel) }, modifier = Modifier.size(27.dp)) {
+                        Icon(Icons.Default.PlaylistAdd, contentDescription = "قائمة مخصصة",
+                            tint = Color(0xFFE9BE68), modifier = Modifier.size(15.dp))
+                    }
+                    IconButton(onClick = { onEpg(channel) }, modifier = Modifier.size(27.dp)) {
+                        Icon(Icons.Default.DateRange, contentDescription = "دليل البرامج",
+                            tint = Color(0xFFE9BE68), modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
     // Large provider playlists can contain thousands of channels. Build the category
     // and country indexes away from the UI thread so opening Live stays responsive.
     val channelCatalog = rememberOffMain(
@@ -3312,7 +3463,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
 
     val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         // Premium Live header and primary actions
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -3446,200 +3597,94 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 
         if (error != null) Text(error, color = Pink, fontSize = 12.sp)
 
+    
+    val previewIndex = remember(visibleChannels, selectedPreview?.url) {
+        visibleChannels.indexOfFirst { it.url == selectedPreview?.url }
+    }
+    val toggleQuad: (TvChannel) -> Unit = { channel ->
+        val chosen = quadSelection.any { it.url == channel.url }
+        quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
+            else if (quadSelection.size < 4) quadSelection + channel else quadSelection
+    }
+    val showEpg: (TvChannel) -> Unit = { channel ->
+        epgChannel = channel
+        epgPrograms = emptyList()
+        epgError = null
+        epgLoading = true
+        epgScope.launch {
+            try {
+                val source = subscriptions.firstOrNull { it.id == channel.sourceId }
+                    ?: throw IllegalStateException("لم يتم العثور على اشتراك هذه القناة.")
+                epgPrograms = EpgRepository.shortPrograms(source, channel)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                epgError = failure.message ?: "تعذر تحميل دليل البرامج."
+            } finally { epgLoading = false }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        val wideLayout = maxWidth >= 680.dp
         if (channels.isEmpty() && !loading) {
-            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp))
                 .background(Color(0xAA111827)).padding(28.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color(0xFFE9BE68), modifier = Modifier.size(42.dp))
-                    Text("Votre espace TV est prêt", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(Icons.Default.LiveTv, contentDescription = null,
+                        tint = Color(0xFFE9BE68), modifier = Modifier.size(42.dp))
+                    Text("Votre espace TV est prêt", color = Color.White,
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text("Ajoutez une source puis chargez vos chaînes.", color = Muted, fontSize = 12.sp)
                 }
             }
         } else if (visibleChannels.isEmpty()) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Aucune chaîne dans cette sélection.", color = Muted)
             }
+        } else if (wideLayout) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LiveMiniPlayerPanel(
+                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
+                    previewIndex = previewIndex, compact = false, modifier = Modifier.weight(.88f).fillMaxHeight(),
+                    onSelect = { selectedPreview = it },
+                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                    onClose = { selectedPreview = null; previewPlayer = null }
+                )
+                LiveChannelBrowserPanel(
+                    channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
+                    quadSelection = quadSelection, favorites = favorites,
+                    modifier = Modifier.weight(1.12f).fillMaxHeight(),
+                    onSelect = { selectedPreview = it }, onQuad = toggleQuad,
+                    onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
+                    onEpg = showEpg,
+                    onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                    onClearQuad = { quadSelection = emptyList() }
+                )
+            }
         } else {
-            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (selectedPreview != null) {
-                    val currentPreviewIndex = previewIndex.coerceAtLeast(0)
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xE90A1020))
-                            .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(16.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("LECTEUR MINI • EN DIRECT", color = Color(0xFFE9BE68),
-                                    fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text(selectedPreview?.name.orEmpty(), color = Color.White,
-                                    fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(selectedPreview?.category.orEmpty(), color = Muted, fontSize = 9.sp, maxLines = 1)
-                            }
-                            IconButton(onClick = { selectedPreview = null; previewPlayer = null }) {
-                                Icon(Icons.Default.Close, contentDescription = "Fermer le mini lecteur",
-                                    tint = Color(0xFFE9BE68))
-                            }
-                        }
-                        Box(
-                            Modifier.fillMaxWidth(0.62f).height(150.dp)
-                                .clip(RoundedCornerShape(10.dp)).background(Color.Black),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val player = previewPlayer
-                            if (player != null) AndroidView(factory = { viewContext ->
-                                PlayerView(viewContext).apply {
-                                    this.player = player
-                                    useController = false
-                                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                }
-                            }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
-                            else Icon(Icons.Default.LiveTv, contentDescription = null,
-                                tint = Color(0xFFE9BE68), modifier = Modifier.size(34.dp))
-                        }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    if (currentPreviewIndex > 0) selectedPreview = visibleChannels[currentPreviewIndex - 1]
-                                },
-                                enabled = currentPreviewIndex > 0
-                            ) {
-                                Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة",
-                                    tint = if (currentPreviewIndex > 0) Color(0xFFE9BE68) else Muted)
-                            }
-                            IconButton(onClick = { selectedPreview?.let { previewPlayer = null; onPlay(it) } }) {
-                                Icon(Icons.Default.Fullscreen, contentDescription = "فتح المشغل الكامل",
-                                    tint = Color(0xFFE9BE68), modifier = Modifier.size(27.dp))
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (currentPreviewIndex < visibleChannels.lastIndex) selectedPreview = visibleChannels[currentPreviewIndex + 1]
-                                },
-                                enabled = currentPreviewIndex < visibleChannels.lastIndex
-                            ) {
-                                Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية",
-                                    tint = if (currentPreviewIndex < visibleChannels.lastIndex) Color(0xFFE9BE68) else Muted)
-                            }
-                            IconButton(onClick = { selectedPreview = null; previewPlayer = null }) {
-                                Icon(Icons.Default.ArrowBack, contentDescription = "رجوع للقنوات",
-                                    tint = Color.White)
-                            }
-                        }
-                    }
-                }
-                // Channel browser: one focused list, with actions grouped per row.
-                Column(Modifier.fillMaxWidth().weight(1f)
-                    .clip(RoundedCornerShape(16.dp)).background(Color(0xAA0B1220))
-                    .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(16.dp))
-                    .padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(if (selectedCountry == "Tous les pays") "TOUTES LES CHAÎNES"
-                                else selectedCountry.substringBefore(" •").uppercase(Locale.ROOT),
-                                color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black,
-                                letterSpacing = .8.sp)
-                            Text("Choisissez une chaîne pour l’aperçu", color = Muted, fontSize = 9.sp)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.GridView, contentDescription = null, tint = Color(0xFFE9BE68),
-                                modifier = Modifier.size(15.dp))
-                            Text("${quadSelection.size}/4", color = Color(0xFFE9BE68), fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold)
-                            if (quadSelection.size == 4) {
-                                TextButton(onClick = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) }) {
-                                    Text("Lancer", fontSize = 10.sp)
-                                }
-                            }
-                            if (quadSelection.isNotEmpty()) IconButton(onClick = { quadSelection = emptyList() },
-                                modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = "Vider la sélection",
-                                    tint = Muted, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    }
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(visibleChannels, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                            val quad = quadSelection.any { it.url == channel.url }
-                            val preview = selectedPreview?.url == channel.url
-                            var focused by remember { mutableStateOf(false) }
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp))
-                                .background(if (preview || focused) Color(0xFF29364D) else Color(0x6618273D))
-                                .border(if (preview || focused) 1.5.dp else 1.dp,
-                                    if (preview || focused) Color(0xFFE9BE68) else Color.White.copy(alpha = .06f),
-                                    RoundedCornerShape(11.dp))
-                                .onFocusChanged { focused = it.isFocused }
-                                .clickable { selectedPreview = channel }.focusable()
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(38.dp).clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFF101B2D)), contentAlignment = Alignment.Center) {
-                                    if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
-                                        contentDescription = channel.name, modifier = Modifier.fillMaxSize().padding(3.dp),
-                                        contentScale = ContentScale.Fit)
-                                    else Icon(Icons.Default.LiveTv, contentDescription = null,
-                                        tint = Color(0xFFE9BE68), modifier = Modifier.size(21.dp))
-                                }
-                                Spacer(Modifier.width(9.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(channel.name, color = Color.White, fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Text(channel.category, color = Muted, fontSize = 9.sp, maxLines = 1)
-                                }
-                                IconButton(onClick = {
-                                    quadSelection = if (quad) quadSelection.filterNot { it.url == channel.url }
-                                    else if (quadSelection.size < 4) quadSelection + channel else quadSelection
-                                }, enabled = quad || quadSelection.size < 4, modifier = Modifier.size(29.dp)) {
-                                    Icon(if (quad) Icons.Default.CheckCircle else Icons.Default.GridView,
-                                        contentDescription = "اختيار للشاشة الرباعية",
-                                        tint = if (quad) Color(0xFFE9BE68) else Muted,
-                                        modifier = Modifier.size(16.dp))
-                                }
-                                IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(29.dp)) {
-                                    Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = "المفضلة",
-                                        tint = if (channel.url in favorites) Pink else Muted,
-                                        modifier = Modifier.size(16.dp))
-                                }
-                                IconButton(onClick = { channelToOrganize = channel }, modifier = Modifier.size(29.dp)) {
-                                    Icon(Icons.Default.PlaylistAdd, contentDescription = "إضافة إلى قائمة مخصصة",
-                                        tint = Color(0xFFE9BE68), modifier = Modifier.size(16.dp))
-                                }
-                                IconButton(onClick = {
-                                    epgChannel = channel
-                                    epgPrograms = emptyList()
-                                    epgError = null
-                                    epgLoading = true
-                                    epgScope.launch {
-                                        try {
-                                            val source = subscriptions.firstOrNull { it.id == channel.sourceId }
-                                                ?: throw IllegalStateException("لم يتم العثور على اشتراك هذه القناة.")
-                                            epgPrograms = EpgRepository.shortPrograms(source, channel)
-                                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                            throw cancelled
-                                        } catch (failure: Exception) {
-                                            epgError = failure.message ?: "تعذر تحميل دليل البرامج."
-                                        } finally { epgLoading = false }
-                                    }
-                                }, modifier = Modifier.size(29.dp)) {
-                                    Icon(Icons.Default.DateRange, contentDescription = "دليل البرامج",
-                                        tint = Color(0xFFE9BE68), modifier = Modifier.size(16.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                LiveMiniPlayerPanel(
+                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
+                    previewIndex = previewIndex, compact = true, modifier = Modifier.fillMaxWidth(),
+                    onSelect = { selectedPreview = it },
+                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                    onClose = { selectedPreview = null; previewPlayer = null }
+                )
+                LiveChannelBrowserPanel(
+                    channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
+                    quadSelection = quadSelection, favorites = favorites,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    onSelect = { selectedPreview = it }, onQuad = toggleQuad,
+                    onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
+                    onEpg = showEpg,
+                    onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                    onClearQuad = { quadSelection = emptyList() }
+                )
             }
         }
     }
+}
 
     if (showCreateCustomList) {
         AlertDialog(
