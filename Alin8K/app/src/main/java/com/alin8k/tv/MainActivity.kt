@@ -3503,144 +3503,72 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
 
     val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        // Premium Live header and primary actions
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("LIVE • ROKHOU CINEMA", color = Color(0xFFE9BE68), fontSize = 10.sp,
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("ROKHOU CINEMA • LIVE", color = Color(0xFFE9BE68), fontSize = 10.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("Télévision en direct", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                Text(if (channels.isEmpty()) "Connectez une source pour découvrir les chaînes"
-                    else "${channels.size} chaînes • ${visibleChannels.size} affichées",
-                    color = Muted, fontSize = 11.sp)
+                Text("TV EN DIRECT", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                Text("${channels.size} chaînes disponibles", color = Muted, fontSize = 11.sp)
             }
-            Button(onClick = onLoad, enabled = !loading && subscriptions.isNotEmpty(),
-                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 10.dp)) {
-                if (loading) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(7.dp))
-                Text(if (loading) "Chargement…" else "Actualiser")
+            if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            else IconButton(onClick = onLoad, enabled = subscriptions.isNotEmpty()) {
+                Icon(Icons.Default.Refresh, contentDescription = "Actualiser les chaînes", tint = Color(0xFFE9BE68))
             }
         }
-
-        // Subscription source selector
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("SOURCES", color = Color(0xFFE9BE68), fontSize = 9.sp,
-                fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(subscriptions, key = { it.id }) { sub ->
-                    FilterChip(selected = selectedSubscriptionId == sub.id,
-                        onClick = { onSelectSubscription(sub.id) },
-                        label = { Text("${sub.name} • ${sub.channelCount}", maxLines = 1) })
-                }
-            }
-            if (selectedSubscriptionId != 0) {
-                subscriptions.firstOrNull { it.id == selectedSubscriptionId }?.let {
-                    SubscriptionHealthPill(it.isWorking)
-                }
-            }
-        }
-
-        // Country bouquets: visual horizontal selector, not a permanent side column.
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("BOUQUETS PAR PAYS", color = Color.White, fontSize = 10.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("CHOISISSEZ UN PAYS", color = Color.White, fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Spacer(Modifier.weight(1f))
-                Text("${countryOptions.size - 1} pays", color = Muted, fontSize = 10.sp)
+                Text("${(countryOptions.size - 1).coerceAtLeast(0)} pays", color = Muted, fontSize = 10.sp)
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(countryOptions, key = { it }) { country ->
                     val active = selectedCountry == country
                     val countryName = country.substringBefore(" •")
-                    Column(Modifier.width(if (country == "Tous les pays") 116.dp else 104.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) Color(0xFF33291B) else Color(0xAA111827))
-                        .border(if (active) 1.5.dp else 1.dp,
-                            if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .09f),
-                            RoundedCornerShape(12.dp))
+                    Column(Modifier.width(112.dp).height(76.dp).clip(RoundedCornerShape(13.dp))
+                        .background(if (active) Color(0xFF3B2E1B) else Color(0xCC111827))
+                        .border(if (active) 2.dp else 1.dp,
+                            if (active) Color(0xFFE9BE68) else Color.White.copy(alpha = .1f), RoundedCornerShape(13.dp))
                         .clickable {
                             selectedCountry = country
                             selectedCategory = "Tout"
                             channelSearch = ""
                             favoritesOnly = false
                             quadSelection = emptyList()
-                        }.focusable().padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        }.focusable().padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.Center) {
                         Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "),
-                            fontSize = 17.sp)
-                        Text(countryName, color = if (active) Color.White else Muted,
-                            fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1)
-                        Text(if (country == "Tous les pays") "${channels.size} chaînes"
-                            else "${countryChannelCounts[country] ?: 0} chaînes",
-                            color = if (active) Color(0xFFE9BE68) else Muted, fontSize = 9.sp)
+                            fontSize = 22.sp)
+                        Text(countryName, color = Color.White, fontSize = 10.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text("${if (country == "Tous les pays") channels.size else countryChannelCounts[country] ?: 0} chaînes",
+                            color = Color(0xFFE9BE68), fontSize = 9.sp)
                     }
                 }
             }
         }
-
-        // User-created channel lists, saved independently for each profile.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item {
-                    FilterChip(selected = selectedCustomListId.isBlank(),
-                        onClick = { selectedCustomListId = "" }, label = { Text("كل القنوات") })
-                }
-                items(customLists, key = { it.id }) { list ->
-                    FilterChip(selected = selectedCustomListId == list.id,
-                        onClick = { selectedCustomListId = list.id },
-                        label = { Text("${list.name} • ${list.channelUrls.size}", maxLines = 1) })
-                }
-            }
-            OutlinedButton(onClick = { newCustomListName = ""; showCreateCustomList = true },
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                Text("قائمة", fontSize = 10.sp)
-            }
-        }
-
-        // Category filters and search
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(categories, key = { it }) { category ->
-                    FilterChip(selected = selectedCategory == category,
-                        onClick = { selectedCategory = category },
-                        label = { Text(category, maxLines = 1) })
-                }
-            }
-            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
-                label = { Text("Favoris") },
-                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(15.dp)) })
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp), singleLine = true,
-                placeholder = { Text("Rechercher une chaîne ou un pays…", fontSize = 11.sp) },
+                placeholder = { Text("Rechercher une chaîne…", fontSize = 11.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (channelSearch.isNotEmpty()) IconButton(onClick = { channelSearch = "" }) {
                         Icon(Icons.Default.Close, contentDescription = "Effacer")
                     }
                 })
-            Row(Modifier.clip(RoundedCornerShape(10.dp))
-                .background(Color(0xAA111827)).padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("${visibleChannels.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(" / ${channels.size}", color = Muted, fontSize = 10.sp)
-            }
+            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
+                label = { Text("Favoris") },
+                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(15.dp)) })
+            Text("${visibleChannels.size}", color = Color(0xFFE9BE68), fontSize = 13.sp,
+                fontWeight = FontWeight.Bold)
         }
-
         if (error != null) Text(error, color = Pink, fontSize = 12.sp)
-
-    
-    val previewIndex = remember(visibleChannels, selectedPreview?.url) {
-        visibleChannels.indexOfFirst { it.url == selectedPreview?.url }
     }
+
     val toggleQuad: (TvChannel) -> Unit = { channel ->
         val chosen = quadSelection.any { it.url == channel.url }
         quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
@@ -4324,66 +4252,74 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     Text("Sélectionnez une affiche pour découvrir le film", color = Muted, fontSize = 10.sp)
                 }
                 if (film != null) {
-                    Row(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xEE080D18), Color(0xBB111C30), Color(0xDD080D18))))
-                        .border(1.dp, accent.copy(alpha = .42f), RoundedCornerShape(20.dp)).padding(18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(210.dp).fillMaxHeight(.94f).clip(RoundedCornerShape(13.dp))
-                            .background(Panel), contentAlignment = Alignment.Center) {
-                            if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
-                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                            else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(64.dp))
-                        }
-                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("ROKHOU CINEMA • À L’AFFICHE", color = accent, fontSize = 10.sp,
-                                letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-                            Text(film.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, maxLines = 3)
-                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                film.releaseYear?.let { Text(it, color = Muted, fontSize = 12.sp) }
-                                film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
-                                Text("VOD", color = Muted, fontSize = 11.sp)
+                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xFF101827))
+                        .border(1.dp, accent.copy(alpha = .45f), RoundedCornerShape(22.dp))) {
+                        if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
+                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
+                            Color(0xF5070B16), Color(0xE5070B16), Color(0xA5070B16), Color(0x33070B16)
+                        ))))
+                        Row(Modifier.fillMaxSize().padding(22.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(150.dp).fillMaxHeight(.92f).clip(RoundedCornerShape(13.dp))
+                                .background(Panel).border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(13.dp)),
+                                contentAlignment = Alignment.Center) {
+                                if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                                else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(58.dp))
                             }
-                            if (film.synopsis.isNotBlank()) Text(film.synopsis, color = Color(0xFFD4D9E5),
-                                fontSize = 12.sp, maxLines = 4)
-                            Spacer(Modifier.weight(1f))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(onClick = { onPlay(film, matching) }) {
-                                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("REGARDER")
+                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("ROKHOU CINEMA • SÉLECTION", color = accent, fontSize = 10.sp,
+                                    letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                                Text(film.name, color = Color.White, fontSize = 26.sp,
+                                    fontWeight = FontWeight.Black, maxLines = 2)
+                                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .8f), fontSize = 12.sp) }
+                                    film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
+                                    Text("FILM", color = Muted, fontSize = 11.sp)
                                 }
-                                OutlinedButton(onClick = {
-                                    detailsChannel = film
-                                    details = null
-                                    detailsError = null
-                                    detailsLoading = true
-                                    detailsScope.launch {
-                                        try {
-                                            val source = subscriptions.firstOrNull { it.id == film.sourceId }
-                                            details = MediaMetadataRepository.load(source, film)
-                                        } catch (failure: Exception) {
-                                            details = MediaMetadataRepository.fromChannel(film)
-                                            detailsError = failure.message ?: "تعذر تحميل تفاصيل الفيلم من المزوّد."
-                                        } finally { detailsLoading = false }
+                                if (film.synopsis.isNotBlank()) Text(film.synopsis, color = Color(0xFFE0E4EC),
+                                    fontSize = 11.sp, maxLines = 3)
+                                Spacer(Modifier.weight(1f))
+                                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    Button(onClick = { onPlay(film, matching) }) {
+                                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(5.dp)); Text("REGARDER")
                                     }
-                                }) {
-                                    Icon(Icons.Default.Info, null, tint = accent)
-                                    Spacer(Modifier.width(5.dp)); Text("التفاصيل")
-                                }
-                                OutlinedButton(onClick = { onToggleFavorite(film) }) {
-                                    Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        null, tint = if (film.url in favorites) Pink else accent)
-                                    Spacer(Modifier.width(5.dp)); Text("FAVORIS")
+                                    OutlinedButton(onClick = {
+                                        detailsChannel = film
+                                        details = null
+                                        detailsError = null
+                                        detailsLoading = true
+                                        detailsScope.launch {
+                                            try {
+                                                val source = subscriptions.firstOrNull { it.id == film.sourceId }
+                                                details = MediaMetadataRepository.load(source, film)
+                                            } catch (failure: Exception) {
+                                                details = MediaMetadataRepository.fromChannel(film)
+                                                detailsError = failure.message ?: "تعذر تحميل تفاصيل الفيلم من المزوّد."
+                                            } finally { detailsLoading = false }
+                                        }
+                                    }) {
+                                        Icon(Icons.Default.Info, null, tint = accent)
+                                        Spacer(Modifier.width(5.dp)); Text("DÉTAILS")
+                                    }
+                                    IconButton(onClick = { onToggleFavorite(film) }) {
+                                        Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            null, tint = if (film.url in favorites) Pink else accent)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                Text("EXPLORER LES AFFICHES", color = accent, fontSize = 10.sp,
+                Text("COLLECTION DE FILMS", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                LazyRow(Modifier.fillMaxWidth().height(174.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(Modifier.fillMaxWidth().height(190.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var focused by remember { mutableStateOf(false) }
                         val activeFilm = film?.url == item.url
-                        Column(Modifier.width(116.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                        Column(Modifier.width(132.dp).fillMaxHeight().clip(RoundedCornerShape(11.dp))
                             .background(if (activeFilm) Color(0xFF29364D) else Color(0xAA080D18))
                             .border(if (activeFilm || focused) 2.dp else 1.dp,
                                 if (activeFilm || focused) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(10.dp))
