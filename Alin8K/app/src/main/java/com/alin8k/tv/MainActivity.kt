@@ -2149,7 +2149,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         if (uri != null) backupScope.launch {
             backupBusy = true
             try {
-                val restored = BackupRestoreRepository.import(context, uri, backupPassword)
+                val restored = BackupRestoreRepository.restore(context, uri, backupPassword)
                 onRestoreBackup(restored)
                 android.widget.Toast.makeText(context, "تم استرجاع البيانات والإعدادات لهذا الملف الشخصي.", android.widget.Toast.LENGTH_LONG).show()
             } catch (failure: Exception) {
