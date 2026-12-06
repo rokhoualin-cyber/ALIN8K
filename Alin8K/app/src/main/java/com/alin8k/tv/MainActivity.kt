@@ -310,7 +310,8 @@ data class Subscription(
     val isWorking: Boolean? = null,
     val channelCount: Int = 0,
     val lastTestAt: Long? = null,
-    val xmltvUrl: String = ""
+    val xmltvUrl: String = "",
+    val expiresAt: Long? = null
 )
 
 private val sections = listOf(
@@ -2576,9 +2577,9 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                         }
                     }
                 }
-                val defaultSource = subscriptions.firstOrNull { it.id == defaultSubscriptionId }
+                val activeSource = subscriptions.firstOrNull { it.id == defaultSubscriptionId }
                 Text(
-                    defaultSource?.let { "Source par défaut : ${it.name}" } ?: "Aucune source par défaut • toutes les sources restent disponibles",
+                    activeSource?.let { "الاشتراك المشغّل حالياً: ${it.name}" } ?: "اختر اشتراكاً لتشغيله",
                     color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2595,14 +2596,20 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                     sub.lastTestAt?.let { testedAt ->
                                         Text("Dernier test : " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(testedAt)), color = Muted, fontSize = 10.sp)
                                     }
+                                    sub.expiresAt?.let { expiry ->
+                                        val remaining = expiry - System.currentTimeMillis() / 1000L
+                                        val expiryText = if (remaining <= 0L) "منتهي الصلاحية"
+                                            else "متبقي: ${remaining / 86400L} يوم • ينتهي " + java.text.DateFormat.getDateInstance().format(java.util.Date(expiry * 1000L))
+                                        Text(expiryText, color = if (remaining <= 0L) Pink else Color(0xFFE9BE68), fontSize = 10.sp)
+                                    } ?: Text("مدة الصلاحية: غير متاحة من المزوّد", color = Muted, fontSize = 10.sp)
                                     if (sub.isWorking == false) Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
                                     if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
                                 }
                                 TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
                                 if (defaultSubscriptionId == sub.id) {
-                                    Text("PAR DÉFAUT", color = Color(0xFFE9BE68), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    Text("قيد التشغيل", color = Color(0xFFE9BE68), fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 } else {
-                                    TextButton(onClick = { onSetDefault(sub) }) { Text("Par défaut") }
+                                    TextButton(onClick = { onSetDefault(sub) }) { Text("تشغيل") }
                                 }
                                 if (!sub.isOfficial) {
                                     TextButton(onClick = { onEdit(sub) }) { Text("Modifier") }
