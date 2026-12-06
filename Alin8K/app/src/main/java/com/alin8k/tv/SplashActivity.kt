@@ -57,8 +57,7 @@ class SplashActivity : Activity() {
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
 
-        val isHomeLaunch = intent?.categories?.contains(Intent.CATEGORY_HOME) == true
-        val launchDelay = if (isHomeLaunch) 700L else 1_800L
+        val launchDelay = 7_000L
         Handler(Looper.getMainLooper()).postDelayed({
             startActivity(Intent(this, MainActivity::class.java))
             finish()
