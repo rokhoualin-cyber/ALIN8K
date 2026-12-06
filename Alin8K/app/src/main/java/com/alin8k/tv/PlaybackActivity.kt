@@ -23,11 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.TrackSelectionDialogBuilder
 import androidx.media3.ui.AspectRatioFrameLayout
 import java.lang.ref.WeakReference
 
@@ -199,6 +201,7 @@ class PlaybackActivity : ComponentActivity() {
             }
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             var expandedTile by remember { mutableIntStateOf(-1) }
+            var quadOrder by remember { mutableStateOf(listOf(0, 1, 2, 3)) }
             var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 if (movieMode && streams.size == 1) {
@@ -234,6 +237,25 @@ class PlaybackActivity : ComponentActivity() {
                         ) {
                             Text(sleepTimerStatus ?: "مؤقت النوم", color = Color.White)
                         }
+                        Row(
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                                .padding(top = 12.dp)
+                                .background(Color(0x99000000), RoundedCornerShape(22.dp)),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            TextButton(onClick = { showTrackSelection(C.TRACK_TYPE_AUDIO, "اختيار الصوت") }) {
+                                Text("الصوت", color = Color.White)
+                            }
+                            TextButton(onClick = { showTrackSelection(C.TRACK_TYPE_TEXT, "الترجمة") }) {
+                                Text("الترجمة", color = Color.White)
+                            }
+                        }
+                        TextButton(
+                            onClick = { enterPip() },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
+                                .padding(top = 62.dp, end = 10.dp)
+                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                        ) { Text("Mini Player", color = Color.White) }
                         PlaybackSpeedControl(
                             player = players.first(),
                             playbackSpeed = playbackSpeed,
@@ -269,7 +291,11 @@ class PlaybackActivity : ComponentActivity() {
                                 Text(sleepTimerStatus ?: "مؤقت النوم", color = Color(0xFFE9BE68))
                             }
                         }
-                        if (streams.size == 1 && !movieMode) TextButton(onClick = { enterPip() }) { Text("Mini lecteur") }
+                        if (streams.size == 1) {
+                            TextButton(onClick = { showTrackSelection(C.TRACK_TYPE_AUDIO, "اختيار الصوت") }) { Text("الصوت") }
+                            TextButton(onClick = { showTrackSelection(C.TRACK_TYPE_TEXT, "الترجمة") }) { Text("الترجمة") }
+                            TextButton(onClick = { enterPip() }) { Text("Mini Player") }
+                        }
                         if (streams.size == 4 && expandedTile >= 0) {
                             TextButton(onClick = { expandedTile = -1 }) { Text("Retour aux 4 écrans") }
                         }
@@ -461,6 +487,11 @@ class PlaybackActivity : ComponentActivity() {
             val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
             enterPictureInPictureMode(params)
         }
+    }
+
+    private fun showTrackSelection(trackType: Int, dialogTitle: String) {
+        val player = players.firstOrNull() ?: return
+        TrackSelectionDialogBuilder(this, dialogTitle, player, trackType).build().show()
     }
 
     // PiP is user-controlled only. Do not create a floating mini-window merely
