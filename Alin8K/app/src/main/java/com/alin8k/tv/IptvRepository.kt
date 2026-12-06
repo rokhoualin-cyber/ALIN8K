@@ -159,16 +159,8 @@ object IptvRepository {
         val source = normalizeSubscription(subscription)
         when (source.type) {
             "Xtream" -> {
-                val response = JSONObject(
-                    getText("${xtreamBase(source.address)}/player_api.php?${xtreamAuth(source)}")
-                )
-                val userInfo = response.optJSONObject("user_info")
-                    ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
-                val auth = userInfo.opt("auth")?.toString()?.lowercase().orEmpty()
-                if (auth == "0" || auth == "false") {
-                    throw IllegalStateException("Identifiants Xtream refusés par le serveur.")
-                }
-                "API Xtream accessible • authentification acceptée"
+                validateXtreamAccount(source)
+                "API Xtream accessible • compte actif"
             }
             "M3U" -> checkM3uConnection(source.address)
             "Stalker" -> checkStalkerConnection(source)
@@ -291,7 +283,29 @@ object IptvRepository {
     }
 
 
+    private suspend fun validateXtreamAccount(subscription: Subscription) {
+        val response = JSONObject(
+            getText("${xtreamBase(subscription.address)}/player_api.php?${xtreamAuth(subscription)}")
+        )
+        val userInfo = response.optJSONObject("user_info")
+            ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
+        val auth = userInfo.opt("auth")?.toString()?.lowercase().orEmpty()
+        if (auth == "0" || auth == "false") {
+            throw IllegalStateException("Identifiants Xtream refusés par le serveur.")
+        }
+        val status = userInfo.optString("status").trim().lowercase()
+        if (status in setOf("expired", "disabled", "banned", "inactive", "off")) {
+            throw IllegalStateException("Abonnement Xtream expiré ou désactivé.")
+        }
+        val expiration = userInfo.optString("exp_date").toLongOrNull()
+            ?: userInfo.optLong("exp_date", 0L)
+        if (expiration > 0L && expiration <= System.currentTimeMillis() / 1000L) {
+            throw IllegalStateException("Abonnement Xtream expiré.")
+        }
+    }
+
     private suspend fun loadXtreamLive(subscription: Subscription): List<TvChannel> = coroutineScope {
+        validateXtreamAccount(subscription)
         val base = xtreamBase(subscription.address)
         val auth = xtreamAuth(subscription)
 
