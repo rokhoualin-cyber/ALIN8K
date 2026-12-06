@@ -2607,9 +2607,14 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                         .border(if (backgroundIndex == index) 2.dp else 1.dp,
                             if (backgroundIndex == index) Color(0xFFE9BE68) else Color.White.copy(.2f), RoundedCornerShape(12.dp))
                         .clickable { onBackgroundChange(index) }) {
-                        Box(Modifier.fillMaxWidth().height(82.dp)) {
+                        Box(Modifier.fillMaxWidth().height(82.dp)
+                            .background(Brush.linearGradient(themeBackground(selectedTheme)))) {
+                            // Keep a cinematic thumbnail visible even when the remote wallpaper
+                            // cannot be reached; the selected wallpaper remains applied on Home.
                             AsyncImage(model = background.url, contentDescription = background.name,
                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            Box(Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))))
                             if (backgroundIndex == index) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = "الخلفية المختارة",
                                     tint = Color(0xFFE9BE68), modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
