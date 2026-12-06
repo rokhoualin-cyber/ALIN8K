@@ -2192,6 +2192,54 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 }
             }
         }
+        // Full-width cinematic live player: the video is the primary focus.
+        if (previewVisible && selectedPreview != null) {
+            Box(
+                Modifier.fillMaxWidth().height(276.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Color.Black)
+            ) {
+                val player = previewPlayer
+                if (player != null) AndroidView(factory = { viewContext ->
+                    PlayerView(viewContext).apply { this.player = player; useController = false }
+                }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
+                else CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), strokeWidth = 2.dp)
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(104.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000)))))
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(12.dp)
+                        .background(Color(0xFFE83E58), RoundedCornerShape(5.dp))
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(6.dp).background(Color.White, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(6.dp))
+                    Text("EN DIRECT", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                }
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(selectedPreview!!.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(selectedPreview!!.category, color = Color.White.copy(alpha = .76f), fontSize = 11.sp,
+                            modifier = Modifier.weight(1f), maxLines = 1)
+                        IconButton(onClick = { if (previewIndex > 0) selectedPreview = visibleChannels[previewIndex - 1] },
+                            enabled = previewIndex > 0, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة", tint = Color.White)
+                        }
+                        IconButton(onClick = { if (previewIndex >= 0 && previewIndex < visibleChannels.lastIndex) selectedPreview = visibleChannels[previewIndex + 1] },
+                            enabled = previewIndex >= 0 && previewIndex < visibleChannels.lastIndex, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية", tint = Color.White)
+                        }
+                        IconButton(onClick = { val channel = selectedPreview!!; previewPlayer?.release(); previewPlayer = null; onPlay(channel) },
+                            modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.Default.Fullscreen, contentDescription = "تشغيل بملء الشاشة", tint = Color(0xFFE9BE68))
+                        }
+                        IconButton(onClick = { previewVisible = false }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "إخفاء المعاينة", tint = Color.White.copy(alpha = .8f))
+                        }
+                    }
+                }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().background(Color(0xE9111830), RoundedCornerShape(14.dp))
                 .border(1.dp, Blue.copy(alpha = .35f), RoundedCornerShape(14.dp))
@@ -2296,48 +2344,6 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 "${visibleChannels.size} / ${channels.size} chaînes",
                 color = Muted, fontSize = 11.sp
             )
-        }
-        // Compact live preview stays inside the channel browser; the list remains the primary focus.
-        if (previewVisible && selectedPreview != null) {
-            Row(Modifier.fillMaxWidth().height(238.dp).background(Color(0xCC080D18), RoundedCornerShape(10.dp))
-                .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1.8f).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
-                    val player = previewPlayer
-                    if (player != null) AndroidView(factory = { viewContext ->
-                        PlayerView(viewContext).apply { this.player = player; useController = false }
-                    }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
-                    else CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), strokeWidth = 2.dp)
-                    Text("LIVE", Modifier.align(Alignment.TopStart).padding(7.dp)
-                        .background(Pink, RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
-                        color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(selectedPreview!!.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { previewVisible = false }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Masquer l’aperçu", tint = Muted)
-                        }
-                    }
-                    Text(selectedPreview!!.category, color = Muted, fontSize = 10.sp, maxLines = 1)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        IconButton(onClick = { if (previewIndex > 0) selectedPreview = visibleChannels[previewIndex - 1] },
-                            enabled = previewIndex > 0, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Default.SkipPrevious, contentDescription = "القناة السابقة", tint = Color(0xFFE7C66A))
-                        }
-                        IconButton(onClick = { if (previewIndex >= 0 && previewIndex < visibleChannels.lastIndex) selectedPreview = visibleChannels[previewIndex + 1] },
-                            enabled = previewIndex >= 0 && previewIndex < visibleChannels.lastIndex, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Default.SkipNext, contentDescription = "القناة التالية", tint = Color(0xFFE7C66A))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Button(onClick = { val channel = selectedPreview!!; previewPlayer?.release(); previewPlayer = null; onPlay(channel) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
-                            Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp)); Text("تكبير", fontSize = 11.sp)
-                        }
-                    }
-                }
-            }
         }
         if (channels.isEmpty() && !loading) {
             Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
