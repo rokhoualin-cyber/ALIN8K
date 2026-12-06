@@ -2099,7 +2099,11 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     onAdd: () -> Unit, onAddFromPhone: () -> Unit, onEdit: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit, onCheck: (Subscription) -> Unit,
     pinConfigured: Boolean, lockedSections: Set<String>, onSetPin: (String) -> Unit,
-    onToggleProtection: (String, Boolean) -> Unit) {
+    onToggleProtection: (String, Boolean) -> Unit,
+    screensaverEnabled: Boolean, screensaverTimeoutMinutes: Int,
+    onScreensaverEnabledChange: (Boolean) -> Unit, onScreensaverTimeoutChange: (Int) -> Unit,
+    notificationsEnabled: Boolean, onNotificationsEnabledChange: (Boolean) -> Unit,
+    backupData: RokhouBackupData, onRestoreBackup: (RokhouBackupData) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val profileAppearancePrefs = remember(context) {
@@ -2115,6 +2119,40 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         mutableIntStateOf(profileAppearancePrefs.getInt("color:$activeProfile", profileColors.first()))
     }
     val diagnosticScope = rememberCoroutineScope()
+    val backupScope = rememberCoroutineScope()
+    var backupDialogOpen by remember { mutableStateOf(false) }
+    var backupMode by remember { mutableStateOf("export") }
+    var backupPassword by rememberSaveable { mutableStateOf("") }
+    var backupError by remember { mutableStateOf<String?>(null) }
+    var backupBusy by remember { mutableStateOf(false) }
+    val notificationSettingsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        android.widget.Toast.makeText(context,
+            if (granted) "تم السماح بالإشعارات." else "لم يتم السماح بالإشعارات.",
+            android.widget.Toast.LENGTH_SHORT).show()
+    }
+    val createBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) backupScope.launch {
+            backupBusy = true
+            try {
+                BackupRestoreRepository.export(context, uri, backupPassword, backupData)
+                android.widget.Toast.makeText(context, "تم إنشاء نسخة احتياطية مشفّرة.", android.widget.Toast.LENGTH_LONG).show()
+            } catch (failure: Exception) {
+                android.widget.Toast.makeText(context, failure.message ?: "تعذر إنشاء النسخة الاحتياطية.", android.widget.Toast.LENGTH_LONG).show()
+            } finally { backupBusy = false; backupPassword = "" }
+        }
+    }
+    val openBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) backupScope.launch {
+            backupBusy = true
+            try {
+                val restored = BackupRestoreRepository.import(context, uri, backupPassword)
+                onRestoreBackup(restored)
+                android.widget.Toast.makeText(context, "تم استرجاع البيانات والإعدادات لهذا الملف الشخصي.", android.widget.Toast.LENGTH_LONG).show()
+            } catch (failure: Exception) {
+                android.widget.Toast.makeText(context, failure.message ?: "تعذر استرجاع النسخة الاحتياطية.", android.widget.Toast.LENGTH_LONG).show()
+            } finally { backupBusy = false; backupPassword = "" }
+        }
+    }
     var diagnosticsRunning by remember { mutableStateOf(false) }
     var diagnosticReport by remember { mutableStateOf("لم يتم تشغيل الفحص بعد.") }
     var pinDialogOpen by remember { mutableStateOf(false) }
@@ -2143,6 +2181,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             Triple("network", "RÉSEAU", "Diagnostic"),
             Triple("security", "SÉCURITÉ", "Code PIN"),
             Triple("subscriptions", "SOURCES", "Abonnements"),
+            Triple("screensaver", "SCREENSAVER", "شاشة التوقف"),
+            Triple("backup", "BACKUP", "حفظ واسترجاع"),
+            Triple("notifications", "NOTIFICATIONS", "التنبيهات"),
+            Triple("remote", "REMOTE", "اختصارات الريموت"),
             Triple("system", "SYSTÈME", "Informations")
         )
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2171,6 +2213,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                 "network" -> Icons.Default.NetworkCheck
                                 "security" -> Icons.Default.Security
                                 "subscriptions" -> Icons.Default.PlaylistPlay
+                                "screensaver" -> Icons.Default.AutoAwesome
+                                "backup" -> Icons.Default.Backup
+                                "notifications" -> Icons.Default.NotificationsActive
+                                "remote" -> Icons.Default.Keyboard
                                 else -> Icons.Default.Info
                             }
                             Icon(tileIcon, contentDescription = null,
@@ -2547,6 +2593,91 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         }
 
 
+        if (expanded == "screensaver") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("شاشة توقف سينمائية", color = Color.White, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("تفعيل شاشة التوقف", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("تظهر تلقائياً عند عدم استعمال التطبيق.", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = screensaverEnabled, onCheckedChange = onScreensaverEnabledChange)
+                }
+                Text("مدة الخمول قبل التشغيل", color = Muted, fontSize = 11.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf(1, 3, 5, 10, 15).forEach { minutes ->
+                        FilterChip(selected = screensaverTimeoutMinutes == minutes,
+                            onClick = { onScreensaverTimeoutChange(minutes) }, label = { Text("${minutes} د") })
+                    }
+                }
+                Text("تستخدم الخلفية السينمائية المختارة وتعرض الساعة والتاريخ. اضغط أي زر في الريموت للعودة.",
+                    color = Muted, fontSize = 10.sp)
+            }
+        }
+
+        if (expanded == "backup") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("نسخة احتياطية مشفّرة", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("تحفظ الاشتراكات وبيانات الدخول والمفضلة وسجل المشاهدة والقوائم المخصصة والثيم والخلفية وإعدادات التطبيق للملف الشخصي الحالي.",
+                    color = Muted, fontSize = 11.sp)
+                Text("الحماية بكلمة مرور تختارها أنت؛ لا يتم حفظ بيانات الدخول كنص مكشوف.", color = Color(0xFFE9BE68), fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { backupMode = "export"; backupPassword = ""; backupError = null; backupDialogOpen = true },
+                        modifier = Modifier.weight(1f), enabled = !backupBusy) {
+                        Icon(Icons.Default.Backup, null); Spacer(Modifier.width(5.dp)); Text("إنشاء نسخة")
+                    }
+                    OutlinedButton(onClick = { backupMode = "import"; backupPassword = ""; backupError = null; backupDialogOpen = true },
+                        modifier = Modifier.weight(1f), enabled = !backupBusy) {
+                        Icon(Icons.Default.Restore, null); Spacer(Modifier.width(5.dp)); Text("استرجاع")
+                    }
+                }
+                if (backupBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
+
+        if (expanded == "notifications") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("إدارة التنبيهات", color = Color.White, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("السماح بتنبيهات التطبيق", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("تذكير البرامج القادمة والتنبيهات الرياضية.", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = notificationsEnabled, onCheckedChange = onNotificationsEnabledChange)
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 33) OutlinedButton(onClick = {
+                    notificationSettingsPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }) { Text("طلب إذن إشعارات Android") }
+                Text("يمكن أيضاً إيقاف التنبيهات من إعدادات إشعارات Android.", color = Muted, fontSize = 10.sp)
+            }
+        }
+
+        if (expanded == "remote") {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("اختصارات جهاز التحكم", color = Color.White, fontWeight = FontWeight.Bold)
+                listOf(
+                    "MENU" to "فتح دليل الأقسام",
+                    "SEARCH" to "فتح البحث",
+                    "F1" to "التلفزيون المباشر",
+                    "F2" to "الأفلام",
+                    "F3" to "المسلسلات",
+                    "F4" to "الرياضة"
+                ).forEach { (key, description) ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(76.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263247)).padding(8.dp),
+                            contentAlignment = Alignment.Center) { Text(key, color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.width(12.dp))
+                        Text(description, color = Color.White, fontSize = 12.sp)
+                    }
+                }
+                Text("قد تختلف مفاتيح F1–F4 حسب نوع الريموت أو لوحة المفاتيح المتصلة.", color = Muted, fontSize = 10.sp)
+            }
+        }
+
         if (expanded == "system") {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Launcher Android TV", color = Color.White, fontWeight = FontWeight.Bold)
@@ -2574,6 +2705,28 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             }
         }
     }
+    if (backupDialogOpen) AlertDialog(
+        onDismissRequest = { if (!backupBusy) { backupDialogOpen = false; backupPassword = "" } },
+        title = { Text(if (backupMode == "export") "إنشاء نسخة احتياطية" else "استرجاع نسخة احتياطية") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("أدخل كلمة مرور لا تقل عن 8 أحرف. احتفظ بها؛ لن نستطيع استرجاع الملف دونها.", color = Muted, fontSize = 11.sp)
+                OutlinedTextField(value = backupPassword, onValueChange = { backupPassword = it; backupError = null },
+                    singleLine = true, label = { Text("كلمة مرور النسخة") },
+                    visualTransformation = PasswordVisualTransformation())
+                backupError?.let { Text(it, color = Pink, fontSize = 11.sp) }
+            }
+        },
+        confirmButton = { TextButton(enabled = !backupBusy, onClick = {
+            if (backupPassword.length < 8) backupError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل."
+            else {
+                backupDialogOpen = false
+                if (backupMode == "export") createBackupLauncher.launch("ROKHOU-CINEMA-backup.roku")
+                else openBackupLauncher.launch(arrayOf("application/octet-stream", "application/json", "*/*"))
+            }
+        }) { Text(if (backupMode == "export") "اختيار مكان الحفظ" else "اختيار ملف النسخة") } },
+        dismissButton = { TextButton(onClick = { backupDialogOpen = false; backupPassword = "" }) { Text("إلغاء") } }
+    )
     if (profilePinTarget != null) AlertDialog(
         onDismissRequest = { profilePinTarget = null; profilePinInput = ""; profilePinError = null },
         title = { Text("تأكيد صلاحيات الوالدين") },
