@@ -41,7 +41,7 @@ object BackupRestoreRepository {
         output.use { it.write(encrypted) }
     }
 
-    fun import(context: Context, uri: Uri, password: String): RokhouBackupData {
+    fun restore(context: Context, uri: Uri, password: String): RokhouBackupData {
         require(password.length >= 8) { "أدخل كلمة مرور النسخة الاحتياطية." }
         val input = context.contentResolver.openInputStream(uri)
             ?: throw IllegalStateException("تعذر فتح ملف النسخة الاحتياطية.")
