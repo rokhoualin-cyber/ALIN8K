@@ -2211,24 +2211,36 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         Text("CENTRE DE CONTRÔLE ROKHOU", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         Text("Personnalisez votre expérience de divertissement depuis des rubriques simples et indépendantes.", color = Muted, fontSize = 12.sp)
 
-        val settingsTiles = listOf(
-            Triple("profiles", "PROFILS", "Utilisateurs"),
-            Triple("themes", "THÈMES", "Arrière-plans"),
-            Triple("playback", "LECTEUR", "Vidéo & audio"),
-            Triple("weather", "HEURE", "Affichage"),
-            Triple("network", "RÉSEAU", "Diagnostic"),
-            Triple("security", "SÉCURITÉ", "Code PIN"),
-            Triple("subscriptions", "SOURCES", "Abonnements"),
-            Triple("screensaver", "SCREENSAVER", "شاشة التوقف"),
-            Triple("backup", "BACKUP", "حفظ واسترجاع"),
-            Triple("notifications", "NOTIFICATIONS", "التنبيهات"),
-            Triple("remote", "REMOTE", "اختصارات الريموت"),
-            Triple("system", "SYSTÈME", "Informations")
+        val settingsGroups = listOf(
+            "PROFILS & PROTECTION" to listOf(
+                Triple("profiles", "PROFILS", "Utilisateurs"),
+                Triple("security", "SÉCURITÉ", "Code PIN")
+            ),
+            "PERSONNALISATION & LECTURE" to listOf(
+                Triple("themes", "THÈMES", "Arrière-plans"),
+                Triple("playback", "LECTEUR", "Vidéo & audio"),
+                Triple("weather", "HEURE", "Affichage"),
+                Triple("screensaver", "SCREENSAVER", "شاشة التوقف")
+            ),
+            "CONNEXIONS & ABONNEMENTS" to listOf(
+                Triple("subscriptions", "SOURCES", "Abonnements"),
+                Triple("network", "RÉSEAU", "Diagnostic")
+            ),
+            "OUTILS & SYSTÈME" to listOf(
+                Triple("backup", "BACKUP", "حفظ واسترجاع"),
+                Triple("notifications", "NOTIFICATIONS", "التنبيهات"),
+                Triple("remote", "REMOTE", "اختصارات الريموت"),
+                Triple("system", "SYSTÈME", "Informations")
+            )
         )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            settingsTiles.chunked(2).forEach { tileRow ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    tileRow.forEach { (key, title, subtitle) ->
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            settingsGroups.forEach { (groupTitle, settingsTiles) ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(groupTitle, color = Color(0xFFE9BE68), fontSize = 11.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    settingsTiles.chunked(2).forEach { tileRow ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            tileRow.forEach { (key, title, subtitle) ->
                         val active = expanded == key
                         Column(
                             Modifier.weight(1f).height(108.dp).clip(RoundedCornerShape(18.dp))
@@ -2265,6 +2277,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                 fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
                             if (active) Text("مفتوح", color = Color(0xFFE9BE68), fontSize = 9.sp)
+                        }
+                            }
                         }
                     }
                 }
