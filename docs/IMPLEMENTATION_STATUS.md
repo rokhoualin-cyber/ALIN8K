@@ -2,60 +2,38 @@
 
 Last updated: 2026-12-06
 
-## Source changes currently committed
+## Implemented in source — verification still required
 
-| Capability | Source status | Verification |
+| Area | Current implementation | Verification |
 | --- | --- | --- |
-| Player sleep timer: 15/30/60/90 minutes and cancel | Implemented | Pending CI build and device test |
-| Player playback speed controls: 0.75×, 1×, 1.25×, 1.5× and 2× | Implemented for single-stream playback | Pending CI build and device test |
-| Kids daily viewing limit (0–240 minutes), daily usage persistence and parent-PIN override | Implemented per profile; counts foreground app time while Kids Mode is enabled | Pending CI build and device test |
-| 20 cinematic backgrounds, persistent selection and optional 30/60-second rotation | Implemented | Pending CI build and visual test |
-| Smooth background transitions | Implemented | Pending CI build and visual test |
-| Last five channels on Home using profile history | Implemented | Pending CI build and device test |
-| M3U music/radio stream classification | Implemented | Pending provider playlist test |
-| Music and Documentaries destinations | Implemented, catalogue-driven | Pending provider playlist test |
-| AI Cinema local catalogue finder and history-based suggestions | Implemented as local discovery, not a generative AI service | Pending CI build and catalogue test |
-| Personal Library overview | Implemented using profile-aware favorites/history stores | Pending CI build and profile-switch test |
-| Remote-friendly quiz game | Implemented locally with scoring and replay | Pending CI build and TV remote test |
-| Personal Library hub for favorites/history/profile settings | Implemented using existing profile-aware stores | Pending CI build and profile-switch test |
-| Remote-friendly local quiz | Implemented | Pending CI build and TV remote test |
-
-## Existing source features audited for reuse
-
-- Xtream Codes, M3U/M3U8 and Stalker source support, encrypted subscription persistence and QR/phone pairing.
-- Profile-specific favorites and recent history.
-- EPG repository and sports reminder receiver.
-- Sports data repository and sports screens.
-- PIN protection, per-profile section locks and Kids Mode.
-- VOD resume/progress storage.
-- Four-screen playback and bounded reconnect attempts.
-- Theme selection and in-app GitHub release update check.
+| Home and navigation | Full-screen cinematic background, progressive content rows, right-side vertical navigation, clock and Wi-Fi indicators | CI build passed; visual and remote testing on target devices pending |
+| Settings | Dedicated settings page reachable from the Home navigation rail; themes, profiles, subscriptions, parental controls, playback/system options and backup tools | CI build passed; device navigation and each setting need testing |
+| Branding | ROKHOU CINEMA identity and a seven-second black-and-gold opening screen | CI build pending for latest commit; visual test pending |
+| Backgrounds | 20 cinematic backgrounds, persistent selection, optional 30/60-second rotation and smooth transitions | CI build pending for latest commit; visual test pending |
+| Player | Sleep timer (15/30/60/90 minutes and cancel), playback speed for single-stream playback, resume/progress and bounded reconnect attempts | CI build and source/provider-specific device tests pending |
+| Live TV | Xtream Codes, M3U/M3U8 and Stalker sources; country/bouquet navigation, channel preview, EPG, favorites and four-screen playback | Provider playlist and device tests pending |
+| Subscriptions | Encrypted persistence, QR/phone pairing, user-added subscription editing/deletion; official source protected from ordinary-user deletion/editing | Provider and phone-pairing tests pending |
+| Profiles and Kids Mode | Profile-specific favorites/history, PIN protection, adult-content filtering and daily foreground-use counter with parent-PIN override | Device and regression tests pending; counter is app-foreground time, not device-wide screen time |
+| Library and discovery | Profile-aware favorites/history, local catalogue search and history-based suggestions | Catalogue/profile tests pending |
+| Music and documentaries | Catalogue-driven destinations and M3U audio/radio classification | Provider playlist tests pending |
+| Games | Local remote-friendly quiz with scoring and replay | TV remote test pending |
+| Screensaver | Separate idle screen with cinematic background and clock | Device and idle-timing tests pending |
+| Build safety | Provider-aware stable Lazy list keys and duplicate catalogue filtering to prevent duplicate-key Compose failures | CI build pending for latest commit; runtime validation still required |
 
 ## Not yet complete — do not advertise as working
 
 - Generative AI assistant, true AI recommendations and live AI translator/voice dubbing/subtitle synchronization. These require a configured secure provider or on-device models; no API secrets may be embedded in the APK.
 - Full language switching and complete Arabic RTL / French / English localization.
-- Backup/restore with protected credential handling.
-- Idle screensaver with clock.
-- Enforced per-child viewing-time limits.
 - Full Sport Center fixtures, results, standings and statistics from a verified data provider.
 - Background music playback and licensed lyrics/catalogue integration.
 - Complete metadata-rich movie/series details, cast and external trailers where lawful data is available.
-- Recording (only if provider, rights, platform and storage permit).
-- Advanced audio/subtitle track selection, playback speed and player settings where supported by the source/player.
+- Recording, only where the provider, rights, platform and storage explicitly permit it.
+- Advanced audio/subtitle track selection and player settings where supported by the active player/source.
 - Full regression, performance and remote-navigation testing on actual TV/box/phone devices.
+- Remote activation and cloud subscription transfer are dependent on deployment, configuration and verification of the pairing service; source code alone does not prove the live service is operational.
 
-## Current test build scope
+## Release verification
 
-This release candidate includes the committed UI/player improvements above. It is not the completion of every item in the master plan; the not-yet-complete list below remains explicit. Provider-dependent and credential-dependent integrations cannot be marked complete without a configured lawful data/service provider and device validation.
+The GitHub Actions workflow runs on pushes to `main` and can also be started manually. A release APK is published only after lint, unit tests and signed assembly succeed.
 
-## Release policy
-
-Intermediate commits do not publish APKs. The release workflow builds only for a commit message containing `[release]` or a manual workflow dispatch. The test APK build must pass lint, unit tests and signed assembly before it can be shared.
-
-A successful CI build is not proof of installation or device behavior. Those require separate user/device testing.
-
-
-## Current expanded test candidate
-
-This candidate also includes selectable playback speed and a profile-specific daily Kids Mode viewing limit with persistent daily usage and a parent-PIN override. The limit counts foreground app time while Kids Mode is active; it does not claim to monitor other apps or device-wide screen time.
+A successful CI build does not prove installation, launch stability, playback, remote navigation or certification on every TV/box/phone. Those require real-device testing. The app-closing report therefore remains open until reproduced and validated on the affected device.
