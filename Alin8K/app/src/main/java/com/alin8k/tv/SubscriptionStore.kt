@@ -91,7 +91,7 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
                 isOfficial = o.optBoolean("isOfficial", false),
                 isWorking = if (o.isNull("isWorking")) null else o.optBoolean("isWorking"),
                 channelCount = o.optInt("channelCount", 0),
-                lastTestAt = if (o.isNull("lastTestAt")) null else o.optLong("lastTestAt")
+                lastTestAt = if (o.isNull("lastTestAt")) null else o.optLong("lastTestAt"),
                 expiresAt = if (o.isNull("expiresAt")) null else o.optLong("expiresAt")
             ))
         }
