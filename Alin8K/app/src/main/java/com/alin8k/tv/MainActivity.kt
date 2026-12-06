@@ -1583,7 +1583,7 @@ fun HomePage(
 ) {
     val context = LocalContext.current
     val compact = context.resources.configuration.screenWidthDp < 600
-    val accent = Color(0xFF38BDF8)
+    val accent = themeAccent(theme)
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
     val homeCatalog = rememberOffMain(
