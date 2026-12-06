@@ -96,10 +96,11 @@ private fun normalizeCountryText(value: String): String =
         .trim()
 
 private fun isAdultContent(channel: TvChannel): Boolean {
-    val searchable = normalizeCountryText("${channel.name} ${channel.category} ${channel.groupName.orEmpty()}")
-    val latin = Regex("""(^|\\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex)(\\s|$|[._-])""", RegexOption.IGNORE_CASE)
-    return latin.containsMatchIn(searchable) ||
-        listOf("اباحي", "إباحي", "للكبار", "جنس", "محتوى للكبار").any { searchable.contains(normalizeCountryText(it)) }
+    val raw = "${channel.name} ${channel.category} ${channel.groupName.orEmpty()}".lowercase(Locale.ROOT)
+    val searchable = normalizeCountryText(raw)
+    val latin = Regex("""(^|\\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex|18)(\\s|$)""", RegexOption.IGNORE_CASE)
+    val arabicTerms = listOf("اباحي", "إباحي", "للكبار", "جنس", "محتوى للكبار")
+    return latin.containsMatchIn(searchable) || arabicTerms.any { raw.contains(it) }
 }
 
 private fun channelCountry(channel: TvChannel): String {
