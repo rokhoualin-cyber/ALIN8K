@@ -3305,9 +3305,35 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 Text("Aucune chaîne dans cette sélection.", color = Muted)
             }
         } else {
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (selectedPreview != null) {
+                    Row(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xE90A1020)).border(1.dp, Color(0x66E9BE68), RoundedCornerShape(14.dp))
+                        .padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.width(170.dp).fillMaxHeight().clip(RoundedCornerShape(9.dp)).background(Color.Black)) {
+                            val player = previewPlayer
+                            if (player != null) AndroidView(factory = { viewContext ->
+                                PlayerView(viewContext).apply { this.player = player; useController = false }
+                            }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
+                            else Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color(0xFFE9BE68),
+                                modifier = Modifier.align(Alignment.Center).size(30.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("APERÇU EN DIRECT", color = Color(0xFFE9BE68), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            Text(selectedPreview?.name.orEmpty(), color = Color.White, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(selectedPreview?.category.orEmpty(), color = Muted, fontSize = 9.sp, maxLines = 1)
+                            Button(onClick = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                                Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp)); Text("Regarder", fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
                 // Channel browser: one focused list, with actions grouped per row.
-                Column(Modifier.weight(1.12f).fillMaxHeight()
+                Column(Modifier.fillMaxWidth().weight(1f)
                     .clip(RoundedCornerShape(16.dp)).background(Color(0xAA0B1220))
                     .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(16.dp))
                     .padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3409,76 +3435,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     }
                 }
 
-                // Live preview is the hero panel, not a third permanent column.
-                Column(Modifier.weight(.88f).fillMaxHeight()
-                    .clip(RoundedCornerShape(16.dp)).background(Color(0xE90A1020))
-                    .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(16.dp))
-                    .padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("APERÇU EN DIRECT", color = Color(0xFFE9BE68), fontSize = 10.sp,
-                                fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("LECTEUR TV", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
-                        }
-                        Row(Modifier.clip(RoundedCornerShape(5.dp)).background(Pink)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White))
-                            Spacer(Modifier.width(5.dp))
-                            Text("LIVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                        }
-                    }
-                    Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black)) {
-                        val player = previewPlayer
-                        if (player != null) AndroidView(factory = { viewContext ->
-                            PlayerView(viewContext).apply { this.player = player; useController = false }
-                        }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
-                        else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Default.LiveTv, contentDescription = null,
-                                tint = Color(0xFFE9BE68), modifier = Modifier.size(38.dp))
-                            Text("Sélectionnez une chaîne", color = Muted, fontSize = 11.sp)
-                        }
-                    }
-                    Text(selectedPreview?.name ?: "Aucune chaîne sélectionnée", color = Color.White,
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                    Text(selectedPreview?.category ?: "La chaîne choisie apparaîtra ici",
-                        color = Muted, fontSize = 10.sp, maxLines = 1)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        IconButton(onClick = { if (previewIndex > 0) selectedPreview = visibleChannels[previewIndex - 1] },
-                            enabled = previewIndex > 0, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Default.SkipPrevious, contentDescription = "Chaîne précédente",
-                                tint = Color(0xFFE9BE68))
-                        }
-                        IconButton(onClick = { if (previewIndex >= 0 && previewIndex < visibleChannels.lastIndex)
-                            selectedPreview = visibleChannels[previewIndex + 1] },
-                            enabled = previewIndex >= 0 && previewIndex < visibleChannels.lastIndex,
-                            modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Default.SkipNext, contentDescription = "Chaîne suivante",
-                                tint = Color(0xFFE9BE68))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Button(onClick = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                            enabled = selectedPreview != null,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
-                            Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp)); Text("Regarder", fontSize = 10.sp)
-                        }
-                    }
-                    if (quadSelection.size == 4) {
-                        Button(onClick = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(vertical = 7.dp)) {
-                            Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp)); Text("Lancer les 4 chaînes", fontSize = 10.sp)
-                        }
-                    }
-                }
-            }
-        }
-    }
+            }    }
 
     if (showCreateCustomList) {
         AlertDialog(
