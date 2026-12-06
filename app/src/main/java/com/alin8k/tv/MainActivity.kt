@@ -2218,8 +2218,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         // Full-width cinematic live player: the video is the primary focus.
         if (previewVisible && selectedPreview != null) {
             Box(
-                Modifier.fillMaxWidth().height(276.dp).clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black)
+                Modifier.fillMaxWidth().height(310.dp).background(Color.Black)
             ) {
                 val player = previewPlayer
                 if (player != null) AndroidView(factory = { viewContext ->
@@ -2229,14 +2228,12 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(104.dp)
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000)))))
                 Row(
-                    Modifier.align(Alignment.TopStart).padding(12.dp)
-                        .background(Color(0xFFE83E58), RoundedCornerShape(5.dp))
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                    Modifier.align(Alignment.TopStart).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(6.dp).background(Color.White, RoundedCornerShape(50)))
                     Spacer(Modifier.width(6.dp))
-                    Text("EN DIRECT", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("LIVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -2264,9 +2261,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
         }
         Row(
-            Modifier.fillMaxWidth().background(Color(0xE9111830), RoundedCornerShape(14.dp))
-                .border(1.dp, Blue.copy(alpha = .35f), RoundedCornerShape(14.dp))
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+            Modifier.fillMaxWidth().padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -2369,7 +2364,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             )
         }
         if (channels.isEmpty() && !loading) {
-            Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
                 Text("Aucune chaîne. Ajoutez une source puis chargez la liste.", color = Muted)
             }
         } else if (visibleChannels.isEmpty()) {
@@ -2384,7 +2379,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         .clickable { selectedPreview = channel; previewVisible = true }.padding(horizontal = 8.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
-                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Fit)
+                            modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
                         else Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.LiveTv, contentDescription = null, tint = Blue, modifier = Modifier.size(24.dp))
                         }
