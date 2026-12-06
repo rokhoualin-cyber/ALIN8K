@@ -3449,7 +3449,9 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     }
                 }
 
-            }    }
+            }
+        }
+    }
 
     if (showCreateCustomList) {
         AlertDialog(
