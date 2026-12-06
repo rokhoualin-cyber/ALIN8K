@@ -1584,6 +1584,8 @@ fun HomePage(
     val context = LocalContext.current
     val compact = context.resources.configuration.screenWidthDp < 600
     val accent = themeAccent(theme)
+    val surface = themeSurface(theme)
+    val secondary = themeSecondary(theme)
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
     val homeCatalog = rememberOffMain(
@@ -1669,7 +1671,7 @@ fun HomePage(
                         Column(
                             Modifier.width(if (compact) 96.dp else 118.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xB8172638))
+                                .background(surface.copy(alpha = .90f))
                                 .border(if (focused) 2.dp else 1.dp,
                                     if (focused) accent else Color.White.copy(alpha = .18f), RoundedCornerShape(10.dp))
                                 .clickable { onPlay(item) }
@@ -1679,7 +1681,7 @@ fun HomePage(
                         ) {
                             Box(
                                 Modifier.fillMaxWidth().height(if (compact) 112.dp else 140.dp)
-                                    .clip(RoundedCornerShape(7.dp)).background(Color(0xFF24364A)),
+                                    .clip(RoundedCornerShape(7.dp)).background(surface),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (!item.logo.isNullOrBlank()) {
@@ -1708,7 +1710,7 @@ fun HomePage(
                 contentScale = ContentScale.Crop
             )
         }
-        Box(Modifier.fillMaxSize().background(Color(0x88051120)))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)))
         Row(
             Modifier.fillMaxSize().padding(start = 18.dp, end = 12.dp, top = 66.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp)
@@ -1727,7 +1729,7 @@ fun HomePage(
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("ROKHOU CINEMA", color = Color.White,
                                 fontSize = if (compact) 20.sp else 28.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("CINÉMA  •  LIVE  •  SÉRIES", color = Color(0xFFD6E2EF),
+                            Text("CINÉMA  •  LIVE  •  SÉRIES", color = Color.White.copy(alpha = .82f),
                                 fontSize = if (compact) 9.sp else 11.sp, letterSpacing = 1.5.sp)
                         }
                     }
@@ -1740,7 +1742,7 @@ fun HomePage(
                             items(live.take(40), key = { "live:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                                 var focused by remember(channel.sourceId, channel.url, channel.contentId) { mutableStateOf(false) }
                                 Column(Modifier.width(if (compact) 88.dp else 112.dp)
-                                    .clip(RoundedCornerShape(10.dp)).background(Color(0xB8172638))
+                                    .clip(RoundedCornerShape(10.dp)).background(surface.copy(alpha = .90f))
                                     .border(if (focused) 2.dp else 1.dp,
                                         if (focused) accent else Color.White.copy(alpha = .18f), RoundedCornerShape(10.dp))
                                     .clickable { onPlay(channel) }.onFocusChanged { focused = it.isFocused }.focusable()
@@ -1767,7 +1769,7 @@ fun HomePage(
                                 Box(
                                     Modifier.width(if (compact) 112.dp else 150.dp).height(if (compact) 58.dp else 72.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xD9101D2C))
+                                        .background(surface.copy(alpha = .96f))
                                         .border(if (focused) 2.dp else 1.dp,
                                             if (focused) accent else Color.White.copy(alpha = .18f), RoundedCornerShape(10.dp))
                                         .clickable { onSelect("Plateforme: " + platform.third) }
@@ -1791,7 +1793,7 @@ fun HomePage(
                             items(sportChannels.take(30), key = { "sport:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                                 var focused by remember(channel.sourceId, channel.url, channel.contentId) { mutableStateOf(false) }
                                 Row(Modifier.width(if (compact) 175.dp else 220.dp).height(76.dp)
-                                    .clip(RoundedCornerShape(10.dp)).background(Color(0xB8172638))
+                                    .clip(RoundedCornerShape(10.dp)).background(surface.copy(alpha = .90f))
                                     .border(if (focused) 2.dp else 1.dp,
                                         if (focused) accent else Color.White.copy(alpha = .18f), RoundedCornerShape(10.dp))
                                     .clickable { onPlay(channel) }.onFocusChanged { focused = it.isFocused }.focusable()
@@ -1820,9 +1822,9 @@ fun HomePage(
                     Box(
                         Modifier.size(if (compact) 42.dp else 50.dp)
                             .clip(CircleShape)
-                            .background(if (focused) Color(0xD9A96B22) else Color(0x66202D3B))
+                            .background(if (focused) secondary.copy(alpha = .92f) else surface.copy(alpha = .78f))
                             .border(if (focused) 2.dp else 1.dp,
-                                if (focused) Color(0xFFE9BE68) else Color.White.copy(alpha = .16f), CircleShape)
+                                if (focused) accent else Color.White.copy(alpha = .16f), CircleShape)
                             .clickable { onSelect(entry.second) }
                             .onFocusChanged { focused = it.isFocused }.focusable(),
                         contentAlignment = Alignment.Center
