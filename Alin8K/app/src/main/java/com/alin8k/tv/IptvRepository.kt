@@ -118,30 +118,20 @@ object IptvRepository {
         } else emptyList()
 
         val seriesEpisodes = if (source.loadSeries) try {
-            val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
-            // Read every series returned by the provider. The semaphore limits simultaneous
-            // requests only; it does not limit the number of series or episodes loaded.
-            coroutineScope {
-                val semaphore = Semaphore(2)
-                (0 until seriesJson.length()).map { index ->
-                    async {
-                        semaphore.withPermit {
-                            val series = seriesJson.optJSONObject(index)
-                            if (series == null) {
-                                emptyList<TvChannel>()
-                            } else {
-                                try {
-                                    loadSeriesEpisodes(base, auth, source, series)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    emptyList()
-                                }
-                            }
-                        }
-                    }
-                }.awaitAll().flatten()
+            // Stream the provider's top-level JSON array one series at a time. This avoids
+            // retaining a potentially enormous get_series response and a second JSONArray
+            // copy in memory. Every returned series is still processed; no catalogue cap.
+            val result = mutableListOf<TvChannel>()
+            forEachJsonArrayObject("$base/player_api.php?$auth&action=get_series") { series ->
+                try {
+                    result.addAll(loadSeriesEpisodes(base, auth, source, series))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Keep processing the remaining series if one detail endpoint is malformed.
+                }
             }
+            result
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -570,6 +560,64 @@ object IptvRepository {
             }
         }
         return result
+    }
+
+    /**
+     * Reads a top-level JSON array incrementally and releases each object after its callback.
+     * Nested objects/arrays are materialized only for the current item.
+     */
+    private fun forEachJsonArrayObject(address: String, action: (JSONObject) -> Unit) {
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 20000
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "ROKHOU CINEMA/1.0")
+            setRequestProperty("Accept", "application/json, */*")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            android.util.JsonReader(connection.inputStream.bufferedReader(Charsets.UTF_8)).use { reader ->
+                reader.isLenient = true
+                reader.beginArray()
+                while (reader.hasNext()) {
+                    val value = readJsonValue(reader)
+                    if (value is JSONObject) action(value)
+                }
+                reader.endArray()
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun readJsonValue(reader: android.util.JsonReader): Any? {
+        return when (reader.peek()) {
+            android.util.JsonToken.BEGIN_OBJECT -> {
+                val obj = JSONObject()
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    val name = reader.nextName()
+                    val value = readJsonValue(reader)
+                    obj.put(name, value ?: JSONObject.NULL)
+                }
+                reader.endObject()
+                obj
+            }
+            android.util.JsonToken.BEGIN_ARRAY -> {
+                val array = JSONArray()
+                reader.beginArray()
+                while (reader.hasNext()) array.put(readJsonValue(reader) ?: JSONObject.NULL)
+                reader.endArray()
+                array
+            }
+            android.util.JsonToken.STRING -> reader.nextString()
+            android.util.JsonToken.NUMBER -> reader.nextString()
+            android.util.JsonToken.BOOLEAN -> reader.nextBoolean()
+            android.util.JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
+            else -> throw IllegalStateException("Unexpected JSON token: ${reader.peek()}")
+        }
     }
 
     private fun getText(address: String): String {
