@@ -26,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -2746,43 +2747,29 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         }
     }
     val accent = sectionAccent(title)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(when (title) {
-                    "Films" -> "CINÉMA • COLLECTION"
-                    "Séries" -> "SÉRIES • PARCOURS ET ÉPISODES"
-                    "Sport" -> "SPORT • ACTION EN DIRECT"
-                    "Jeunesse" -> "FAMILLE • UNIVERS JEUNESSE"
-                    "Ramadan" -> "RAMADAN • PROGRAMMES CHOISIS"
-                    else -> "ROKHOU • MÉDIATHÈQUE"
-                }, color = accent, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-                Text(when (title) {
-                    "Films" -> "Le grand écran"
-                    "Séries" -> "Vos séries"
-                    "Sport" -> "Toute l’action"
-                    "Jeunesse" -> "Place à l’imagination"
-                    "Ramadan" -> "Le rendez-vous du mois"
-                    else -> title
-                }, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                    else "${matching.size} programmes disponibles", color = Muted, fontSize = 11.sp)
-            }
-            TextButton(onClick = onLoad, enabled = !loading) {
-                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent)
-                Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 11.sp)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = onLoad, enabled = !loading) {
+                if (loading) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = accent)
             }
         }
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-            singleLine = true, label = { Text(when (title) {
-                "Films" -> "Rechercher un film"
-                "Séries" -> "Rechercher une série"
-                "Sport" -> "Rechercher une chaîne ou un sport"
-                "Jeunesse" -> "Rechercher un programme jeunesse"
-                "Ramadan" -> "Rechercher dans les programmes"
-                else -> "Rechercher"
-            }) }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) })
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Search, contentDescription = null, tint = Muted, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(9.dp))
+            BasicTextField(value = query, onValueChange = { query = it },
+                modifier = Modifier.weight(1f), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(
+                    color = Color.White, fontSize = 13.sp),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) Text("Rechercher", color = Muted, fontSize = 13.sp)
+                    inner()
+                })
+            if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                Icon(Icons.Default.Close, contentDescription = "Effacer", tint = Muted)
+            }
+        }
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
@@ -2795,69 +2782,46 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         } else when (title) {
             "Films" -> {
-                Text("SÉLECTION CINÉMA • ${visible.size} FILMS", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
-                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp),
-                    contentPadding = PaddingValues(end = 20.dp, bottom = 16.dp)) {
+                LazyRow(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    contentPadding = PaddingValues(end = 12.dp, bottom = 4.dp)) {
                     items(visible, key = { it.url }) { film ->
-                        Column(Modifier.width(238.dp).clickable { selectedItem = film }.focusable(),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.BottomStart) {
-                                if (!film.logo.isNullOrBlank()) {
-                                    AsyncImage(model = film.logo, contentDescription = film.name,
-                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                } else {
-                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Movie, contentDescription = null, tint = accent,
-                                            modifier = Modifier.size(54.dp))
-                                    }
-                                }
-                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color(0xDD05070D)))))
-                                Column(Modifier.fillMaxWidth().padding(13.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text("À L’AFFICHE", color = accent, fontSize = 9.sp,
-                                        fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                                    Text(film.name, color = Color.White, fontSize = 17.sp,
-                                        fontWeight = FontWeight.ExtraBold, maxLines = 2)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .8f), fontSize = 10.sp) }
-                                        film.rating?.let { Text("★ $it", color = accent, fontSize = 10.sp) }
-                                    }
+                        Box(Modifier.width(220.dp).fillMaxHeight().clickable { selectedItem = film }.focusable(),
+                            contentAlignment = Alignment.BottomStart) {
+                            if (!film.logo.isNullOrBlank()) {
+                                AsyncImage(model = film.logo, contentDescription = film.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            } else {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Movie, contentDescription = null, tint = accent,
+                                        modifier = Modifier.size(48.dp))
                                 }
                             }
-                            Text("DÉCOUVRIR  →", color = accent, fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Box(Modifier.fillMaxWidth().height(100.dp).align(Alignment.BottomCenter)
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD05070D)))))
+                            Text(film.name, Modifier.align(Alignment.BottomStart).padding(12.dp),
+                                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                         }
                     }
                 }
             }
             "Séries" -> {
-                Text("À SUIVRE • ${visible.size} SÉRIES", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    contentPadding = PaddingValues(end = 18.dp, bottom = 14.dp)) {
+                LazyRow(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    contentPadding = PaddingValues(end = 12.dp, bottom = 4.dp)) {
                     items(visible, key = { "series:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
-                        Column(Modifier.width(230.dp).clickable { selectedItem = serie }.focusable(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.fillMaxWidth().height(145.dp), contentAlignment = Alignment.Center) {
-                                if (!serie.logo.isNullOrBlank()) {
-                                    AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
-                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                } else {
-                                    Icon(Icons.Default.Theaters, contentDescription = null, tint = accent,
-                                        modifier = Modifier.size(48.dp))
-                                }
-                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color(0xCC05070D)))))
-                                Text("SÉRIE", Modifier.align(Alignment.BottomStart).padding(10.dp),
-                                    color = accent, fontSize = 9.sp, fontWeight = FontWeight.Black,
-                                    letterSpacing = 1.5.sp)
+                        Box(Modifier.width(220.dp).fillMaxHeight().clickable { selectedItem = serie }.focusable(),
+                            contentAlignment = Alignment.BottomStart) {
+                            if (!serie.logo.isNullOrBlank()) {
+                                AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            } else {
+                                Icon(Icons.Default.Theaters, contentDescription = null, tint = accent,
+                                    modifier = Modifier.size(48.dp))
                             }
-                            Text(serie.groupName ?: serie.name.substringBefore(" • "), color = Color.White,
-                                fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                            Text("${serie.category}  •  VOIR LES ÉPISODES  →", color = Muted,
-                                fontSize = 10.sp, maxLines = 1)
+                            Box(Modifier.fillMaxWidth().height(90.dp).align(Alignment.BottomCenter)
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD05070D)))))
+                            Text(serie.groupName ?: serie.name.substringBefore(" • "),
+                                Modifier.align(Alignment.BottomStart).padding(12.dp),
+                                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                         }
                     }
                 }
