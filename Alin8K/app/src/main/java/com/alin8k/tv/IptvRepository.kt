@@ -88,27 +88,35 @@ object IptvRepository {
         val base = xtreamBase(source.address);
         val auth = xtreamAuth(source)
         val movies = if (source.loadMovies) try {
-            val array = JSONArray(getText("$base/player_api.php?$auth&action=get_vod_streams"))
+            // Stream the provider's VOD array one movie at a time. Do not keep the
+            // full response String and a second JSONArray copy in memory.
             val result = mutableListOf<TvChannel>()
-            for (i in 0 until array.length()) {
-                val item = array.optJSONObject(i) ?: continue
-                val id = item.optString("stream_id").takeUnless { it.isBlank() || it == "null" } ?: continue
-                val ext = safeExtension(item.optString("container_extension"), "mp4")
-                val name = item.optString("name").ifBlank { "فيلم" }
-                val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
-                val group = item.optString("category_name").ifBlank { "أفلام" }
-                result.add(TvChannel(
-                    name = name,
-                    url = "$base/movie/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$ext",
-                    category = "أفلام • $group",
-                    logo = logo,
-                    mediaKind = "movie",
-                    contentId = id,
-                    groupName = name,
-                    synopsis = item.optString("plot").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
-                    rating = item.optString("rating").takeIf { it.isNotBlank() && it != "null" },
-                    releaseYear = item.optString("releasedate").takeIf { it != "null" && it.length >= 4 }?.take(4)
-                ))
+            forEachJsonArrayObject("$base/player_api.php?$auth&action=get_vod_streams") { item ->
+                try {
+                    val id = item.optString("stream_id").takeUnless { it.isBlank() || it == "null" }
+                    if (id != null) {
+                        val ext = safeExtension(item.optString("container_extension"), "mp4")
+                        val name = item.optString("name").ifBlank { "فيلم" }
+                        val logo = item.optString("stream_icon").takeIf { it.startsWith("http", true) }
+                        val group = item.optString("category_name").ifBlank { "أفلام" }
+                        result.add(TvChannel(
+                            name = name,
+                            url = "$base/movie/${pathSegment(source.username)}/${pathSegment(source.password)}/$id.$ext",
+                            category = "أفلام • $group",
+                            logo = logo,
+                            mediaKind = "movie",
+                            contentId = id,
+                            groupName = name,
+                            synopsis = item.optString("plot").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+                            rating = item.optString("rating").takeIf { it.isNotBlank() && it != "null" },
+                            releaseYear = item.optString("releasedate").takeIf { it != "null" && it.length >= 4 }?.take(4)
+                        ))
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Skip a malformed movie but continue loading the remaining catalogue.
+                }
             }
             result
         } catch (cancelled: CancellationException) {
