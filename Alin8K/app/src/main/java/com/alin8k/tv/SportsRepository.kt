@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -44,7 +45,7 @@ data class SportsStanding(val position: String, val team: String, val logo: Stri
 
 object SportsRepository {
     suspend fun matches(league: SportsLeague): List<SportsMatch> = withContext(Dispatchers.IO) {
-        val root = request("https://site.api.espn.com/apis/site/v2/sports/soccer/\${league.code}/scoreboard")
+        val root = request("https://site.api.espn.com/apis/site/v2/sports/soccer/${league.code}/scoreboard")
         val events = root.optJSONArray("events") ?: return@withContext emptyList()
         buildList {
             for (i in 0 until events.length()) {
@@ -77,7 +78,7 @@ object SportsRepository {
     }
 
     suspend fun standings(league: SportsLeague): List<SportsStanding> = withContext(Dispatchers.IO) {
-        val root = request("https://site.api.espn.com/apis/v2/sports/soccer/\${league.code}/standings")
+        val root = request("https://site.api.espn.com/apis/v2/sports/soccer/${league.code}/standings")
         val result = mutableListOf<SportsStanding>()
         fun collect(node: JSONObject) {
             val entries = node.optJSONObject("standings")?.optJSONArray("entries")
@@ -149,13 +150,35 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
         (it.name + " " + it.category + " " + it.groupName.orEmpty())
             .contains(Regex("sport|football|soccer|bein|ssc|espn|eurosport|رياضة|كرة", RegexOption.IGNORE_CASE))
     } }
-    LaunchedEffect(selectedLeague, refreshKey) {
-        loading = true; error = null
-        try {
-            matches = SportsRepository.matches(selectedLeague)
-            if (selectedTab == "Classement") standings = SportsRepository.standings(selectedLeague)
-        } catch (e: Exception) { error = e.message ?: "Impossible de charger les données sportives" }
-        finally { loading = false }
+    val visibleMatches = when (selectedTab) {
+        "En direct" -> matches.filter { it.state == "in" }
+        "À venir" -> matches.filter { it.state == "pre" }
+        else -> matches
+    }
+    LaunchedEffect(selectedLeague, refreshKey, selectedTab) {
+        var firstLoad = true
+        while (true) {
+            if (firstLoad) {
+                loading = true
+                error = null
+            }
+            try {
+                matches = SportsRepository.matches(selectedLeague)
+                error = null
+            } catch (e: Exception) {
+                error = e.message ?: "Impossible de charger les données sportives"
+            }
+            if (selectedTab == "Classement") {
+                try {
+                    standings = SportsRepository.standings(selectedLeague)
+                } catch (e: Exception) {
+                    if (error == null) error = e.message ?: "Impossible de charger le classement"
+                }
+            }
+            loading = false
+            firstLoad = false
+            delay(if (selectedTab == "Classement") 300_000L else 60_000L)
+        }
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF061525))) {
         AsyncImage(model = selectedLeague.hero, contentDescription = null,
@@ -169,8 +192,8 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                     Column(Modifier.weight(1f)) {
                         Text("SPORTS", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                         Text(selectedLeague.name, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
-                        Text("\${selectedLeague.country} • Saison en cours", color = Color.White.copy(alpha = .86f), fontSize = 14.sp)
-                        Text("Explorez les matchs, les scores en direct et les classements.",
+                        Text("${selectedLeague.country} • Saison en cours", color = Color.White.copy(alpha = .86f), fontSize = 14.sp)
+                        Text("النتائج تتحدّث تلقائياً كل دقيقة • المباريات • المباشر • الترتيب",
                             color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
@@ -188,7 +211,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                 }
             }
             item {
-                Text("Football  •  \${sportLeagues.size} compétitions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Football  •  ${sportLeagues.size} compétitions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(sportLeagues, key = { it.code }) { league ->
@@ -212,7 +235,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    listOf("Matchs", "Classement").forEach { tab ->
+                    listOf("Matchs", "En direct", "À venir", "Classement").forEach { tab ->
                         FilterChip(selected = selectedTab == tab, onClick = {
                             selectedTab = tab
                             if (tab == "Classement" && standings.isEmpty()) refreshKey++
@@ -220,14 +243,18 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                     }
                 }
             }
-            if (selectedTab == "Matchs") {
+            if (selectedTab != "Classement") {
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = accent) }
                 error?.let { message -> item { Text("Données indisponibles : $message", color = Color(0xFFFFB4AB), fontSize = 12.sp) } }
-                if (!loading && error == null && matches.isEmpty()) item {
-                    Text("Aucun match programmé pour cette compétition aujourd’hui. Actualisez ou consultez les prochaines journées.",
-                        color = Color.White.copy(alpha = .75f), fontSize = 13.sp)
+                if (!loading && error == null && visibleMatches.isEmpty()) item {
+                    val emptyMessage = when (selectedTab) {
+                        "En direct" -> "لا توجد مباريات مباشرة في هذه اللحظة لهذه المنافسة."
+                        "À venir" -> "لا توجد مباريات قادمة ظاهرة حالياً."
+                        else -> "Aucun match programmé pour cette compétition aujourd’hui. Actualisez ou consultez les prochaines journées."
+                    }
+                    Text(emptyMessage, color = Color.White.copy(alpha = .75f), fontSize = 13.sp)
                 }
-                items(matches, key = { it.id }) { match ->
+                items(visibleMatches, key = { it.id }) { match ->
                     val live = match.state == "in"
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
                         .background(Color(0xCC10283D)).border(1.dp,
@@ -241,9 +268,9 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                         }
                         Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (match.homeScore != null && match.awayScore != null)
-                                Text("\${match.homeScore}  -  \${match.awayScore}", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                                Text("${match.homeScore}  -  ${match.awayScore}", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
                             else Text(match.kickoff, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text(if (live) "● EN DIRECT  \${match.status}" else match.status,
+                            Text(if (live) "● EN DIRECT  ${match.status}" else match.status,
                                 color = if (live) Color(0xFFFF737B) else Color.White.copy(alpha = .65f),
                                 fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
