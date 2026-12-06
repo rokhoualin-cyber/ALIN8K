@@ -308,7 +308,7 @@ object IptvRepository {
         if (expiration > 0L && expiration <= System.currentTimeMillis() / 1000L) {
             throw IllegalStateException("Abonnement Xtream expiré.")
         }
-        expiration.takeIf { it > 0L }
+        return expiration.takeIf { it > 0L }
     }
 
     private suspend fun loadXtreamLive(subscription: Subscription): List<TvChannel> = coroutineScope {
