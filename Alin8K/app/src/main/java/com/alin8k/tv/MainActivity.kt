@@ -1391,7 +1391,7 @@ fun HomePage(
         channels,
         HomeCatalog(emptyList(), emptyList(), emptyList(), emptyList())
     ) {
-        val liveItems = channels.filter { it.mediaKind == "live" }
+        val liveItems = channels.filter { it.mediaKind == "live" }.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }
         val sportItems = channels.filter {
             (it.name + " " + it.category + " " + it.groupName.orEmpty()).contains(
                 Regex("sport|football|soccer|bein|ssc|espn|eurosport|رياضة|كرة", RegexOption.IGNORE_CASE)
@@ -1465,7 +1465,7 @@ fun HomePage(
                 EmptyContent(if (loading) "Chargement du contenu…" else "Ajoutez un abonnement pour afficher les affiches et les titres.")
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 14.dp)) {
-                    items(data.take(30), key = { kind + ":" + it.url }) { item ->
+                    items(data.take(30), key = { "${kind}:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var focused by remember(item.url) { mutableStateOf(false) }
                         Column(
                             Modifier.width(if (compact) 112.dp else 150.dp)
@@ -1538,7 +1538,7 @@ fun HomePage(
                         SectionTitle("En direct", "CHAÎNES TV ET BOUQUETS")
                         if (live.isEmpty()) EmptyContent(if (loading) "Chargement des chaînes…" else "Ajoutez votre abonnement pour afficher les logos des chaînes en direct.")
                         else LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(live.take(40), key = { "live:" + it.url }) { channel ->
+                            items(live.take(40), key = { "live:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                                 var focused by remember(channel.url) { mutableStateOf(false) }
                                 Column(Modifier.width(if (compact) 88.dp else 112.dp)
                                     .clip(RoundedCornerShape(10.dp)).background(Color(0xB8172638))
@@ -1589,7 +1589,7 @@ fun HomePage(
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         SectionTitle("Sport", "CHAÎNES SPORTIVES")
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(sportChannels.take(30), key = { "sport:" + it.url }) { channel ->
+                            items(sportChannels.take(30), key = { "sport:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                                 var focused by remember(channel.url) { mutableStateOf(false) }
                                 Row(Modifier.width(if (compact) 175.dp else 220.dp).height(76.dp)
                                     .clip(RoundedCornerShape(10.dp)).background(Color(0xB8172638))
@@ -1606,8 +1606,8 @@ fun HomePage(
                         }
                     }
                 }
-                item { MediaRow("Documentaires", channels.filter { channelMatchesSection(it, "Documentaires") }, "documentary") }
-                item { MediaRow("Musique & Radio", channels.filter { it.mediaKind == "audio" }, "audio") }
+                item { MediaRow("Documentaires", channels.filter { channelMatchesSection(it, "Documentaires") }.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, "documentary") }
+                item { MediaRow("Musique & Radio", channels.filter { it.mediaKind == "audio" }.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, "audio") }
             }
 
             Column(
@@ -1735,7 +1735,7 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
                 color = Muted, fontSize = 12.sp)
             visible.isEmpty() -> Text("Aucun résultat correspondant.", color = Muted)
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                items(visible, key = { it.url }) { channel ->
+                items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().clickable { onPlay(channel) }.focusable().padding(vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
@@ -1921,7 +1921,7 @@ fun BrowsePage(onSelect: (String) -> Unit) {
 @androidx.media3.common.util.UnstableApi
 private fun playQuadChannels(context: android.content.Context, channels: List<TvChannel>) {
     PlaybackActivity.stopExistingPlayback()
-    val selected = channels.distinctBy { it.url }.take(4)
+    val selected = channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }.take(4)
     if (selected.size != 4) return
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putStringArrayListExtra("quad_urls", ArrayList(selected.map { it.url }))
