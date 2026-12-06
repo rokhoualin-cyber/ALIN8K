@@ -491,8 +491,12 @@ fun Alin8KApp() {
     var recentChannels by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadRecent()) }
     var customChannelLists by remember(activeProfile) { mutableStateOf(channelLibraryStore.loadCustomLists()) }
     var selectedSubscriptionId by rememberSaveable(activeProfile) {
-        mutableIntStateOf(profilePrefs.getInt("active_subscription_id:$activeProfile",
-            if (activeProfile == "Principal") appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getInt("active_subscription_id", 0) else 0))
+        mutableIntStateOf(
+            profilePrefs.getInt("active_subscription_id:$activeProfile",
+                if (activeProfile == "Principal") appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getInt("active_subscription_id", 0) else 0)
+                .takeIf { id -> id != 0 && subscriptions.any { it.id == id } }
+                ?: (subscriptions.firstOrNull()?.id ?: 0)
+        )
     }
     LaunchedEffect(subscriptions, activeProfile) { subscriptionStore.save(subscriptions) }
     LaunchedEffect(favoriteChannels, recentChannels, activeProfile) {
@@ -584,7 +588,8 @@ fun Alin8KApp() {
             val failures = mutableListOf<String>()
             val extraSources = mutableListOf<Subscription>()
             try {
-                subscriptions.forEach { source ->
+                // Load only the selected provider; never merge different subscriptions.
+                subscriptions.filter { it.id == selectedSubscriptionId }.forEach { source ->
                     try {
                         subscriptions = subscriptions.map {
                             if (it.id == source.id) it.copy(
@@ -665,7 +670,7 @@ fun Alin8KApp() {
     }
 
     // Credentials are part of the source identity: changing only a password must reload the playlist.
-    val sourceSignature = activeProfile + "|" + subscriptions.joinToString("|") {
+    val sourceSignature = activeProfile + "|active=" + selectedSubscriptionId + "|" + subscriptions.joinToString("|") {
         "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}"
     }
     LaunchedEffect(sourceSignature) {
@@ -677,10 +682,14 @@ fun Alin8KApp() {
             channelError = null
         }
     }
-    LaunchedEffect(subscriptions.map { it.id }) {
-        if (selectedSubscriptionId != 0 && subscriptions.none { it.id == selectedSubscriptionId }) {
+    LaunchedEffect(subscriptions.map { it.id }, activeProfile) {
+        if (subscriptions.isEmpty()) {
             selectedSubscriptionId = 0
             profilePrefs.edit().putInt("active_subscription_id:$activeProfile", 0).apply()
+        } else if (subscriptions.none { it.id == selectedSubscriptionId }) {
+            val nextId = subscriptions.first().id
+            selectedSubscriptionId = nextId
+            profilePrefs.edit().putInt("active_subscription_id:$activeProfile", nextId).apply()
         }
     }
 
@@ -3154,10 +3163,6 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             Text("SOURCES", color = Color(0xFFE9BE68), fontSize = 9.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                item {
-                    FilterChip(selected = selectedSubscriptionId == 0,
-                        onClick = { onSelectSubscription(0) }, label = { Text("Toutes") })
-                }
                 items(subscriptions, key = { it.id }) { sub ->
                     FilterChip(selected = selectedSubscriptionId == sub.id,
                         onClick = { onSelectSubscription(sub.id) },
