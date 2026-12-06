@@ -2995,6 +2995,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
 fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, loading: Boolean,
     error: String?, favorites: Set<String>, customLists: List<CustomChannelList>,
     onCustomListsChange: (List<CustomChannelList>) -> Unit,
+    notificationsEnabled: Boolean,
     selectedSubscriptionId: Int, onSelectSubscription: (Int) -> Unit,
     onToggleFavorite: (TvChannel) -> Unit, onLoad: () -> Unit,
     onPlayQuad: (List<TvChannel>) -> Unit, onPlay: (TvChannel) -> Unit) {
@@ -3018,7 +3019,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val pending = pendingProgramReminder
         pendingProgramReminder = null
-        if (granted && pending != null) {
+        if (granted && pending != null && notificationsEnabled) {
             if (!scheduleEpgProgramReminder(context, pending.first, pending.second)) {
                 android.widget.Toast.makeText(context, "تعذر ضبط التذكير لهذا البرنامج.", android.widget.Toast.LENGTH_SHORT).show()
             }
@@ -3027,7 +3028,9 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         }
     }
     val requestProgramReminder: (TvChannel, EpgProgram) -> Unit = { channel, program ->
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+        if (!notificationsEnabled) {
+            android.widget.Toast.makeText(context, "التنبيهات متوقفة من الإعدادات.", android.widget.Toast.LENGTH_SHORT).show()
+        } else if (android.os.Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             pendingProgramReminder = channel to program
