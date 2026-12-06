@@ -367,7 +367,11 @@ fun Alin8KApp() {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> appInForeground = true
+                Lifecycle.Event.ON_RESUME -> {
+                    appInForeground = true
+                    lastUserInteractionAt = System.currentTimeMillis()
+                    showScreensaver = false
+                }
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> appInForeground = false
                 else -> Unit
             }
