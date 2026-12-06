@@ -1518,7 +1518,6 @@ fun HomePage(
                         }
                     }
                 }
-                if (recentChannels.isNotEmpty()) item { MediaRow("Dernières chaînes regardées", recentChannels.take(5), "recent") }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionTitle("Streaming", "VOS PLATEFORMES PRÉFÉRÉES")
@@ -1581,9 +1580,9 @@ fun HomePage(
                     Box(
                         Modifier.size(if (compact) 42.dp else 50.dp)
                             .clip(CircleShape)
-                            .background(if (focused) Color(0xCC087FB8) else Color(0x55202D3B))
+                            .background(if (focused) Color(0xD9A96B22) else Color(0x66202D3B))
                             .border(if (focused) 2.dp else 1.dp,
-                                if (focused) Color(0xFF16C8FF) else Color.White.copy(alpha = .16f), CircleShape)
+                                if (focused) Color(0xFFE9BE68) else Color.White.copy(alpha = .16f), CircleShape)
                             .clickable { onSelect(entry.second) }
                             .onFocusChanged { focused = it.isFocused }.focusable(),
                         contentAlignment = Alignment.Center
