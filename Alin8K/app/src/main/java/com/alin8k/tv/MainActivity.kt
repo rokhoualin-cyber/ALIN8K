@@ -61,7 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusGroup
@@ -698,13 +699,13 @@ fun Alin8KApp() {
                             showScreensaver = false
                             true
                         } else {
-                            when (event.nativeKeyEvent.keyCode) {
-                                android.view.KeyEvent.KEYCODE_MENU -> { showSectionDirectory = true; true }
-                                android.view.KeyEvent.KEYCODE_SEARCH -> { navigateToSection("Recherche"); true }
-                                android.view.KeyEvent.KEYCODE_F1 -> { navigateToSection("TV en direct"); true }
-                                android.view.KeyEvent.KEYCODE_F2 -> { navigateToSection("Films"); true }
-                                android.view.KeyEvent.KEYCODE_F3 -> { navigateToSection("Séries"); true }
-                                android.view.KeyEvent.KEYCODE_F4 -> { navigateToSection("Sport"); true }
+                            when (event.key) {
+                                androidx.compose.ui.input.key.Key.Menu -> { showSectionDirectory = true; true }
+                                androidx.compose.ui.input.key.Key.Search -> { navigateToSection("Recherche"); true }
+                                androidx.compose.ui.input.key.Key.F1 -> { navigateToSection("TV en direct"); true }
+                                androidx.compose.ui.input.key.Key.F2 -> { navigateToSection("Films"); true }
+                                androidx.compose.ui.input.key.Key.F3 -> { navigateToSection("Séries"); true }
+                                androidx.compose.ui.input.key.Key.F4 -> { navigateToSection("Sport"); true }
                                 else -> false
                             }
                         }
