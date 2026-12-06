@@ -2431,8 +2431,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                             "remote" -> Icons.Default.Keyboard
                             else -> Icons.Default.Info
                         }
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(if (active) Color(0x332F2618) else Color.Transparent)
+                        Row(Modifier.fillMaxWidth().background(if (active) Color(0x332F2618) else Color.Transparent)
                             .clickable { expanded = if (active) "" else key }
                             .padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -2458,7 +2457,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
 
 
         if (expanded == "profiles") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(50)).background(Color(profileColor)),
@@ -2677,7 +2676,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             val prefs = remember(context) { context.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
             var autoStart by rememberSaveable { mutableStateOf(prefs.getBoolean("player_auto_start", true)) }
             var aspectMode by rememberSaveable { mutableStateOf(prefs.getString("player_aspect_mode", "fit") ?: "fit") }
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Lecteur vidéo ROKHOU", color = Color.White, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -2712,7 +2711,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Réseau mobile connecté"
                 else -> "Réseau connecté"
             }
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Horloge numérique et état de connexion", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("État réseau actuel : $networkLabel", color = if (capabilities == null) Pink else Color(0xFFE9BE68), fontSize = 12.sp)
                 Text("L’horloge de l’accueil utilise l’heure locale de votre appareil.", color = Muted, fontSize = 11.sp)
@@ -2721,7 +2720,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
 
 
         if (expanded == "network") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Diagnostic de connexion", color = Color.White, fontWeight = FontWeight.Bold)
                 Button(onClick = {
                     diagnosticScope.launch {
@@ -2765,7 +2764,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
 
 
         if (expanded == "security") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
                 Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour verrouiller les rubriques choisies.", color = Muted, fontSize = 11.sp)
                 Button(onClick = { pinCurrent = ""; pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
@@ -2803,7 +2802,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 }
             }
             if (subscriptions.isEmpty()) {
-                Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().background(Color.Transparent).padding(28.dp), contentAlignment = Alignment.Center) {
                     Text("Aucune source. Ajoutez votre abonnement pour commencer.", color = Muted)
                 }
             } else {
@@ -2825,7 +2824,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     subscriptions.forEach { sub ->
-                        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp))
+                        Column(Modifier.fillMaxWidth().background(Color.Transparent)
                             .border(1.dp, Purple.copy(.3f), RoundedCornerShape(16.dp)).padding(15.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -2866,7 +2865,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
 
 
         if (expanded == "screensaver") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("شاشة توقف سينمائية", color = Color.White, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2889,7 +2888,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         }
 
         if (expanded == "backup") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("نسخة احتياطية مشفّرة", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("تحفظ الاشتراكات وبيانات الدخول والمفضلة وسجل المشاهدة والقوائم المخصصة والثيم والخلفية وإعدادات التطبيق للملف الشخصي الحالي.",
@@ -2910,7 +2909,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         }
 
         if (expanded == "notifications") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("إدارة التنبيهات", color = Color.White, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2928,7 +2927,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         }
 
         if (expanded == "remote") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("اختصارات جهاز التحكم", color = Color.White, fontWeight = FontWeight.Bold)
                 listOf(
@@ -2951,7 +2950,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         }
 
         if (expanded == "system") {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Launcher Android TV", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("Définissez ROKHOU CINEMA comme écran d’accueil depuis les paramètres Android de votre téléviseur.", color = Muted, fontSize = 11.sp)
                 Button(onClick = {
