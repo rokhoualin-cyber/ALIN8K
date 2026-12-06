@@ -2769,23 +2769,39 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         } else when (title) {
             "Films" -> {
-                Text("À L’AFFICHE • ${visible.size} TITRES", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(22.dp),
-                    contentPadding = PaddingValues(end = 12.dp, bottom = 12.dp)) {
+                Text("SÉLECTION CINÉMA • ${visible.size} FILMS", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    contentPadding = PaddingValues(end = 20.dp, bottom = 16.dp)) {
                     items(visible, key = { it.url }) { film ->
-                        Column(Modifier.width(150.dp).clickable { selectedItem = film }.focusable(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
-                                modifier = Modifier.fillMaxWidth().height(210.dp), contentScale = ContentScale.Crop)
-                            else Box(Modifier.fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Movie, contentDescription = null, tint = accent, modifier = Modifier.size(40.dp))
+                        Column(Modifier.width(238.dp).clickable { selectedItem = film }.focusable(),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.BottomStart) {
+                                if (!film.logo.isNullOrBlank()) {
+                                    AsyncImage(model = film.logo, contentDescription = film.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Movie, contentDescription = null, tint = accent,
+                                            modifier = Modifier.size(54.dp))
+                                    }
+                                }
+                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color(0xDD05070D)))))
+                                Column(Modifier.fillMaxWidth().padding(13.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("À L’AFFICHE", color = accent, fontSize = 9.sp,
+                                        fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                                    Text(film.name, color = Color.White, fontSize = 17.sp,
+                                        fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .8f), fontSize = 10.sp) }
+                                        film.rating?.let { Text("★ $it", color = accent, fontSize = 10.sp) }
+                                    }
+                                }
                             }
-                            Text(film.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                film.releaseYear?.let { Text(it, color = Muted, fontSize = 10.sp) }
-                                film.rating?.let { Text("★ $it", color = accent, fontSize = 10.sp) }
-                            }
+                            Text("DÉCOUVRIR  →", color = accent, fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                         }
                     }
                 }
