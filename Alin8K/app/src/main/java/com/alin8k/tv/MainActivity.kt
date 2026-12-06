@@ -344,12 +344,8 @@ fun Alin8KApp() {
     var selectedBackgroundIndex by rememberSaveable {
         mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(cinemaBackgrounds.indices))
     }
-    var backgroundAutoRotate by rememberSaveable {
-        mutableStateOf(uiPreferences.getBoolean("cinema_background_auto_rotate", false))
-    }
-    var backgroundRotationSeconds by rememberSaveable {
-        mutableIntStateOf(uiPreferences.getInt("cinema_background_rotation_seconds", 60).let { if (it == 30) 30 else 60 })
-    }
+    var backgroundAutoRotate by rememberSaveable { mutableStateOf(true) }
+    var backgroundRotationSeconds by rememberSaveable { mutableIntStateOf(30) }
     var screensaverEnabled by rememberSaveable {
         mutableStateOf(uiPreferences.getBoolean("screensaver_enabled", true))
     }
@@ -382,11 +378,15 @@ fun Alin8KApp() {
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
-    LaunchedEffect(backgroundAutoRotate, backgroundRotationSeconds, selected, selectedBackgroundIndex, appInForeground) {
-        if (backgroundAutoRotate && selected in setOf("Accueil", "TV en direct", "Films", "Séries") && appInForeground) {
-            delay(backgroundRotationSeconds * 1000L)
+    LaunchedEffect(selected, selectedBackgroundIndex, appInForeground) {
+        if (selected in setOf("Accueil", "TV en direct", "Films", "Séries") && appInForeground) {
+            delay(30_000L)
             selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
-            uiPreferences.edit().putInt("cinema_background_index", selectedBackgroundIndex).apply()
+            uiPreferences.edit()
+                .putInt("cinema_background_index", selectedBackgroundIndex)
+                .putBoolean("cinema_background_auto_rotate", true)
+                .putInt("cinema_background_rotation_seconds", 30)
+                .apply()
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
