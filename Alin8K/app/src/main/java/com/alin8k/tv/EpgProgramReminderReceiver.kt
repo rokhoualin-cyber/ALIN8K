@@ -28,6 +28,8 @@ fun scheduleEpgProgramReminder(context: Context, channel: TvChannel, program: Ep
 
 class EpgProgramReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!context.getSharedPreferences("alin8k_ui", Context.MODE_PRIVATE)
+                .getBoolean("notifications_enabled", true)) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "rokhou_epg_reminders"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
