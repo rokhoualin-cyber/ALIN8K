@@ -833,14 +833,13 @@ fun Alin8KApp() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(themeBackground(selectedTheme)))) {
-            if (selected != "Accueil") {
-                SectionBackdrop(
-                    if (selected == "Coran" && quranSection != null) quranSection!! else selected,
-                    selectedBackgroundUrl
-                )
-            }
+            // The selected cinematic image is the full-screen backdrop on Home and every section.
+            SectionBackdrop(
+                if (selected == "Coran" && quranSection != null) quranSection!! else selected,
+                selectedBackgroundUrl
+            )
             Column(
-                Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.padding(end = 78.dp))
+                Modifier.fillMaxSize().padding(end = 78.dp)
                 .onPreviewKeyEvent { event ->
                     if (event.key == androidx.compose.ui.input.key.Key.Unknown) false
                     else {
@@ -1174,7 +1173,7 @@ fun Alin8KApp() {
                 }
             }
         }
-            if (selected != "Accueil") Column(
+            Column(
                 Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
                     .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
