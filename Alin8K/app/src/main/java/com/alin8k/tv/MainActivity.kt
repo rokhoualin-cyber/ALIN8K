@@ -849,11 +849,13 @@ fun Alin8KApp() {
                                 subscriptions = subscriptions.map { if (it.id == item.id) it.copy(status = "Vérification…") else it }
                                 try {
                                     IptvRepository.checkConnection(item)
+                                    val expiryTimestamp = IptvRepository.getExpiryTimestamp(item)
                                     subscriptions = subscriptions.map {
                                         if (it.id == item.id) it.copy(
                                             status = "Connexion réussie",
                                             isWorking = true,
-                                            lastTestAt = System.currentTimeMillis()
+                                            lastTestAt = System.currentTimeMillis(),
+                                            expiresAt = expiryTimestamp ?: it.expiresAt
                                         ) else it
                                     }
                                 } catch (e: kotlinx.coroutines.CancellationException) {
