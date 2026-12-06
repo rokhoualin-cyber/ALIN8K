@@ -77,7 +77,7 @@ object EpgRepository {
                             endTimeMillis = endMillis
                         ))
                     }
-                }
+                } .sortedBy { it.startTimeMillis ?: Long.MAX_VALUE }
             } finally {
                 connection.disconnect()
             }
@@ -128,7 +128,7 @@ object EpgRepository {
                 }
                 event = parser.next()
             }
-            return results
+            return results.sortedBy { it.startTimeMillis ?: Long.MAX_VALUE }
         } finally {
             connection.disconnect()
         }
