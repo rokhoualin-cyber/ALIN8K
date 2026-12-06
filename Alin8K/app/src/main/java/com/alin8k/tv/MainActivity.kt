@@ -2183,7 +2183,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     onScreensaverEnabledChange: (Boolean) -> Unit, onScreensaverTimeoutChange: (Int) -> Unit,
     notificationsEnabled: Boolean, onNotificationsEnabledChange: (Boolean) -> Unit,
     backupData: RokhouBackupData, onRestoreBackup: (RokhouBackupData) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf("") }
+    var expanded by rememberSaveable { mutableStateOf("themes") }
     val context = LocalContext.current
     val profileAppearancePrefs = remember(context) {
         context.getSharedPreferences("rokhou_profile_appearance", android.content.Context.MODE_PRIVATE)
@@ -3419,7 +3419,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         }
                     }
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(visibleChannels, key = { it.url }) { channel ->
+                        items(visibleChannels, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                             val quad = quadSelection.any { it.url == channel.url }
                             val preview = selectedPreview?.url == channel.url
                             var focused by remember { mutableStateOf(false) }
