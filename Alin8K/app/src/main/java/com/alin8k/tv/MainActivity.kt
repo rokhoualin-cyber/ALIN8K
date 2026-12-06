@@ -427,6 +427,7 @@ fun Alin8KApp() {
     }
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.takeIf { it in themeNames } ?: "GOLDEN CINEMA") }
     val uiPreferences = remember(appContext) { appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
+    var selectedLanguage by rememberSaveable { mutableStateOf(uiPreferences.getString("app_language", "fr")?.takeIf { it in setOf("fr", "ar", "en") } ?: "fr") }
     var selectedBackgroundIndex by rememberSaveable {
         mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(cinemaBackgrounds.indices))
     }
@@ -932,6 +933,8 @@ fun Alin8KApp() {
                 }
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, backgroundIndex = selectedBackgroundIndex,
+                        selectedLanguage = selectedLanguage,
+                        onLanguageChange = { language -> selectedLanguage = language; uiPreferences.edit().putString("app_language", language).apply() },
                         screensaverEnabled = screensaverEnabled,
                         screensaverTimeoutMinutes = screensaverTimeoutMinutes,
                         onScreensaverEnabledChange = { enabled -> screensaverEnabled = enabled; uiPreferences.edit().putBoolean("screensaver_enabled", enabled).apply() },
@@ -2350,6 +2353,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     screensaverEnabled: Boolean, screensaverTimeoutMinutes: Int,
     onScreensaverEnabledChange: (Boolean) -> Unit, onScreensaverTimeoutChange: (Int) -> Unit,
     notificationsEnabled: Boolean, onNotificationsEnabledChange: (Boolean) -> Unit,
+    selectedLanguage: String, onLanguageChange: (String) -> Unit,
     backupData: RokhouBackupData, onRestoreBackup: (RokhouBackupData) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf("themes") }
     val context = LocalContext.current
@@ -2423,6 +2427,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         Text("Tout votre univers, organisé simplement.", color = Muted, fontSize = 12.sp)
 
         val settingsGroups = listOf(
+            "LANGUE & RÉGION" to listOf(Triple("language", "LANGUE", "Français • العربية • English")),
             "PROFILS & PROTECTION" to listOf(
                 Triple("profiles", "PROFILS", "Utilisateurs"),
                 Triple("security", "SÉCURITÉ", "Code PIN")
@@ -2452,6 +2457,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     settingsTiles.forEach { (key, title, subtitle) ->
                         val active = expanded == key
                         val tileIcon = when (key) {
+                            "language" -> Icons.Default.Language
                             "profiles" -> Icons.Default.People
                             "themes" -> Icons.Default.Palette
                             "playback" -> Icons.Default.PlayCircle
@@ -2667,6 +2673,44 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             }
         }
 
+
+        if (expanded == "language") {
+            Text("LANGUE DE L’APPLICATION", color = Color(0xFFE9BE68), fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("Choisissez la langue. Votre choix est enregistré automatiquement.",
+                color = Muted, fontSize = 11.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                listOf(
+                    Triple("fr", "Français", "FR"),
+                    Triple("ar", "العربية", "AR"),
+                    Triple("en", "English", "EN")
+                ).forEach { (code, name, shortCode) ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selectedLanguage == code) Color(0x332F2618) else Panel)
+                            .border(if (selectedLanguage == code) 1.dp else 0.dp,
+                                if (selectedLanguage == code) Color(0xFFE9BE68) else Color.Transparent,
+                                RoundedCornerShape(12.dp))
+                            .clickable { onLanguageChange(code) }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(shortCode, color = Color(0xFFE9BE68), fontWeight = FontWeight.Black,
+                            fontSize = 12.sp, modifier = Modifier.width(28.dp))
+                        Text(name, color = Color.White, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f))
+                        if (selectedLanguage == code) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = "Selected",
+                                tint = Color(0xFFE9BE68))
+                        }
+                    }
+                }
+            }
+            Text("La sélection est sauvegardée sur cet appareil. L’application sera localisée progressivement dans les trois langues.",
+                color = Muted, fontSize = 10.sp)
+        }
 
         if (expanded == "playback") {
             val context = LocalContext.current
