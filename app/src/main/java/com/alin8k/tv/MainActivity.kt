@@ -2791,24 +2791,32 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Séries" -> {
-                Text("VOTRE SÉLECTION • SAISONS ET ÉPISODES", color = accent, fontSize = 9.sp,
-                    letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Text("À SUIVRE • ${visible.size} SÉRIES", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    contentPadding = PaddingValues(end = 18.dp, bottom = 14.dp)) {
                     items(visible, key = { "series:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
-                        Row(Modifier.fillMaxWidth().clickable { selectedItem = serie }.focusable().padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
-                                modifier = Modifier.size(width = 132.dp, height = 82.dp), contentScale = ContentScale.Crop)
-                            else Icon(Icons.Default.Theaters, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
-                            Spacer(Modifier.width(15.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(serie.groupName ?: serie.name.substringBefore(" • "), color = Color.White,
-                                    fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                                Text(serie.category, color = Muted, fontSize = 10.sp, maxLines = 2)
-                                Text("VOIR LES ÉPISODES  →", color = accent, fontSize = 9.sp, letterSpacing = 1.sp)
+                        Column(Modifier.width(230.dp).clickable { selectedItem = serie }.focusable(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.fillMaxWidth().height(145.dp), contentAlignment = Alignment.Center) {
+                                if (!serie.logo.isNullOrBlank()) {
+                                    AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else {
+                                    Icon(Icons.Default.Theaters, contentDescription = null, tint = accent,
+                                        modifier = Modifier.size(48.dp))
+                                }
+                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color(0xCC05070D)))))
+                                Text("SÉRIE", Modifier.align(Alignment.BottomStart).padding(10.dp),
+                                    color = accent, fontSize = 9.sp, fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.5.sp)
                             }
+                            Text(serie.groupName ?: serie.name.substringBefore(" • "), color = Color.White,
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Text("${serie.category}  •  VOIR LES ÉPISODES  →", color = Muted,
+                                fontSize = 10.sp, maxLines = 1)
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .22f)))
                     }
                 }
             }
