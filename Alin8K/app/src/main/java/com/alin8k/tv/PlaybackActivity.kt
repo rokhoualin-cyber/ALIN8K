@@ -146,12 +146,12 @@ class PlaybackActivity : ComponentActivity() {
             "zoom" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
-        // Movies use the whole display; zoom crops only the excess edges to avoid letterboxing.
-        val effectiveResizeMode = if (movieMode) {
-            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-        } else resizeMode
+        // Apply the selected aspect mode consistently to live TV, films, series and quad view.
+        val effectiveResizeMode = resizeMode
+        val initialPlaybackSpeed = playbackPrefs.getFloat("player_speed", 1.0f).coerceIn(0.5f, 2.0f)
         streams.forEach { url ->
             players.add(ExoPlayer.Builder(this).build().also { player ->
+                player.setPlaybackSpeed(initialPlaybackSpeed)
                 player.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         val attempt = (retryAttempts[player] ?: 0) + 1
@@ -202,7 +202,7 @@ class PlaybackActivity : ComponentActivity() {
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
             var expandedTile by remember { mutableIntStateOf(-1) }
             var quadOrder by remember { mutableStateOf(listOf(0, 1, 2, 3)) }
-            var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
+            var playbackSpeed by remember { mutableFloatStateOf(initialPlaybackSpeed) }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 if (movieMode && streams.size == 1) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -259,7 +259,10 @@ class PlaybackActivity : ComponentActivity() {
                         PlaybackSpeedControl(
                             player = players.first(),
                             playbackSpeed = playbackSpeed,
-                            onSpeedChange = { playbackSpeed = it },
+                            onSpeedChange = {
+                                playbackSpeed = it
+                                playbackPrefs.edit().putFloat("player_speed", it).apply()
+                            },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
                                 .padding(top = 58.dp, end = 8.dp)
                                 .background(Color(0x99000000), RoundedCornerShape(22.dp))
@@ -306,7 +309,10 @@ class PlaybackActivity : ComponentActivity() {
                         PlaybackSpeedControl(
                             player = players.first(),
                             playbackSpeed = playbackSpeed,
-                            onSpeedChange = { playbackSpeed = it },
+                            onSpeedChange = {
+                                playbackSpeed = it
+                                playbackPrefs.edit().putFloat("player_speed", it).apply()
+                            },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                         playbackError?.let { message ->
