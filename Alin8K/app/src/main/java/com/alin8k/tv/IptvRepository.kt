@@ -79,12 +79,15 @@ object IptvRepository {
     /** Loads VOD and series content separately so live channels can appear immediately. */
     suspend fun loadExtras(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
         val source = normalizeSubscription(subscription)
-        if (source.type == "Stalker") return@withContext loadStalkerExtras(source)
+        if (!source.loadMovies && !source.loadSeries) return@withContext emptyList()
+        if (source.type == "Stalker") return@withContext loadStalkerExtras(
+            source, loadMovies = source.loadMovies, loadSeries = source.loadSeries
+        )
         if (source.type != "Xtream") return@withContext emptyList()
 
         val base = xtreamBase(source.address);
         val auth = xtreamAuth(source)
-        val movies = try {
+        val movies = if (source.loadMovies) try {
             val array = JSONArray(getText("$base/player_api.php?$auth&action=get_vod_streams"))
             val result = mutableListOf<TvChannel>()
             for (i in 0 until array.length()) {
@@ -114,7 +117,7 @@ object IptvRepository {
             emptyList()
         }
 
-        val seriesEpisodes = try {
+        val seriesEpisodes = if (source.loadSeries) try {
             val seriesJson = JSONArray(getText("$base/player_api.php?$auth&action=get_series"))
             // Read every series returned by the provider. The semaphore limits simultaneous
             // requests only; it does not limit the number of series or episodes loaded.
@@ -460,7 +463,9 @@ object IptvRepository {
     }
 
     /** Loads every Stalker VOD movie and every available series episode across all pages. */
-    private fun loadStalkerExtras(subscription: Subscription): List<TvChannel> {
+    private fun loadStalkerExtras(
+        subscription: Subscription, loadMovies: Boolean, loadSeries: Boolean
+    ): List<TvChannel> {
         val base = subscription.address.trimEnd('/')
         val mac = subscription.username.trim().uppercase()
         require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
@@ -529,7 +534,7 @@ object IptvRepository {
         }
 
         val result = mutableListOf<TvChannel>()
-        for (movie in allPages("vod")) {
+        if (loadMovies) for (movie in allPages("vod")) {
             if (movie.optString("is_series") == "1" || movie.optBoolean("is_series")) continue
             val name = movie.optString("name")
             if (name.isBlank()) continue
@@ -544,7 +549,7 @@ object IptvRepository {
                 synopsis = movie.optString("description").takeIf { it.isNotBlank() && it != "null" }.orEmpty()))
         }
 
-        for (series in allPages("series")) {
+        if (loadSeries) for (series in allPages("series")) {
             val seriesId = series.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: continue
             val seriesName = series.optString("name").ifBlank { "مسلسل $seriesId" }
             val cover = series.optString("screenshot_uri").takeIf { it.startsWith("http", true) }

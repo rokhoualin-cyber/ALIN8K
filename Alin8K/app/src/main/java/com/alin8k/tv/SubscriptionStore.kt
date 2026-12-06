@@ -65,6 +65,9 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
                 put("channelCount", item.channelCount)
                 if (item.lastTestAt == null) put("lastTestAt", JSONObject.NULL) else put("lastTestAt", item.lastTestAt)
                 if (item.expiresAt == null) put("expiresAt", JSONObject.NULL) else put("expiresAt", item.expiresAt)
+                put("loadLive", item.loadLive)
+                put("loadMovies", item.loadMovies)
+                put("loadSeries", item.loadSeries)
             })
         }
         val encryptedResult = runCatching { encrypt(array.toString()) }
@@ -92,7 +95,10 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
                 isWorking = if (o.isNull("isWorking")) null else o.optBoolean("isWorking"),
                 channelCount = o.optInt("channelCount", 0),
                 lastTestAt = if (o.isNull("lastTestAt")) null else o.optLong("lastTestAt"),
-                expiresAt = if (o.isNull("expiresAt")) null else o.optLong("expiresAt")
+                expiresAt = if (o.isNull("expiresAt")) null else o.optLong("expiresAt"),
+                loadLive = o.optBoolean("loadLive", true),
+                loadMovies = o.optBoolean("loadMovies", true),
+                loadSeries = o.optBoolean("loadSeries", true)
             ))
         }
     }

@@ -364,7 +364,10 @@ data class Subscription(
     val channelCount: Int = 0,
     val lastTestAt: Long? = null,
     val xmltvUrl: String = "",
-    val expiresAt: Long? = null
+    val expiresAt: Long? = null,
+    val loadLive: Boolean = true,
+    val loadMovies: Boolean = true,
+    val loadSeries: Boolean = true
 )
 
 private val sections = listOf(
@@ -659,7 +662,19 @@ fun Alin8KApp() {
                                 isWorking = null
                             ) else it
                         }
-                        val liveChannels = IptvRepository.load(source)
+                        val loadedSourceContent = when (source.type) {
+                            "M3U" -> if (source.loadLive || source.loadMovies || source.loadSeries) {
+                                IptvRepository.load(source).filter { item ->
+                                    when (item.mediaKind) {
+                                        "movie" -> source.loadMovies
+                                        "series_episode" -> source.loadSeries
+                                        else -> source.loadLive
+                                    }
+                                }
+                            } else emptyList()
+                            else -> if (source.loadLive) IptvRepository.load(source) else emptyList()
+                        }
+                        val liveChannels = loadedSourceContent
                         val expiryTimestamp = if (source.type == "Xtream") {
                             try {
                                 IptvRepository.getExpiryTimestamp(source)
@@ -673,8 +688,10 @@ fun Alin8KApp() {
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
 
                         // Queue VOD and series work; one background worker processes sources sequentially.
-                        if (source.type == "Xtream" || source.type == "Stalker") extraSources.add(source)
-                        if (liveChannels.isEmpty() && source.type != "Xtream") {
+                        if ((source.type == "Xtream" || source.type == "Stalker") &&
+                            (source.loadMovies || source.loadSeries)) extraSources.add(source)
+                        if (source.loadLive && liveChannels.none { it.mediaKind == "live" } &&
+                            source.type != "Xtream" && source.type != "M3U") {
                             throw IllegalStateException("Le fournisseur n'a retourné aucun contenu.")
                         }
                         subscriptions = subscriptions.map {
@@ -2980,6 +2997,9 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     var username by rememberSaveable { mutableStateOf(existing?.username ?: "") }
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
     var xmltvUrl by rememberSaveable { mutableStateOf(existing?.xmltvUrl ?: "") }
+    var loadLive by rememberSaveable { mutableStateOf(existing?.loadLive ?: true) }
+    var loadMovies by rememberSaveable { mutableStateOf(existing?.loadMovies ?: true) }
+    var loadSeries by rememberSaveable { mutableStateOf(existing?.loadSeries ?: true) }
     var validationError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
     // Parse a complete provider URL when it is pasted or scanned, instead of
@@ -3098,6 +3118,19 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                         else validationError = "Le presse-papiers est vide."
                     }) { Text("Coller le mot de passe") }
                 }
+                Text("Contenu à charger", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = loadLive, onCheckedChange = { loadLive = it })
+                    Text("TV en direct", color = Color.White, modifier = Modifier.weight(1f))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = loadMovies, onCheckedChange = { loadMovies = it })
+                    Text("Films", color = Color.White, modifier = Modifier.weight(1f))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = loadSeries, onCheckedChange = { loadSeries = it })
+                    Text("Séries", color = Color.White, modifier = Modifier.weight(1f))
+                }
                 validationError?.let { Text(it, color = Pink, fontSize = 12.sp) }
                 Text(
                     when (type) { "M3U" -> "Collez l’URL complète de votre playlist M3U/M3U8."; "Stalker" -> "Saisissez l’URL du portail et l’adresse MAC de votre appareil."; else -> "Saisissez le serveur et vos identifiants Xtream." },
@@ -3145,7 +3178,10 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     else -> onSave(Subscription(
                         existing?.id ?: 0, cleanName, finalType, finalAddress,
                         finalUser, finalPassword, "Enregistré • à vérifier",
-                        xmltvUrl = if (finalType == "M3U") xmltvUrl.trim() else existing?.xmltvUrl.orEmpty()
+                        xmltvUrl = if (finalType == "M3U") xmltvUrl.trim() else existing?.xmltvUrl.orEmpty(),
+                        loadLive = loadLive,
+                        loadMovies = loadMovies,
+                        loadSeries = loadSeries
                     ))
                 }
             }) { Text("Enregistrer") }
