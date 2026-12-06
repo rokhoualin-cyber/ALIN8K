@@ -807,6 +807,7 @@ fun Alin8KApp() {
                     "AI CINEMA" -> AiCinemaPage(
                         channels = activeChannels.filter { it.mediaKind == "movie" || it.mediaKind == "series_episode" },
                         recentChannels = recentChannels,
+                        favoriteChannels = favoriteChannels,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
@@ -898,7 +899,8 @@ fun Alin8KApp() {
                         onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, queue, activeProfile)
-                        }
+                        },
+                        subscriptions = subscriptions
                     )
                     else -> if (selected.startsWith("Plateforme: ")) PlatformPage(
                         platform = selected.removePrefix("Plateforme: "), channels = activeChannels, loading = loadingChannels,
@@ -3311,11 +3313,29 @@ private fun rokhSearchTerms(query: String): List<String> {
 }
 
 @Composable
-fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>, onPlay: (TvChannel) -> Unit, onOpenSearch: () -> Unit) {
+fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
+    favoriteChannels: List<TvChannel> = emptyList(),
+    onPlay: (TvChannel) -> Unit, onOpenSearch: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val suggestions = remember(channels, recentChannels) {
-        val categories = recentChannels.take(5).map { it.category.substringBefore(" • ") }.filter { it.isNotBlank() }
-        (channels.filter { item -> categories.any { item.category.contains(it, true) } } + channels).distinctBy { it.url }.take(12)
+    val suggestions = remember(channels, recentChannels, favoriteChannels) {
+        val taste = (recentChannels + favoriteChannels).distinctBy { it.url }.take(30)
+        val preferredCategories = taste.map { it.category.substringBefore(" • ").trim() }
+            .filter { it.isNotBlank() }.groupingBy { it.lowercase(Locale.ROOT) }.eachCount()
+        val preferredWords = taste.flatMap { item ->
+            normalizeCountryText("${item.name} ${item.category} ${item.synopsis}")
+                .split(" ").filter { it.length >= 4 }
+        }.groupingBy { it }.eachCount()
+        val alreadyWatched = recentChannels.map { it.url }.toSet()
+        channels.filterNot { it.url in alreadyWatched }.map { candidate ->
+            val category = candidate.category.substringBefore(" • ").trim().lowercase(Locale.ROOT)
+            val categoryScore = (preferredCategories[category] ?: 0) * 5
+            val words = normalizeCountryText("${candidate.name} ${candidate.category} ${candidate.synopsis}")
+                .split(" ").filter { it.length >= 4 }.toSet()
+            val contentScore = words.sumOf { preferredWords[it] ?: 0 }
+            val ratingScore = candidate.rating?.toFloatOrNull()?.coerceAtMost(10f)?.div(10f) ?: 0f
+            candidate to (categoryScore + contentScore + ratingScore)
+        }.sortedByDescending { it.second }.map { it.first }.take(12)
+            .ifEmpty { channels.take(12) }
     }
     val results = remember(query, channels) {
         val terms = normalizeCountryText(query).split(" ").filter { it.length > 1 }
@@ -3344,12 +3364,17 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>, onP
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable(onClick = onOpenSearch).focusable().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.ManageSearch, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("البحث في كامل المكتبة", color = Color.White, fontWeight = FontWeight.Bold)
             }
-            Text("اقتراحات من مكتبتك", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+            Text("اقتراحات تناسب ذوقك", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+        Text("نرتّبها حسب الأنواع والأعمال التي شاهدتها أو أضفتها للمفضلة.", color = Muted, fontSize = 10.sp)
             suggestions.forEach { item ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { onPlay(item) }.focusable().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.size(56.dp, 72.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
                     Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) { Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold); Text(item.category, color = Muted, fontSize = 10.sp) }
+                    Column(Modifier.weight(1f)) {
+                        Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(item.category, color = Muted, fontSize = 10.sp)
+                        Text("مقترح حسب سجلّك", color = Color(0xFFE9BE68), fontSize = 9.sp)
+                    }
                     Icon(Icons.Default.PlayArrow, null, tint = Color(0xFFE9BE68))
                 }
             }
@@ -3659,9 +3684,16 @@ fun GlobalSearchPage(
 @Composable
 fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean, error: String?,
     favorites: Set<String>, onToggleFavorite: (TvChannel) -> Unit,
-    onLoad: () -> Unit, onPlay: (TvChannel, List<TvChannel>) -> Unit) {
+    onLoad: () -> Unit, onPlay: (TvChannel, List<TvChannel>) -> Unit,
+    subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
+    var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
+    var details by remember { mutableStateOf<MediaMetadata?>(null) }
+    var detailsLoading by remember { mutableStateOf(false) }
+    var detailsError by remember { mutableStateOf<String?>(null) }
+    val detailsScope = rememberCoroutineScope()
+    val context = LocalContext.current
     val isSeries = title == "Séries"
     val matching = rememberOffMain(listOf(channels, title), emptyList()) {
         channels.filter { channelMatchesSection(it, title) }
@@ -3760,6 +3792,24 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(onClick = { onPlay(film, matching) }) {
                                     Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("REGARDER")
+                                }
+                                OutlinedButton(onClick = {
+                                    detailsChannel = film
+                                    details = null
+                                    detailsError = null
+                                    detailsLoading = true
+                                    detailsScope.launch {
+                                        try {
+                                            val source = subscriptions.firstOrNull { it.id == film.sourceId }
+                                            details = MediaMetadataRepository.load(source, film)
+                                        } catch (failure: Exception) {
+                                            details = MediaMetadataRepository.fromChannel(film)
+                                            detailsError = failure.message ?: "تعذر تحميل تفاصيل الفيلم من المزوّد."
+                                        } finally { detailsLoading = false }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Info, null, tint = accent)
+                                    Spacer(Modifier.width(5.dp)); Text("التفاصيل")
                                 }
                                 OutlinedButton(onClick = { onToggleFavorite(film) }) {
                                     Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -3912,6 +3962,47 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
         }
+        detailsChannel?.let { film ->
+            AlertDialog(
+                onDismissRequest = { detailsChannel = null },
+                title = { Text(details?.title ?: film.name) },
+                text = {
+                    Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        val poster = details?.backdropUrl ?: film.logo
+                        if (!poster.isNullOrBlank()) AsyncImage(model = poster, contentDescription = film.name,
+                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop)
+                        if (detailsLoading) CircularProgressIndicator()
+                        detailsError?.let { Text(it, color = Muted, fontSize = 10.sp) }
+                        details?.let { info ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                info.year?.let { Text(it, color = Muted, fontSize = 11.sp) }
+                                info.rating?.let { Text("★ $it", color = accent, fontSize = 11.sp) }
+                                if (info.duration.isNotBlank()) Text(info.duration, color = Muted, fontSize = 11.sp)
+                            }
+                            if (info.genre.isNotBlank()) Text("النوع: ${info.genre}", color = Color.White, fontSize = 11.sp)
+                            if (info.country.isNotBlank()) Text("البلد: ${info.country}", color = Muted, fontSize = 11.sp)
+                            if (info.director.isNotBlank()) Text("المخرج: ${info.director}", color = Color.White, fontSize = 12.sp)
+                            if (info.synopsis.isNotBlank()) Text(info.synopsis, color = Color(0xFFD4D9E5), fontSize = 12.sp)
+                            if (info.cast.isNotEmpty()) {
+                                Text("الممثلون", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(info.cast.joinToString(" • "), color = Color.White, fontSize = 11.sp)
+                            }
+                            if (!info.trailerUrl.isNullOrBlank()) TextButton(onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                                    if (info.trailerUrl.startsWith("http", true)) info.trailerUrl
+                                    else "https://www.youtube.com/watch?v=${info.trailerUrl}"
+                                ))) }
+                            }) { Text("مشاهدة الإعلان الترويجي") }
+                        }
+                    }
+                },
+                confirmButton = { Button(onClick = { detailsChannel?.let { onPlay(it, matching) }; detailsChannel = null }) { Text("مشاهدة الفيلم") } },
+                dismissButton = { TextButton(onClick = { detailsChannel = null }) { Text("إغلاق") } }
+            )
+        }
+
         selectedItem?.takeIf { isSeries }?.let { item ->
             val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
             val episodes = if (isSeries) matching.filter {
