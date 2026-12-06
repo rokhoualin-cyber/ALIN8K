@@ -1273,6 +1273,7 @@ fun Alin8KApp() {
             }
         }
     }
+    } // End Arabic/LTR layout direction provider
     if (showScreensaver) {
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { showScreensaver = false; lastUserInteractionAt = System.currentTimeMillis() },
@@ -5043,6 +5044,5 @@ fun QuranDetailPage(
                 Text("اللهم صل وسلم على نبينا محمد", color = Muted, fontSize = 16.sp)
             }
         }
-    }
     }
 }
