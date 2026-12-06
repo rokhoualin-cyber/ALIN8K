@@ -88,14 +88,14 @@ private val Purple = Color(0xFF9A4DFF)
 private val Pink = Color(0xFFFF3D9A)
 private val Muted = Color(0xFF9DA6C8)
 
-private fun normalizeCountryText(value: String): String =
+internal fun normalizeCountryText(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")
         .lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9]+"), " ")
+        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
         .trim()
 
-private fun isAdultContent(channel: TvChannel): Boolean {
+internal fun isAdultContent(channel: TvChannel): Boolean {
     val raw = "${channel.name} ${channel.category} ${channel.groupName.orEmpty()}".lowercase(Locale.ROOT)
     val searchable = normalizeCountryText(raw)
     val latin = Regex("""(^|\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex|18)(\s|$)""", RegexOption.IGNORE_CASE)
@@ -103,22 +103,22 @@ private fun isAdultContent(channel: TvChannel): Boolean {
     return latin.containsMatchIn(searchable) || arabicTerms.any { raw.contains(it) }
 }
 
-private fun channelCountry(channel: TvChannel): String {
+internal fun channelCountry(channel: TvChannel): String {
     // Xtream providers usually put the country in category_name; M3U providers
     // often put it in group-title. Include the group name as a further clue.
     val value = " ${normalizeCountryText(
         "${channel.category} ${channel.groupName.orEmpty()} ${channel.name}"
     )} "
     val countries = listOf(
-        "🇩🇿 Algérie" to listOf("algerie", "algeria", "algerian", "dza", "alg", "dz"),
-        "🇫🇷 France" to listOf("france", "french", "francais", "fra", "fr"),
-        "🇹🇳 Tunisie" to listOf("tunisie", "tunisia", "tunisian", "tun"),
-        "🇲🇦 Maroc" to listOf("maroc", "morocco", "moroccan", "mar"),
-        "🇪🇬 Égypte" to listOf("egypte", "egypt", "egyptian", "egy"),
-        "🇸🇦 Arabie saoudite" to listOf("arabie saoudite", "saudi arabia", "saudi", "ksa", "sau"),
-        "🇦🇪 Émirats" to listOf("emirats", "emirates", "uae", "are"),
-        "🇬🇧 Royaume-Uni" to listOf("royaume uni", "united kingdom", "british", "uk", "gbr"),
-        "🇺🇸 États-Unis" to listOf("etats unis", "united states", "usa", "american", "us"),
+        "🇩🇿 Algérie" to listOf("algerie", "algeria", "algerian", "dza", "alg", "dz", "الجزائر", "جزائر", "جزائري", "جزائرية"),
+        "🇫🇷 France" to listOf("france", "french", "francais", "fra", "fr", "فرنسا", "فرنسي", "فرنسية"),
+        "🇹🇳 Tunisie" to listOf("tunisie", "tunisia", "tunisian", "tun", "تونس", "تونسي", "تونسية"),
+        "🇲🇦 Maroc" to listOf("maroc", "morocco", "moroccan", "mar", "المغرب", "مغربي", "مغربية"),
+        "🇪🇬 Égypte" to listOf("egypte", "egypt", "egyptian", "egy", "مصر", "مصري", "مصرية"),
+        "🇸🇦 Arabie saoudite" to listOf("arabie saoudite", "saudi arabia", "saudi", "ksa", "sau", "السعودية", "سعودي", "سعودية"),
+        "🇦🇪 Émirats" to listOf("emirats", "emirates", "uae", "are", "الإمارات", "الامارات", "إماراتي", "اماراتي"),
+        "🇬🇧 Royaume-Uni" to listOf("royaume uni", "united kingdom", "british", "uk", "gbr", "بريطانيا", "المملكة المتحدة", "بريطاني"),
+        "🇺🇸 États-Unis" to listOf("etats unis", "united states", "usa", "american", "us", "الولايات المتحدة", "أمريكا", "امريكا"),
         "🇩🇪 Allemagne" to listOf("allemagne", "germany", "german", "deu", "ger"),
         "🇮🇹 Italie" to listOf("italie", "italy", "italian", "ita"),
         "🇪🇸 Espagne" to listOf("espagne", "spain", "spanish", "esp"),
@@ -2590,7 +2590,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     }
                 }
             }
-            Text("20 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("36 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(cinemaBackgrounds.indices.toList()) { index ->
                     val background = cinemaBackgrounds[index]
@@ -3840,7 +3840,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 }
 
 
-private fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
+internal fun channelMatchesSection(channel: TvChannel, section: String): Boolean {
     when (section) {
         "Films" -> if (channel.mediaKind == "movie") return true
         "Séries" -> if (channel.mediaKind == "series_episode") return true
@@ -3860,7 +3860,7 @@ private fun channelMatchesSection(channel: TvChannel, section: String): Boolean 
 }
 
 
-private fun rokhSearchTerms(query: String): List<String> {
+internal fun rokhSearchTerms(query: String): List<String> {
     val q = normalizeCountryText(query)
     val groups = listOf(
         listOf("action", "action movie", "combat", "fight", "اكشن", "أكشن", "قتال", "حرب", "مغامرة", "aventure"),
