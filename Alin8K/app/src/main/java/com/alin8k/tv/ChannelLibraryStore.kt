@@ -12,6 +12,12 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+data class CustomChannelList(
+    val id: String,
+    val name: String,
+    val channelUrls: List<String>
+)
+
 /** Stores profile-specific favourites and history with provider URLs encrypted at rest. */
 class ChannelLibraryStore(context: Context, profileName: String = "Principal") {
     private val profileToken = java.security.MessageDigest.getInstance("SHA-256")
@@ -29,6 +35,49 @@ class ChannelLibraryStore(context: Context, profileName: String = "Principal") {
 
     fun saveFavorites(channels: List<TvChannel>) = write("favorites", channels)
     fun saveRecent(channels: List<TvChannel>) = write("recent", channels.take(50))
+
+    fun loadCustomLists(): List<CustomChannelList> {
+        val raw = prefs.getString("custom_lists", "[]") ?: "[]"
+        return try {
+            val json = if (raw.startsWith("enc:")) decrypt(raw.removePrefix("enc:")) else raw
+            val array = JSONArray(json)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val urls = item.optJSONArray("urls") ?: JSONArray()
+                    add(CustomChannelList(
+                        id = item.optString("id"),
+                        name = item.optString("name").trim(),
+                        channelUrls = buildList {
+                            for (j in 0 until urls.length()) {
+                                urls.optString(j).takeIf { it.isNotBlank() }?.let(::add)
+                            }
+                        }
+                    ))
+                }
+            }.filter { it.id.isNotBlank() && it.name.isNotBlank() }
+        } catch (_: Exception) {
+            unreadableKeys.add("custom_lists")
+            emptyList()
+        }
+    }
+
+    fun saveCustomLists(lists: List<CustomChannelList>) {
+        if ("custom_lists" in unreadableKeys) return
+        val array = JSONArray()
+        lists.distinctBy { it.id }.forEach { item ->
+            array.put(JSONObject().apply {
+                put("id", item.id)
+                put("name", item.name)
+                put("urls", JSONArray(item.channelUrls.distinct()))
+            })
+        }
+        val encrypted = runCatching { encrypt(array.toString()) }.getOrElse {
+            unreadableKeys.add("custom_lists")
+            return
+        }
+        prefs.edit().putString("custom_lists", "enc:$encrypted").apply()
+    }
 
     private fun read(key: String): List<TvChannel> {
         val raw = prefs.getString(key, "[]") ?: "[]"
