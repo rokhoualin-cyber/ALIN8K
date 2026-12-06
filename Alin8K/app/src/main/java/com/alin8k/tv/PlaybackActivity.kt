@@ -31,6 +31,38 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import java.lang.ref.WeakReference
 
+@Composable
+private fun PlaybackSpeedControl(
+    player: ExoPlayer,
+    playbackSpeed: Float,
+    onSpeedChange: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        TextButton(
+            onClick = { expanded = true },
+            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE9BE68))
+        ) {
+            Text("سرعة التشغيل: ${playbackSpeed}×")
+            Spacer(Modifier.width(5.dp))
+            Text("▾")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
+                DropdownMenuItem(
+                    text = { Text(if (speed == 1f) "1× • عادي" else "${speed}×",
+                        color = if (playbackSpeed == speed) Color(0xFFE9BE68) else Color.White) },
+                    onClick = {
+                        player.setPlaybackSpeed(speed)
+                        onSpeedChange(speed)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
 @androidx.media3.common.util.UnstableApi
 class PlaybackActivity : ComponentActivity() {
     companion object {
@@ -202,6 +234,14 @@ class PlaybackActivity : ComponentActivity() {
                         ) {
                             Text(sleepTimerStatus ?: "مؤقت النوم", color = Color.White)
                         }
+                        PlaybackSpeedControl(
+                            player = players.first(),
+                            playbackSpeed = playbackSpeed,
+                            onSpeedChange = { playbackSpeed = it },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
+                                .padding(top = 58.dp, end = 8.dp)
+                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                        )
                         playbackError?.let { message ->
                             Row(
                                 Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
@@ -237,31 +277,12 @@ class PlaybackActivity : ComponentActivity() {
                     if (streams.size == 1) {
                         AndroidView(factory = { context -> PlayerView(context).apply { player = players.first(); useController = true; this.resizeMode = effectiveResizeMode } },
                             modifier = Modifier.fillMaxWidth().weight(1f))
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            Text("سرعة التشغيل", color = Color(0xFFE9BE68))
-                            listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
-                                val selectedSpeed = playbackSpeed == speed
-                                TextButton(
-                                    onClick = {
-                                        playbackSpeed = speed
-                                        players.firstOrNull()?.setPlaybackSpeed(speed)
-                                    },
-                                    modifier = Modifier.background(
-                                        if (selectedSpeed) Color(0xFF594326) else Color.Transparent,
-                                        RoundedCornerShape(8.dp)
-                                    )
-                                ) {
-                                    Text(
-                                        if (speed == 1.0f) "1×" else "${speed}×",
-                                        color = if (selectedSpeed) Color(0xFFFFD98A) else Color.White
-                                    )
-                                }
-                            }
-                        }
+                        PlaybackSpeedControl(
+                            player = players.first(),
+                            playbackSpeed = playbackSpeed,
+                            onSpeedChange = { playbackSpeed = it },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
                         playbackError?.let { message ->
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
