@@ -321,8 +321,8 @@ private val sections = listOf(
     "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
     "Explorer" to Icons.Default.Explore, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
-    "Ma Bibliothèque" to Icons.Default.VideoLibrary, "Recherche" to Icons.Default.Search, "Favoris" to Icons.Default.Favorite,
-    "Récemment vus" to Icons.Default.History, "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
+    "Ma Bibliothèque" to Icons.Default.VideoLibrary, "Recherche" to Icons.Default.Search,
+    "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
 
 @androidx.media3.common.util.UnstableApi
@@ -1072,8 +1072,8 @@ fun Alin8KApp() {
         val navigationGroups = listOf(
             "1 • TV & CINÉMA" to listOf("TV en direct", "Films", "Séries"),
             "2 • SPORT & DÉCOUVERTE" to listOf("Sport", "Alertes sportives", "Musique", "Documentaires", "Jeunesse", "Ramadan", "Coran"),
-            "3 • EXPLORER & DIVERTIR" to listOf("Explorer", "Recherche", "AI CINEMA", "Jeux & Divertissement"),
-            "4 • MON ESPACE" to listOf("Ma Bibliothèque", "Watch Party"),
+            "3 • EXPLORER & DIVERTIR" to listOf("Explorer", "Recherche", "AI CINEMA", "Jeux & Divertissement", "Watch Party"),
+            "4 • MON ESPACE" to listOf("Ma Bibliothèque"),
             "5 • OUTILS & PROTECTION" to listOf("Paramètres")
         )
         AlertDialog(
