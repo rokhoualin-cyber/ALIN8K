@@ -1071,10 +1071,10 @@ fun Alin8KApp() {
     if (showSectionDirectory) {
         val navigationGroups = listOf(
             "1 • TV & CINÉMA" to listOf("TV en direct", "Films", "Séries"),
-            "2 • DÉCOUVERTE" to listOf("Sport", "Musique", "Documentaires", "Jeunesse"),
+            "2 • SPORT & DÉCOUVERTE" to listOf("Sport", "Alertes sportives", "Musique", "Documentaires", "Jeunesse", "Ramadan", "Coran"),
             "3 • EXPLORER & DIVERTIR" to listOf("Explorer", "Recherche", "AI CINEMA", "Jeux & Divertissement"),
-            "4 • MON ESPACE" to listOf("Ma Bibliothèque", "Favoris", "Récemment vus", "Watch Party"),
-            "5 • OUTILS & PROTECTION" to listOf("Alertes sportives", "Ramadan", "Coran", "Paramètres")
+            "4 • MON ESPACE" to listOf("Ma Bibliothèque", "Watch Party"),
+            "5 • OUTILS & PROTECTION" to listOf("Paramètres")
         )
         AlertDialog(
             onDismissRequest = { showSectionDirectory = false },
