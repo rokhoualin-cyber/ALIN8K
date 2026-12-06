@@ -3302,8 +3302,8 @@ private fun LiveMiniPlayerPanel(
         }
         Box(
             Modifier.fillMaxWidth(if (compact) .68f else 1f)
-                .height(if (compact) 126.dp else 190.dp)
-                .clip(RoundedCornerShape(7.dp)).background(Color.Black),
+                .height(if (compact) 126.dp else 250.dp)
+                .clip(RoundedCornerShape(12.dp)).background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
             if (player != null) AndroidView(
@@ -3747,23 +3747,60 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 Text("Aucune chaîne dans cette sélection.", color = Muted)
             }
         } else if (wideLayout) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                // Left cinematic identity panel: visual branding only, no change to playback behavior.
+                Column(
+                    Modifier.weight(.68f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xCC10284A), Color(0xDD070D1B))))
+                        .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(18.dp))
+                        .padding(horizontal = 10.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Default.LocalMovies, contentDescription = null,
+                        tint = Color(0xFFE9BE68), modifier = Modifier.size(54.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("ROKHOU", color = Color.White, fontSize = 18.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1)
+                    Text("CINEMA", color = Color(0xFFE9BE68), fontSize = 21.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.width(62.dp).height(2.dp)
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFE9BE68), Color.Transparent))))
+                    Spacer(Modifier.height(12.dp))
+                    Text("PROFITEZ DE VOS", color = Color.White.copy(alpha = .82f),
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("CHAÎNES TV", color = Color(0xFFE9BE68),
+                        fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(16.dp))
+                    Icon(Icons.Default.Movie, contentDescription = null,
+                        tint = Color(0xFF4DBBFF), modifier = Modifier.size(34.dp))
+                    Text("LIVE TV PREMIUM", color = Muted, fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                }
+                // Center live television preview, positioned in front of the channel list as requested.
+                LiveMiniPlayerPanel(
+                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
+                    previewIndex = previewIndex, compact = false,
+                    modifier = Modifier.weight(1.32f).fillMaxHeight()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xCC050A16))
+                        .border(2.dp, Color(0xFFE9BE68), RoundedCornerShape(18.dp)),
+                    onSelect = { selectedPreview = it },
+                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                    onClose = { selectedPreview = null; previewPlayer = null }
+                )
+                // Channel list remains on the right, with its alphabet quick-jump navigation.
                 LiveChannelBrowserPanel(
                     channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
                     quadSelection = quadSelection, favorites = favorites,
-                    modifier = Modifier.weight(1.35f).fillMaxHeight(),
+                    modifier = Modifier.weight(.98f).fillMaxHeight(),
                     onSelect = { selectedPreview = it }, onQuad = toggleQuad,
                     onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
                     onEpg = showEpg,
                     onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
                     onClearQuad = { quadSelection = emptyList() }
-                )
-                LiveMiniPlayerPanel(
-                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = false, modifier = Modifier.weight(.78f).fillMaxHeight(),
-                    onSelect = { selectedPreview = it },
-                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                    onClose = { selectedPreview = null; previewPlayer = null }
                 )
             }
         } else {
