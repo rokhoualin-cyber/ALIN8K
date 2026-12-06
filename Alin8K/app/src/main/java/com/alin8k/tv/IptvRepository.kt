@@ -79,6 +79,7 @@ object IptvRepository {
     /** Loads VOD and series content separately so live channels can appear immediately. */
     suspend fun loadExtras(subscription: Subscription): List<TvChannel> = withContext(Dispatchers.IO) {
         val source = normalizeSubscription(subscription)
+        if (source.type == "Stalker") return@withContext loadStalkerExtras(source)
         if (source.type != "Xtream") return@withContext emptyList()
 
         val base = xtreamBase(source.address);
@@ -456,6 +457,111 @@ object IptvRepository {
             channels.add(TvChannel(name, cmd, category, logo))
         }
         return channels
+    }
+
+    /** Loads every Stalker VOD movie and every available series episode across all pages. */
+    private fun loadStalkerExtras(subscription: Subscription): List<TvChannel> {
+        val base = subscription.address.trimEnd('/')
+        val mac = subscription.username.trim().uppercase()
+        require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
+        val cookie = "mac=$mac; stb_lang=en; timezone=UTC"
+        var portalToken = ""
+
+        fun portalGet(params: String): JSONObject {
+            val connection = (URL("$base/server/load.php?$params").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20000
+                readTimeout = 60000
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Mozilla/5.0 (QtEmbedded; U; Linux; C)")
+                setRequestProperty("Cookie", cookie)
+                setRequestProperty("Accept", "*/*")
+                if (portalToken.isNotBlank()) setRequestProperty("Authorization", "Bearer $portalToken")
+            }
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299) throw IllegalStateException("Stalker HTTP $code")
+                return JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            } finally { connection.disconnect() }
+        }
+
+        val handshake = portalGet("type=stb&action=handshake&token=&JsHttpRequest=1-xml")
+        portalToken = handshake.optJSONObject("js")?.optString("token").orEmpty()
+        if (portalToken.isBlank()) throw IllegalStateException("Le portail Stalker n’a pas accepté cette adresse MAC.")
+
+        fun page(type: String, page: Int, seriesId: String? = null): JSONObject {
+            val params = buildString {
+                append("type=").append(type).append("&action=get_ordered_list&p=").append(page)
+                if (!seriesId.isNullOrBlank()) append("&movie_id=").append(pathSegment(seriesId))
+                append("&JsHttpRequest=1-xml")
+            }
+            return portalGet(params).optJSONObject("js") ?: JSONObject()
+        }
+
+        fun allPages(type: String, seriesId: String? = null): List<JSONObject> {
+            val all = mutableListOf<JSONObject>()
+            var pageNumber = 1
+            var totalPages = 1
+            do {
+                val payload = page(type, pageNumber, seriesId)
+                val data = payload.optJSONArray("data") ?: JSONArray()
+                for (i in 0 until data.length()) data.optJSONObject(i)?.let(all::add)
+                val total = payload.optInt("total_items", 0)
+                val perPage = payload.optInt("max_page_items", data.length()).coerceAtLeast(1)
+                totalPages = if (total > 0) ((total + perPage - 1) / perPage).coerceAtLeast(pageNumber)
+                    else if (data.length() == perPage && data.length() > 0) pageNumber + 1 else pageNumber
+                pageNumber++
+            } while (pageNumber <= totalPages && pageNumber <= 100000)
+            return all
+        }
+
+        fun resolveLink(type: String, item: JSONObject): String {
+            val raw = item.optString("cmd").removePrefix("ffmpeg ").removePrefix("ffrt ").trim()
+            if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) return raw
+            val id = item.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return ""
+            val command = raw.ifBlank { "/media/file_$id.mpg" }
+            val response = portalGet("type=$type&action=create_link&cmd=${pathSegment(command)}&JsHttpRequest=1-xml")
+            return response.optJSONObject("js")?.optString("cmd").orEmpty()
+                .removePrefix("ffmpeg ").removePrefix("ffrt ").trim()
+                .takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }.orEmpty()
+        }
+
+        val result = mutableListOf<TvChannel>()
+        for (movie in allPages("vod")) {
+            if (movie.optString("is_series") == "1" || movie.optBoolean("is_series")) continue
+            val name = movie.optString("name").ifBlank { continue }
+            val url = resolveLink("vod", movie)
+            if (url.isBlank()) continue
+            val id = movie.optString("id")
+            val logo = movie.optString("screenshot_uri").takeIf { it.startsWith("http", true) }
+                ?: movie.optString("logo").takeIf { it.startsWith("http", true) }
+            val category = movie.optString("category_name").ifBlank { "أفلام" }
+            result.add(TvChannel(name = name, url = url, category = "أفلام • $category", logo = logo,
+                mediaKind = "movie", contentId = id, groupName = name,
+                synopsis = movie.optString("description").takeIf { it.isNotBlank() && it != "null" }.orEmpty()))
+        }
+
+        for (series in allPages("series")) {
+            val seriesId = series.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: continue
+            val seriesName = series.optString("name").ifBlank { "مسلسل $seriesId" }
+            val cover = series.optString("screenshot_uri").takeIf { it.startsWith("http", true) }
+                ?: series.optString("logo").takeIf { it.startsWith("http", true) }
+            val category = series.optString("category_name").ifBlank { "مسلسلات" }
+            for (episode in allPages("series", seriesId)) {
+                val episodeName = episode.optString("name").ifBlank { episode.optString("title") }
+                if (episodeName.isBlank()) continue
+                val url = resolveLink("series", episode)
+                if (url.isBlank()) continue
+                val episodeId = episode.optString("id").ifBlank { episode.optString("video_id") }
+                val season = episode.optString("season_number").ifBlank { episode.optString("season_id") }
+                result.add(TvChannel(name = "$seriesName • $episodeName", url = url,
+                    category = "مسلسلات • $category" + season.takeIf { it.isNotBlank() && it != "null" }?.let { " • موسم $it" }.orEmpty(),
+                    logo = cover, mediaKind = "series_episode", contentId = episodeId, groupId = seriesId,
+                    groupName = seriesName, synopsis = series.optString("description").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
+                    seasonNumber = season.takeIf { it.isNotBlank() && it != "null" }, episodeTitle = episodeName))
+            }
+        }
+        return result
     }
 
     private fun getText(address: String): String {
