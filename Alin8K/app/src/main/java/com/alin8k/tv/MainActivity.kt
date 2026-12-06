@@ -3751,55 +3751,20 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 Text("Aucune chaîne dans cette sélection.", color = Muted)
             }
         } else if (wideLayout) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                // Left cinematic identity panel: visual branding only, no change to playback behavior.
-                Column(
-                    Modifier.weight(.68f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xCC10284A), Color(0xDD070D1B))))
-                        .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(18.dp))
-                        .padding(horizontal = 10.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(Icons.Default.LocalMovies, contentDescription = null,
-                        tint = Color(0xFFE9BE68), modifier = Modifier.size(54.dp))
-                    Spacer(Modifier.height(12.dp))
-                    Text("ROKHOU", color = Color.White, fontSize = 18.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1)
-                    Text("CINEMA", color = Color(0xFFE9BE68), fontSize = 21.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1)
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.width(62.dp).height(2.dp)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFE9BE68), Color.Transparent))))
-                    Spacer(Modifier.height(12.dp))
-                    Text("PROFITEZ DE VOS", color = Color.White.copy(alpha = .82f),
-                        fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text("CHAÎNES TV", color = Color(0xFFE9BE68),
-                        fontSize = 15.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(16.dp))
-                    Icon(Icons.Default.Movie, contentDescription = null,
-                        tint = Color(0xFF4DBBFF), modifier = Modifier.size(34.dp))
-                    Text("LIVE TV PREMIUM", color = Muted, fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                }
-                // Center live television preview, positioned in front of the channel list as requested.
                 LiveMiniPlayerPanel(
                     channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
                     previewIndex = previewIndex, compact = false,
-                    modifier = Modifier.weight(1.32f).fillMaxHeight()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xCC050A16))
-                        .border(2.dp, Color(0xFFE9BE68), RoundedCornerShape(18.dp)),
+                    modifier = Modifier.weight(1.65f).fillMaxHeight(),
                     onSelect = { selectedPreview = it },
                     onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
                     onClose = { selectedPreview = null; previewPlayer = null }
                 )
-                // Channel list remains on the right, with its alphabet quick-jump navigation.
                 LiveChannelBrowserPanel(
                     channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
                     quadSelection = quadSelection, favorites = favorites,
-                    modifier = Modifier.weight(.98f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     onSelect = { selectedPreview = it }, onQuad = toggleQuad,
                     onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
                     onEpg = showEpg,
@@ -3809,6 +3774,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                LiveMiniPlayerPanel(
+                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
+                    previewIndex = previewIndex, compact = true, modifier = Modifier.fillMaxWidth().weight(1.15f),
+                    onSelect = { selectedPreview = it },
+                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                    onClose = { selectedPreview = null; previewPlayer = null }
+                )
                 LiveChannelBrowserPanel(
                     channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
                     quadSelection = quadSelection, favorites = favorites,
@@ -3818,13 +3790,6 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     onEpg = showEpg,
                     onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
                     onClearQuad = { quadSelection = emptyList() }
-                )
-                LiveMiniPlayerPanel(
-                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = true, modifier = Modifier.fillMaxWidth(),
-                    onSelect = { selectedPreview = it },
-                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                    onClose = { selectedPreview = null; previewPlayer = null }
                 )
             }
         }
@@ -4400,7 +4365,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            singleLine = true, shape = RoundedCornerShape(24.dp),
+            singleLine = true, shape = RoundedCornerShape(0.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
                 focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
@@ -4438,9 +4403,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     Text("Sélectionnez une affiche pour découvrir le film", color = Muted, fontSize = 10.sp)
                 }
                 if (film != null) {
-                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(0.dp))
                         .background(Color(0xFF101827))
-                        .border(1.dp, accent.copy(alpha = .45f), RoundedCornerShape(22.dp))) {
+                        .border(0.dp, Color.Transparent, RoundedCornerShape(0.dp))) {
                         if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
@@ -4448,8 +4413,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         ))))
                         Row(Modifier.fillMaxSize().padding(22.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.width(150.dp).fillMaxHeight(.92f).clip(RoundedCornerShape(13.dp))
-                                .background(Panel).border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(13.dp)),
+                            Box(Modifier.width(150.dp).fillMaxHeight(.92f).clip(RoundedCornerShape(0.dp))
+                                .background(Panel).border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(0.dp)),
                                 contentAlignment = Alignment.Center) {
                                 if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
                                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -4510,11 +4475,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             .clickable { selectedItem = item }.focusable(),
                             verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Box(Modifier.weight(1f).fillMaxWidth()
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(Panel)
                                 .border(if (activeFilm || focused) 2.dp else 0.dp,
                                     if (activeFilm || focused) accent else Color.Transparent,
-                                    RoundedCornerShape(9.dp)),
+                                    RoundedCornerShape(0.dp)),
                                 contentAlignment = Alignment.Center) {
                                 if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
                                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -4543,7 +4508,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         .background(Brush.horizontalGradient(listOf(Color(0xEE080D18), Color(0xCC172238), Color(0xDD080D18))))
                         .border(1.dp, accent.copy(alpha = .42f), RoundedCornerShape(20.dp)).padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(170.dp).fillMaxHeight().clip(RoundedCornerShape(13.dp))
+                        Box(Modifier.width(170.dp).fillMaxHeight().clip(RoundedCornerShape(0.dp))
                             .background(Panel), contentAlignment = Alignment.Center) {
                             if (!activeSeries.logo.isNullOrBlank()) AsyncImage(model = activeSeries.logo,
                                 contentDescription = activeSeries.groupName ?: activeSeries.name,
@@ -4579,9 +4544,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 .clickable { selectedItem = serie }.focusable(),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Box(Modifier.weight(1f).fillMaxWidth()
-                                    .clip(RoundedCornerShape(9.dp)).background(Panel)
+                                    .clip(RoundedCornerShape(0.dp)).background(Panel)
                                     .border(if (selected) 2.dp else 0.dp,
-                                        if (selected) accent else Color.Transparent, RoundedCornerShape(9.dp)),
+                                        if (selected) accent else Color.Transparent, RoundedCornerShape(0.dp)),
                                     contentAlignment = Alignment.Center) {
                                     if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo,
                                         contentDescription = serie.groupName ?: serie.name,
