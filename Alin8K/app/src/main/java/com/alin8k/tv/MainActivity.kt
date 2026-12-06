@@ -680,10 +680,12 @@ fun Alin8KApp() {
         }
     }
 
-    // Credentials are part of the source identity: changing only a password must reload the playlist.
-    val sourceSignature = activeProfile + "|active=" + selectedSubscriptionId + "|" + subscriptions.joinToString("|") {
+    // Only changes to the ACTIVE source should reload its catalogue.
+    // Adding another subscription or updating status/expiry metadata must not trigger a full re-read.
+    val activeSourceSignature = subscriptions.firstOrNull { it.id == selectedSubscriptionId }?.let {
         "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}"
-    }
+    }.orEmpty()
+    val sourceSignature = "$activeProfile|active=$selectedSubscriptionId|$activeSourceSignature"
     LaunchedEffect(sourceSignature) {
         if (subscriptions.isNotEmpty()) {
             // Rebuild the complete channel catalogue whenever a source is added, edited, or removed.
