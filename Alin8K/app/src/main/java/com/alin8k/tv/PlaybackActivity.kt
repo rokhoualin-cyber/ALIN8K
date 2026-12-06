@@ -77,6 +77,7 @@ class PlaybackActivity : ComponentActivity() {
     }
 
     private val players = mutableListOf<ExoPlayer>()
+    private var playbackPayloadFile: java.io.File? = null
     private var movieMode = false
     private val retryHandler = Handler(Looper.getMainLooper())
     private val retryAttempts = mutableMapOf<ExoPlayer, Int>()
@@ -118,12 +119,25 @@ class PlaybackActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentPlayback = WeakReference(this)
-        movieMode = intent.getStringExtra("media_kind") == "movie"
-        val mediaKind = intent.getStringExtra("media_kind").orEmpty()
+        val payloadId = intent.getStringExtra("playback_payload_id")
+        val payloadFile = payloadId?.let { java.io.File(cacheDir, "playback_payload_$it.json") }
+            ?.takeIf { it.isFile }
+        playbackPayloadFile = payloadFile
+        val playbackPayload = payloadFile?.let {
+            runCatching { org.json.JSONObject(it.readText(Charsets.UTF_8)) }.getOrNull()
+        }
+        fun payloadString(key: String, fallback: String? = null): String? =
+            playbackPayload?.optString(key)?.takeIf { it.isNotBlank() } ?: fallback
+        fun payloadStrings(key: String, fallback: ArrayList<String>?): List<String> {
+            val array = playbackPayload?.optJSONArray(key) ?: return fallback.orEmpty()
+            return (0 until array.length()).map { array.optString(it) }
+        }
+        val mediaKind = payloadString("media_kind", intent.getStringExtra("media_kind")).orEmpty()
+        movieMode = mediaKind == "movie"
         if (mediaKind.isNotBlank() && mediaKind != "live" && mediaKind != "tv") {
-            progressTitle = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
+            progressTitle = payloadString("stream_title", "ROKHOU Player") ?: "ROKHOU Player"
             progressKey = VODProgressStore.key(
-                intent.getStringExtra("stream_url").orEmpty(),
+                payloadString("stream_url", intent.getStringExtra("stream_url")).orEmpty(),
                 intent.getStringExtra("active_profile") ?: "Principal"
             )
         }
@@ -132,12 +146,14 @@ class PlaybackActivity : ComponentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             hideMovieSystemBars()
         }
-        val urls = intent.getStringArrayListExtra("quad_urls")?.filter { it.isNotBlank() }.orEmpty()
-        val titles = intent.getStringArrayListExtra("quad_titles").orEmpty()
-        val queueUrls = intent.getStringArrayListExtra("queue_urls")?.filter { it.isNotBlank() }.orEmpty()
-        val queueTitles = intent.getStringArrayListExtra("queue_titles").orEmpty()
-        var queueIndex = intent.getIntExtra("queue_index", 0).coerceIn(0, (queueUrls.size - 1).coerceAtLeast(0))
-        val streams = if (urls.isNotEmpty()) urls.take(4) else listOfNotNull(intent.getStringExtra("stream_url"))
+        val urls = payloadStrings("quad_urls", intent.getStringArrayListExtra("quad_urls")).filter { it.isNotBlank() }
+        val titles = payloadStrings("quad_titles", intent.getStringArrayListExtra("quad_titles"))
+        val queueUrls = payloadStrings("queue_urls", intent.getStringArrayListExtra("queue_urls")).filter { it.isNotBlank() }
+        val queueTitles = payloadStrings("queue_titles", intent.getStringArrayListExtra("queue_titles"))
+        var queueIndex = (playbackPayload?.optInt("queue_index", intent.getIntExtra("queue_index", 0))
+            ?: intent.getIntExtra("queue_index", 0)).coerceIn(0, (queueUrls.size - 1).coerceAtLeast(0))
+        val streams = if (urls.isNotEmpty()) urls.take(4)
+            else listOfNotNull(payloadString("stream_url", intent.getStringExtra("stream_url")))
         if (streams.isEmpty()) { finish(); return }
         val playbackPrefs = getSharedPreferences("alin8k_ui", MODE_PRIVATE)
         val autoStart = playbackPrefs.getBoolean("player_auto_start", true)
@@ -193,7 +209,7 @@ class PlaybackActivity : ComponentActivity() {
                 player.playWhenReady = autoStart
             })
         }
-        val title = intent.getStringExtra("stream_title") ?: "ROKHOU Player"
+        val title = payloadString("stream_title", intent.getStringExtra("stream_title")) ?: "ROKHOU Player"
         if (progressKey != null) retryHandler.postDelayed(progressRunnable, 10_000L)
         setContent {
             if (movieMode) {
@@ -535,6 +551,8 @@ class PlaybackActivity : ComponentActivity() {
         }
     }
     override fun onDestroy() {
+        playbackPayloadFile?.let { runCatching { it.delete() } }
+        playbackPayloadFile = null
         sleepTimerRunnable?.let(sleepTimerHandler::removeCallbacks)
         sleepTimerRunnable = null
         saveVodProgress()
