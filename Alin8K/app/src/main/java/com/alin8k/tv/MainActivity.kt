@@ -3290,7 +3290,7 @@ private fun LiveMiniPlayerPanel(
 ) {
     val index = previewIndex.coerceAtLeast(0)
     Column(
-        modifier.padding(4.dp),
+        modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -3305,9 +3305,9 @@ private fun LiveMiniPlayerPanel(
                 fontWeight = FontWeight.Black)
         }
         Box(
-            Modifier.fillMaxWidth(if (compact) .68f else 1f)
-                .height(if (compact) 126.dp else 250.dp)
-                .clip(RoundedCornerShape(12.dp)).background(Color.Black),
+            Modifier.fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(0.dp)).background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
             if (player != null) AndroidView(
@@ -3415,8 +3415,7 @@ private fun LiveChannelBrowserPanel(
                         .clickable { onSelect(channel) }.focusable().padding(horizontal = 5.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF101B2D)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
                             contentDescription = channel.name,
                             modifier = Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
@@ -3427,7 +3426,6 @@ private fun LiveChannelBrowserPanel(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(channel.name, color = Color.White, fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Text(channel.category, color = Muted, fontSize = 8.sp, maxLines = 1)
                     }
                     IconButton(onClick = { onQuad(channel) }, enabled = quad || quadSelection.size < 4,
                         modifier = Modifier.size(27.dp)) {
