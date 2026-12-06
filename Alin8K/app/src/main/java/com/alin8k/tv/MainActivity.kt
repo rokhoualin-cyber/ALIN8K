@@ -63,6 +63,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusGroup
@@ -840,6 +841,17 @@ fun Alin8KApp() {
             )
             Column(
                 Modifier.fillMaxSize().padding(end = 78.dp)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val pointerEvent = awaitPointerEvent()
+                            if (pointerEvent.changes.any { it.pressed }) {
+                                lastUserInteractionAt = System.currentTimeMillis()
+                                if (showScreensaver) showScreensaver = false
+                            }
+                        }
+                    }
+                }
                 .onPreviewKeyEvent { event ->
                     if (event.key == androidx.compose.ui.input.key.Key.Unknown) false
                     else {
