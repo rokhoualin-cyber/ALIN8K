@@ -840,7 +840,7 @@ fun Alin8KApp() {
                 selectedBackgroundUrl
             )
             Column(
-                Modifier.fillMaxSize().padding(end = 78.dp)
+                Modifier.fillMaxSize()
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -873,7 +873,7 @@ fun Alin8KApp() {
                     }
                 }
         ) {
-            if (selected != "Accueil") {
+            if (selected != "Accueil" && selected != "TV en direct") {
             Row(
                 Modifier.fillMaxWidth()
                     .background(Color.Transparent)
@@ -912,8 +912,12 @@ fun Alin8KApp() {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
                     Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
-                )).then(if (selected == "Accueil") Modifier else Modifier.padding(horizontal = 28.dp, vertical = 22.dp))) {
-                if (selected != "Accueil") {
+                )).then(when (selected) {
+                    "Accueil" -> Modifier
+                    "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    else -> Modifier.padding(horizontal = 28.dp, vertical = 22.dp)
+                })) {
+                if (selected != "Accueil" && selected != "TV en direct") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ROKHOU  •  ${sectionEyebrow(visualSection)}", color = sectionAccent(visualSection), fontSize = 10.sp, letterSpacing = 1.7.sp)
@@ -1523,7 +1527,6 @@ fun HomePage(
     val accent = Color(0xFF38BDF8)
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
-    var settingsIconFocused by remember { mutableStateOf(false) }
     val homeCatalog = rememberOffMain(
         channels,
         HomeCatalog(emptyList(), emptyList(), emptyList(), emptyList())
@@ -1774,19 +1777,6 @@ fun HomePage(
         }
         Row(Modifier.align(Alignment.TopEnd).padding(end = if (compact) 70.dp else 82.dp, top = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                Modifier.size(38.dp).clip(CircleShape)
-                    .background(if (settingsIconFocused) Color(0xD9A96B22) else Color(0x66202D3B))
-                    .border(1.dp, if (settingsIconFocused) Color(0xFFE9BE68) else Color.White.copy(alpha = .28f), CircleShape)
-                    .clickable { onSelect("Paramètres") }
-                    .onFocusChanged { settingsIconFocused = it.isFocused }
-                    .focusable(),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Settings, contentDescription = "Paramètres",
-                    tint = if (settingsIconFocused) Color.White else Color(0xFFE9BE68),
-                    modifier = Modifier.size(21.dp))
-            }
             Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
                 tint = if (wifiConnected) Color(0xFF70E2A5) else Color(0xFFB8C6D4), modifier = Modifier.size(17.dp))
             Text(digitalTime, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
