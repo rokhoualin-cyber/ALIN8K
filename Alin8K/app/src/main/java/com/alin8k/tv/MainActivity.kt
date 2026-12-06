@@ -306,7 +306,52 @@ private suspend fun checkForRemoteAppUpdate(context: android.content.Context): R
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installCrashDiagnostics()
         setContent { Alin8KApp() }
+        showPreviousCrashIfAvailable()
+    }
+
+    private fun installCrashDiagnostics() {
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val report = buildString {
+                    append("Thread: ").append(thread.name).append('\n')
+                    append("Error: ").append(error.javaClass.name).append('\n')
+                    append(android.util.Log.getStackTraceString(error))
+                }.take(12000)
+                getSharedPreferences("rokhou_crash_diagnostics", MODE_PRIVATE)
+                    .edit().putString("last_crash_report", report).commit()
+            }
+            previousHandler?.uncaughtException(thread, error)
+                ?: android.os.Process.killProcess(android.os.Process.myPid())
+        }
+    }
+
+    private fun showPreviousCrashIfAvailable() {
+        val prefs = getSharedPreferences("rokhou_crash_diagnostics", MODE_PRIVATE)
+        val report = prefs.getString("last_crash_report", null) ?: return
+        val details = android.widget.TextView(this).apply {
+            text = report
+            textSize = 12f
+            setTextIsSelectable(true)
+            setPadding(24, 16, 24, 16)
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(details) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("تقرير إغلاق التطبيق السابق")
+            .setMessage("تم حفظ سبب الإغلاق. انسخ التقرير وأرسله هنا حتى نحدد الخطأ.")
+            .setView(scroll)
+            .setPositiveButton("نسخ التقرير") { _, _ ->
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Crash report", report))
+                android.widget.Toast.makeText(this, "تم نسخ التقرير. الصقه هنا في المحادثة.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("إغلاق", null)
+            .setNeutralButton("مسح التقرير") { _, _ ->
+                prefs.edit().remove("last_crash_report").apply()
+            }
+            .show()
     }
 }
 
