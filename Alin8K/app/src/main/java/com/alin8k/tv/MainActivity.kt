@@ -4902,7 +4902,9 @@ fun QuranHubPage(openSection: (String) -> Unit) {
         Triple("قارئ القرآن الكريم", "استمع إلى التلاوات القرآنية", Icons.Default.Headphones),
         Triple("المصحف الشريف", "تصفح سور وآيات القرآن الكريم", Icons.Default.MenuBook),
         Triple("مواقيت الصلاة", "تابع أوقات الصلاة حسب مدينتك", Icons.Default.Schedule),
-        Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite)
+        Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite),
+        Triple("التفسير والترجمة", "تدبّر الآيات مع تفسير ميسّر وترجمة فرنسية", Icons.Default.MenuBook),
+        Triple("ختمة وورد يومي", "حدّد وردك اليومي وتابع تقدّم الختمة", Icons.Default.TrackChanges)
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -4948,6 +4950,10 @@ fun QuranDetailPage(
     var selectedSurah by remember { mutableStateOf<QuranSurah?>(null) }
     var ayahs by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
     var prayerTimes by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var studyAyahs by remember { mutableStateOf<List<QuranStudyAyah>>(emptyList()) }
+    var dailyGoal by rememberSaveable { mutableIntStateOf(quranPrefs.getInt("daily_goal_pages", 10).coerceIn(1, 100)) }
+    var dailyDone by rememberSaveable { mutableIntStateOf(quranPrefs.getInt("daily_done_pages", 0)) }
+    var khatmaPages by rememberSaveable { mutableIntStateOf(quranPrefs.getInt("khatma_pages", 0).coerceIn(0, 604)) }
     var city by rememberSaveable { mutableStateOf(quranPrefs.getString("prayer_city", "الخروب") ?: "الخروب") }
     var azkarCount by rememberSaveable { mutableIntStateOf(quranPrefs.getInt("tasbih_count", 0)) }
     var loading by remember { mutableStateOf(false) }
@@ -4960,6 +4966,8 @@ fun QuranDetailPage(
     var favoriteSurahs by remember {
         mutableStateOf(quranPrefs.getStringSet("favorite_surahs", emptySet())?.toSet() ?: emptySet())
     }
+    val todayKey = remember { SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) }
+    val savedDay = quranPrefs.getString("daily_day_key", "") ?: ""
     val lastSurahNumber = quranPrefs.getInt("last_surah_number", 0)
     val lastAyahNumber = quranPrefs.getInt("last_ayah_number", 1)
     val scope = rememberCoroutineScope()
@@ -4988,7 +4996,7 @@ fun QuranDetailPage(
     }
 
     LaunchedEffect(section) {
-        if (section == "قارئ القرآن الكريم" || section == "المصحف الشريف") {
+        if (section == "قارئ القرآن الكريم" || section == "المصحف الشريف" || section == "التفسير والترجمة") {
             loading = true
             error = null
             runCatching { QuranRepository.surahs() }
@@ -5006,11 +5014,14 @@ fun QuranDetailPage(
         }
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         when (section) {
-            "قارئ القرآن الكريم", "المصحف الشريف" -> {
+            "قارئ القرآن الكريم", "المصحف الشريف", "التفسير والترجمة" -> {
                 if (selectedSurah == null) {
                     Text(
-                        if (section == "قارئ القرآن الكريم") "اختر سورة للاستماع بالتلاوة"
-                        else "المصحف الشريف • ابحث واحفظ موضع قراءتك",
+                        when (section) {
+                            "قارئ القرآن الكريم" -> "اختر سورة للاستماع بالتلاوة"
+                            "التفسير والترجمة" -> "اختر سورة لعرض التفسير الميسّر والترجمة الفرنسية"
+                            else -> "المصحف الشريف • ابحث واحفظ موضع قراءتك"
+                        },
                         color = Color(0xFFD5E4D8), fontSize = 13.sp
                     )
                     OutlinedTextField(
@@ -5046,7 +5057,16 @@ fun QuranDetailPage(
                                     .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
                                     .clickable {
                                         if (section == "قارئ القرآن الكريم") onPlayAudio(surah)
-                                        else openSurah(surah)
+                                        else if (section == "المصحف الشريف") openSurah(surah)
+                                        else scope.launch {
+                                            selectedSurah = surah
+                                            loading = true
+                                            error = null
+                                            runCatching { QuranRepository.tafsirAndTranslation(surah.number) }
+                                                .onSuccess { studyAyahs = it }
+                                                .onFailure { error = it.message ?: "تعذر تحميل التفسير والترجمة" }
+                                            loading = false
+                                        }
                                     }.padding(horizontal = 13.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -5087,6 +5107,24 @@ fun QuranDetailPage(
                         }
                     }
                     Text("اضغط على الآية لحفظها في العلامات المرجعية", color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                    if (section == "التفسير والترجمة") {
+                        if (loading) CircularProgressIndicator(color = accentGold)
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(studyAyahs, key = { it.number }) { item ->
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0x66133B30))
+                                    .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
+                                    .padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("الآية ${item.number}", color = accentGold, fontWeight = FontWeight.Bold)
+                                    Text(item.arabic, color = Color.White, fontSize = 21.sp, lineHeight = 34.sp)
+                                    Text("التفسير الميسّر", color = accentGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(item.tafsir, color = Color(0xFFE6E9DD), fontSize = 14.sp, lineHeight = 23.sp)
+                                    Text("Traduction française", color = emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(item.translation, color = Color(0xFFD5E4D8), fontSize = 13.sp, lineHeight = 21.sp)
+                                }
+                            }
+                        }
+                    } else {
                     if (bookmarkedAyahs.isNotEmpty()) {
                         Text("الآيات المحفوظة: ${bookmarkedAyahs.size}", color = accentGold, fontSize = 11.sp)
                     }
@@ -5110,7 +5148,33 @@ fun QuranDetailPage(
                             }
                         }
                     }
+                    }
                 }
+            }
+            "ختمة وورد يومي" -> {
+                val progress = khatmaPages / 604f
+                Text("خطة ختم القرآن الكريم", color = accentGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("تقدّم الختمة: $khatmaPages من 604 صفحة", color = Color.White)
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = accentGold)
+                Text("الورد اليومي", color = emerald, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("أنجزت $dailyDone من $dailyGoal صفحة اليوم", color = Color.White)
+                LinearProgressIndicator(progress = { (dailyDone.toFloat() / dailyGoal).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = emerald)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { dailyGoal = (dailyGoal - 1).coerceAtLeast(1); quranPrefs.edit().putInt("daily_goal_pages", dailyGoal).apply() }) { Text("−") }
+                    Text("$dailyGoal صفحة / يوم", color = Color.White)
+                    OutlinedButton(onClick = { dailyGoal = (dailyGoal + 1).coerceAtMost(100); quranPrefs.edit().putInt("daily_goal_pages", dailyGoal).apply() }) { Text("+") }
+                }
+                Button(onClick = {
+                    if (savedDay != todayKey) dailyDone = 0
+                    dailyDone = (dailyDone + 1).coerceAtMost(dailyGoal)
+                    khatmaPages = (khatmaPages + 1).coerceAtMost(604)
+                    quranPrefs.edit().putString("daily_day_key", todayKey).putInt("daily_done_pages", dailyDone).putInt("khatma_pages", khatmaPages).apply()
+                }, modifier = Modifier.fillMaxWidth()) { Text("سجّل إتمام صفحة") }
+                OutlinedButton(onClick = {
+                    dailyDone = 0
+                    quranPrefs.edit().putString("daily_day_key", todayKey).putInt("daily_done_pages", 0).apply()
+                }, modifier = Modifier.fillMaxWidth()) { Text("إعادة ضبط الورد اليومي") }
+                Text("يُسجّل التقدّم عند الضغط على زر إتمام صفحة، ولا يُحتسب تلقائياً أثناء القراءة.", color = Color(0xFFC5D8CB), fontSize = 11.sp)
             }
             "مواقيت الصلاة" -> {
                 Text("مواقيت الصلاة حسب المدينة (الجزائر)", color = Color(0xFFD5E4D8), fontSize = 13.sp)
