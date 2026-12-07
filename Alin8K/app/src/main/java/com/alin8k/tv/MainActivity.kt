@@ -4940,15 +4940,52 @@ fun QuranDetailPage(
     onBack: () -> Unit,
     onPlayAudio: (QuranSurah) -> Unit
 ) {
+    val context = LocalContext.current
+    val quranPrefs = remember(context) {
+        context.getSharedPreferences("rokhou_quran", android.content.Context.MODE_PRIVATE)
+    }
     var surahs by remember { mutableStateOf<List<QuranSurah>>(emptyList()) }
     var selectedSurah by remember { mutableStateOf<QuranSurah?>(null) }
     var ayahs by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
     var prayerTimes by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    var city by rememberSaveable { mutableStateOf("الخروب") }
-    var azkarCount by rememberSaveable { mutableIntStateOf(0) }
+    var city by rememberSaveable { mutableStateOf(quranPrefs.getString("prayer_city", "الخروب") ?: "الخروب") }
+    var azkarCount by rememberSaveable { mutableIntStateOf(quranPrefs.getInt("tasbih_count", 0)) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var fontSize by rememberSaveable { mutableIntStateOf(quranPrefs.getInt("mushaf_font_size", 22).coerceIn(18, 34)) }
+    var bookmarkedAyahs by remember {
+        mutableStateOf(quranPrefs.getStringSet("bookmarked_ayahs", emptySet())?.toSet() ?: emptySet())
+    }
+    var favoriteSurahs by remember {
+        mutableStateOf(quranPrefs.getStringSet("favorite_surahs", emptySet())?.toSet() ?: emptySet())
+    }
+    val lastSurahNumber = quranPrefs.getInt("last_surah_number", 0)
+    val lastAyahNumber = quranPrefs.getInt("last_ayah_number", 1)
     val scope = rememberCoroutineScope()
+    val accentGold = Color(0xFFE7C66A)
+    val emerald = Color(0xFF9ED6A5)
+
+    fun toggleBookmark(surah: QuranSurah, ayah: QuranAyah) {
+        val key = "${surah.number}:${ayah.number}"
+        val updated = if (key in bookmarkedAyahs) bookmarkedAyahs - key else bookmarkedAyahs + key
+        bookmarkedAyahs = updated
+        quranPrefs.edit().putStringSet("bookmarked_ayahs", updated).apply()
+    }
+
+    fun openSurah(surah: QuranSurah) {
+        scope.launch {
+            selectedSurah = surah
+            loading = true
+            error = null
+            searchQuery = ""
+            quranPrefs.edit().putInt("last_surah_number", surah.number).putInt("last_ayah_number", 1).apply()
+            runCatching { QuranRepository.ayahs(surah.number) }
+                .onSuccess { ayahs = it }
+                .onFailure { error = it.message ?: "تعذر تحميل الآيات" }
+            loading = false
+        }
+    }
 
     LaunchedEffect(section) {
         if (section == "قارئ القرآن الكريم" || section == "المصحف الشريف") {
@@ -4961,65 +4998,126 @@ fun QuranDetailPage(
         }
     }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(section, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(section, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
             TextButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = null); Text("رجوع") }
         }
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         when (section) {
             "قارئ القرآن الكريم", "المصحف الشريف" -> {
                 if (selectedSurah == null) {
-                    Text(if (section == "قارئ القرآن الكريم") "اختر سورة للاستماع بصوت الشيخ مشاري العفاسي" else "اختر سورة لعرض آيات المصحف بالرسم العثماني", color = Muted, fontSize = 13.sp)
-                    if (loading) CircularProgressIndicator()
+                    Text(
+                        if (section == "قارئ القرآن الكريم") "اختر سورة للاستماع بالتلاوة"
+                        else "المصحف الشريف • ابحث واحفظ موضع قراءتك",
+                        color = Color(0xFFD5E4D8), fontSize = 13.sp
+                    )
+                    OutlinedTextField(
+                        value = searchQuery, onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("ابحث عن سورة") },
+                        placeholder = { Text("اسم السورة…") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accentGold) }
+                    )
+                    if (section == "المصحف الشريف" && lastSurahNumber > 0) {
+                        val lastSurah = surahs.firstOrNull { it.number == lastSurahNumber }
+                        if (lastSurah != null) {
+                            TextButton(onClick = { openSurah(lastSurah) }) {
+                                Icon(Icons.Default.Bookmark, contentDescription = null, tint = accentGold)
+                                Text("متابعة القراءة • ${lastSurah.name} • الآية $lastAyahNumber")
+                            }
+                        }
+                    }
+                    if (section == "المصحف الشريف" && favoriteSurahs.isNotEmpty()) {
+                        Text("السور المفضلة: ${favoriteSurahs.size}", color = accentGold, fontSize = 11.sp)
+                    }
+                    if (loading) CircularProgressIndicator(color = accentGold)
+                    val filteredSurahs = surahs.filter {
+                        it.name.contains(searchQuery.trim(), true) ||
+                            it.englishName.contains(searchQuery.trim(), true) ||
+                            it.number.toString() == searchQuery.trim()
+                    }
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        items(surahs, key = { it.number }) { surah ->
+                        items(filteredSurahs, key = { it.number }) { surah ->
                             Row(
-                                Modifier.fillMaxWidth()
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .background(Brush.horizontalGradient(listOf(Color(0xAA123B31), Color(0x66503C20))))
+                                    .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
                                     .clickable {
                                         if (section == "قارئ القرآن الكريم") onPlayAudio(surah)
-                                        else scope.launch {
-                                            selectedSurah = surah
-                                            loading = true
-                                            error = null
-                                            runCatching { QuranRepository.ayahs(surah.number) }
-                                                .onSuccess { ayahs = it }
-                                                .onFailure { error = it.message ?: "تعذر تحميل الآيات" }
-                                            loading = false
-                                        }
-                                    }.padding(13.dp),
+                                        else openSurah(surah)
+                                    }.padding(horizontal = 13.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(surah.number.toString(), color = Blue, modifier = Modifier.width(34.dp))
+                                Text(surah.number.toString(), color = accentGold, modifier = Modifier.width(34.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(surah.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                    Text(surah.englishName + " • " + surah.ayahCount + " آية", color = Muted, fontSize = 11.sp)
+                                    Text(surah.englishName + " • " + surah.ayahCount + " آية",
+                                        color = Color(0xFFC5D8CB), fontSize = 11.sp)
                                 }
-                                if (section == "قارئ القرآن الكريم") Icon(Icons.Default.PlayCircle, contentDescription = "استماع", tint = Blue)
-                                else Icon(Icons.Default.ChevronRight, contentDescription = "فتح", tint = Blue)
+                                if (section == "المصحف الشريف") {
+                                    IconButton(onClick = {
+                                        val key = surah.number.toString()
+                                        favoriteSurahs = if (key in favoriteSurahs) favoriteSurahs - key else favoriteSurahs + key
+                                        quranPrefs.edit().putStringSet("favorite_surahs", favoriteSurahs).apply()
+                                    }) {
+                                        Icon(if (surah.number.toString() in favoriteSurahs) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            contentDescription = "المفضلة", tint = accentGold)
+                                    }
+                                }
+                                Icon(if (section == "قارئ القرآن الكريم") Icons.Default.PlayCircle else Icons.Default.ChevronRight,
+                                    contentDescription = null, tint = accentGold)
                             }
                         }
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { selectedSurah = null; ayahs = emptyList() }) { Text("كل السور") }
-                        Text(selectedSurah!!.name, color = Blue, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { selectedSurah = null; ayahs = emptyList(); searchQuery = "" }) {
+                            Text("كل السور")
+                        }
+                        Text(selectedSurah!!.name, color = accentGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(18); quranPrefs.edit().putInt("mushaf_font_size", fontSize).apply() }) {
+                            Icon(Icons.Default.TextDecrease, contentDescription = "تصغير الخط", tint = accentGold)
+                        }
+                        Text("${fontSize}sp", color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                        IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(34); quranPrefs.edit().putInt("mushaf_font_size", fontSize).apply() }) {
+                            Icon(Icons.Default.TextIncrease, contentDescription = "تكبير الخط", tint = accentGold)
+                        }
                     }
-                    if (loading) CircularProgressIndicator()
+                    Text("اضغط على الآية لحفظها في العلامات المرجعية", color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                    if (bookmarkedAyahs.isNotEmpty()) {
+                        Text("الآيات المحفوظة: ${bookmarkedAyahs.size}", color = accentGold, fontSize = 11.sp)
+                    }
+                    if (loading) CircularProgressIndicator(color = accentGold)
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(ayahs, key = { it.number }) { ayah ->
-                            Text(
-                                ayah.text + "  ۞ " + ayah.number,
-                                Modifier.fillMaxWidth().padding(vertical = 15.dp),
-                                color = Color.White, fontSize = 20.sp, lineHeight = 36.sp
-                            )
+                            val key = "${selectedSurah!!.number}:${ayah.number}"
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(Color(0x66133B30))
+                                .border(1.dp, if (key in bookmarkedAyahs) accentGold.copy(alpha = .8f) else Color(0x447DBA91),
+                                    RoundedCornerShape(14.dp))
+                                .clickable {
+                                    toggleBookmark(selectedSurah!!, ayah)
+                                    quranPrefs.edit().putInt("last_surah_number", selectedSurah!!.number)
+                                        .putInt("last_ayah_number", ayah.number).apply()
+                                }.padding(15.dp)) {
+                                Text(ayah.text + "  ۞ " + ayah.number,
+                                    color = Color.White, fontSize = fontSize.sp, lineHeight = (fontSize + 16).sp)
+                                Text(if (key in bookmarkedAyahs) "★ محفوظة في العلامات" else "اضغط للحفظ • الآية ${ayah.number}",
+                                    color = if (key in bookmarkedAyahs) accentGold else emerald, fontSize = 10.sp)
+                            }
                         }
                     }
                 }
             }
             "مواقيت الصلاة" -> {
-                Text("مواقيت الصلاة حسب المدينة (الجزائر)", color = Muted, fontSize = 13.sp)
-                OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("مواقيت الصلاة حسب المدينة (الجزائر)", color = Color(0xFFD5E4D8), fontSize = 13.sp)
+                OutlinedTextField(value = city, onValueChange = {
+                    city = it
+                    quranPrefs.edit().putString("prayer_city", it).apply()
+                }, label = { Text("المدينة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     scope.launch {
                         loading = true
@@ -5029,25 +5127,33 @@ fun QuranDetailPage(
                             .onFailure { error = it.message ?: "تعذر جلب المواقيت" }
                         loading = false
                     }
-                }, enabled = !loading && city.isNotBlank()) { Text(if (loading) "جارٍ التحميل..." else "عرض مواقيت الصلاة") }
-                if (loading) CircularProgressIndicator()
+                }, enabled = !loading && city.isNotBlank()) {
+                    Text(if (loading) "جارٍ التحميل..." else "عرض مواقيت الصلاة")
+                }
+                if (loading) CircularProgressIndicator(color = accentGold)
                 prayerTimes.forEach { (name, time) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, color = Color.White, modifier = Modifier.weight(1f))
-                        Text(time, color = Blue, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(time, color = accentGold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }
                 }
-                Text("المواقيت محسوبة عبر خدمة خارجية، وقد تختلف دقائقها حسب طريقة الحساب المعتمدة محلياً.", color = Muted, fontSize = 10.sp)
+                Text("المواقيت عبر خدمة خارجية وقد تختلف حسب طريقة الحساب المحلية.", color = Color(0xFFC5D8CB), fontSize = 10.sp)
             }
             else -> {
-                Text("عداد التسبيح", color = Muted, fontSize = 14.sp)
+                Text("عداد التسبيح", color = Color(0xFFD5E4D8), fontSize = 14.sp)
                 Text("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text(azkarCount.toString(), color = Blue, fontSize = 42.sp, fontWeight = FontWeight.Black)
+                Text(azkarCount.toString(), color = accentGold, fontSize = 42.sp, fontWeight = FontWeight.Black)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { azkarCount++ }) { Text("تسبيح +1") }
-                    OutlinedButton(onClick = { azkarCount = 0 }) { Text("تصفير") }
+                    Button(onClick = {
+                        azkarCount++
+                        quranPrefs.edit().putInt("tasbih_count", azkarCount).apply()
+                    }) { Text("تسبيح +1") }
+                    OutlinedButton(onClick = {
+                        azkarCount = 0
+                        quranPrefs.edit().putInt("tasbih_count", 0).apply()
+                    }) { Text("تصفير") }
                 }
-                Text("اللهم صل وسلم على نبينا محمد", color = Muted, fontSize = 16.sp)
+                Text("اللهم صل وسلم على نبينا محمد", color = Color(0xFFC5D8CB), fontSize = 16.sp)
             }
         }
     }
