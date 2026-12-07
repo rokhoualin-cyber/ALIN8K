@@ -628,7 +628,7 @@ fun Alin8KApp() {
     var sectionHistory by rememberSaveable { mutableStateOf(listOf<String>()) }
     val openSection: (String) -> Unit = { destination ->
         if (destination != selected) {
-            sectionHistory = sectionHistory + selected
+            sectionHistory = (sectionHistory.filterNot { it == destination } + selected).takeLast(20)
             selected = destination
         }
     }
@@ -1321,25 +1321,28 @@ fun Alin8KApp() {
         }
             if (selected != "Accueil") {
                 Column(
-                    Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
-                        .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    Modifier.align(Alignment.CenterEnd).width(96.dp).fillMaxHeight()
+                        .verticalScroll(rememberScrollState()).padding(vertical = 5.dp, horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    sections.forEach { (name, icon) ->
+                    sections.forEach { (name, _) ->
+                        val active = selected == name
                         Column(
-                            Modifier.fillMaxWidth().clickable { navigateToSection(name) }.focusable()
-                                .padding(horizontal = 3.dp, vertical = 6.dp),
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .background(if (active) Color(0x3338BDF8) else Color.Transparent)
+                                .clickable { navigateToSection(name) }.focusable()
+                                .padding(horizontal = 3.dp, vertical = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
-                            Icon(icon, contentDescription = name,
-                                tint = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .82f),
-                                modifier = Modifier.size(21.dp))
-                            Text(localizedSectionName(name, selectedLanguage), color = if (selected == name) themeAccent(selectedTheme) else Color.White.copy(alpha = .78f),
-                                fontSize = 7.sp, maxLines = 1)
-                            if (selected == name) {
-                                Box(Modifier.width(20.dp).height(2.dp).background(themeAccent(selectedTheme), RoundedCornerShape(2.dp)))
+                            Text(localizedSectionName(name, selectedLanguage),
+                                color = if (active) Color(0xFF55CCFF) else Color.White.copy(alpha = .82f),
+                                fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1)
+                            if (active) {
+                                Box(Modifier.width(24.dp).height(2.dp)
+                                    .background(Color(0xFF38BDF8), RoundedCornerShape(2.dp)))
                             }
                         }
                     }
@@ -1793,6 +1796,19 @@ fun HomePage(
                     }
                 }
                 item {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("VOS PLATEFORMES", color = Color.White,
+                            fontSize = if (compact) 12.sp else 15.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(listOf("Netflix", "Prime Video", "Disney+", "Max", "Apple TV",
+                                "Paramount+", "Hulu", "Peacock", "Crunchyroll", "YouTube"), key = { it }) { platform ->
+                                PlatformBrandCard(platform) { onSelect("Plateforme: $platform") }
+                            }
+                        }
+                    }
+                }
+                item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("APPS  +  VOS CHAÎNES", color = Color.White, fontSize = if (compact) 13.sp else 16.sp,
                             fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
@@ -1868,14 +1884,8 @@ private fun HomePosterRail(
 
 @Composable
 fun PlatformBrandCard(name: String, onClick: () -> Unit) {
-    val tint = when (name) { "Netflix" -> Color(0xFFE50914); "Prime Video" -> Color(0xFF00A8E0); "Shahid" -> Color(0xFFFFC400); "Disney+" -> Color(0xFF78A7FF); else -> Color.White }
-    val logoUrl = when (name) {
-        "Netflix" -> "https://cdn.simpleicons.org/netflix/E50914"
-        "Prime Video" -> "https://cdn.simpleicons.org/primevideo/00A8E0"
-        "Shahid" -> "https://cdn.simpleicons.org/shahid/FFC400"
-        "Disney+" -> "https://cdn.simpleicons.org/disneyplus/78A7FF"
-        else -> "https://cdn.simpleicons.org/appletv/FFFFFF"
-    }
+    val tint = platformAccent(name)
+    val logoUrl = platformLogoUrl(name)
     Column(Modifier.width(112.dp).height(66.dp).clickable { onClick() }.focusable().padding(5.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 92.dp, height = 37.dp), contentScale = ContentScale.Fit)
@@ -4015,7 +4025,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     LiveCountryPanel(
                         countryOptions, bouquetOptions, categories, countryChannelCounts, bouquetChannelCounts,
                         channels.size, selectedCountry, selectedBouquet, selectedCategory, selectedBrowseMode,
-                        false, Modifier.weight(0.78f).fillMaxHeight(),
+                        true, Modifier.weight(0.48f).fillMaxHeight(),
                         onModeChange = { mode ->
                             selectedBrowseMode = mode; selectedCountry = "Tous les pays"
                             selectedCategory = "Tout"; selectedBouquet = "Toutes les bouquets"; channelSearch = ""
@@ -4029,7 +4039,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     )
                     LiveChannelBrowserPanel(
                         visibleChannels, selectedCountry, selectedPreview, quadSelection, favorites,
-                        Modifier.weight(1.18f).fillMaxHeight(),
+                        Modifier.weight(1.02f).fillMaxHeight(),
                         onSelect = { selectedPreview = it }, onQuad = toggleQuad,
                         onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
                         onEpg = showEpg, onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
@@ -4037,7 +4047,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     )
                     LiveMiniPlayerPanel(
                         selectedPreview, previewPlayer, visibleChannels, previewIndex, false,
-                        Modifier.weight(1.05f).fillMaxHeight(),
+                        Modifier.weight(1.55f).fillMaxHeight(),
                         onSelect = { selectedPreview = it },
                         onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
                         onClose = { selectedPreview = null; previewPlayer = null }
