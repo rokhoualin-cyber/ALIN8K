@@ -528,6 +528,18 @@ fun Alin8KApp() {
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
+    // Independent section artwork: the approved Home background remains untouched.
+    val sectionBackgroundUrl = when (selected) {
+        "Films" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "TV en direct" -> "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Ramadan", "Coran" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Paramètres" -> "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Historique" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        else -> "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+    }
     LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
         if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
@@ -901,7 +913,7 @@ fun Alin8KApp() {
             // The selected cinematic image is the full-screen backdrop on Home and every section.
             SectionBackdrop(
                 if (selected == "Coran" && quranSection != null) quranSection!! else selected,
-                selectedBackgroundUrl
+                sectionBackgroundUrl
             )
             Column(
                 Modifier.fillMaxSize()
@@ -2002,10 +2014,10 @@ private fun SectionBackdrop(section: String, backgroundUrl: String) {
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xCC050914), Color(0x66050914), Color(0xE8050914)))
+            Brush.verticalGradient(listOf(Color(0x88050914), Color(0x22050914), Color(0x99050914)))
         ))
         Box(Modifier.fillMaxSize().background(
-            Brush.horizontalGradient(listOf(accent.copy(alpha = .20f), Color.Transparent, Color(0x66050914)))
+            Brush.horizontalGradient(listOf(accent.copy(alpha = .12f), Color.Transparent, Color(0x33050914)))
         ))
     }
 }
@@ -4420,9 +4432,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     "Jeunesse" -> "Place à l’imagination"
                     "Ramadan" -> "Le rendez-vous du mois"
                     else -> title
-                }, color = Color.White, fontSize = if (title == "Films") 19.sp else 23.sp, fontWeight = FontWeight.Black)
+                }, color = Color.White, fontSize = if (title == "Films") 17.sp else 21.sp, fontWeight = FontWeight.Black)
                 Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                    else "${matching.size} programmes disponibles", color = Muted, fontSize = if (title == "Films") 10.sp else 11.sp)
+                    else "${matching.size} programmes disponibles", color = Muted, fontSize = if (title == "Films") 9.sp else 10.sp)
             }
             TextButton(onClick = onLoad, enabled = !loading) {
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -4431,7 +4443,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = if (title == "Films") Modifier.fillMaxWidth(.64f).height(44.dp) else Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = if (title == "Films") Modifier.fillMaxWidth(.52f).height(38.dp) else Modifier.fillMaxWidth().heightIn(min = 48.dp),
             singleLine = true, shape = if (title == "Films") RoundedCornerShape(18.dp) else RoundedCornerShape(0.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
@@ -4446,8 +4458,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 "Jeunesse" -> "Rechercher un programme jeunesse…"
                 "Ramadan" -> "Rechercher dans les programmes…"
                 else -> "Rechercher…"
-            }, color = Muted, fontSize = if (title == "Films") 12.sp else 14.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(if (title == "Films") 18.dp else 24.dp)) })
+            }, color = Muted, fontSize = if (title == "Films") 10.sp else 13.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(if (title == "Films") 16.dp else 22.dp)) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
