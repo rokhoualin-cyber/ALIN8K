@@ -535,7 +535,8 @@ fun Alin8KApp() {
         "TV en direct" -> "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
         "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
         "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Ramadan", "Coran" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Ramadan" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
+        "Coran" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
         "Paramètres" -> "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
         "Historique" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
         else -> "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
@@ -2019,6 +2020,17 @@ private fun SectionBackdrop(section: String, backgroundUrl: String) {
         Box(Modifier.fillMaxSize().background(
             Brush.horizontalGradient(listOf(accent.copy(alpha = .12f), Color.Transparent, Color(0x33050914)))
         ))
+        if (section == "Ramadan" || section == "Coran" ||
+            section in setOf("قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار")) {
+            Box(Modifier.fillMaxSize().padding(12.dp).border(
+                1.dp, Color(0x66D9B86C), RoundedCornerShape(22.dp)
+            ))
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("۞   ❈   ۞   ❈   ۞", color = Color(0x88E7C66A),
+                    fontSize = 18.sp, letterSpacing = 5.sp)
+            }
+        }
     }
 }
 
@@ -4712,24 +4724,35 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Ramadan" -> {
+                IslamicOrnamentBanner(
+                    title = "رمضان كريم",
+                    subtitle = "أجواء إيمانية • تلاوات • محاضرات • برامج هادفة",
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Mosque, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Default.Mosque, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
                     Spacer(Modifier.width(9.dp))
                     Text("PROGRAMMES DU RAMADAN", color = accent, fontSize = 10.sp,
                         letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("☾  ۞  ✦", color = Color(0xFFE7C66A), fontSize = 17.sp)
                 }
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
+                        Row(Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xAA123B31), Color(0x66513C20))))
+                            .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
+                            .clickable { onPlay(channel, visible) }.focusable()
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("☾", color = accent, fontSize = 24.sp, modifier = Modifier.width(42.dp))
+                            Text("۞", color = Color(0xFFE7C66A), fontSize = 25.sp, modifier = Modifier.width(42.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(channel.category, color = Muted, fontSize = 10.sp)
+                                Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(channel.category, color = Color(0xFFB9D0C1), fontSize = 10.sp)
                             }
-                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent)
+                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Color(0xFFE7C66A))
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .18f)))
                     }
                 }
             }
@@ -4858,6 +4881,22 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
 }
 
 @Composable
+private fun IslamicOrnamentBanner(title: String, subtitle: String, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(20.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xDD174638), Color(0xBB10291F), Color(0xAA3A2A19))))
+        .border(1.dp, Color(0x88D9B86C), RoundedCornerShape(20.dp))
+        .padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("۞  ❈  ☾  ❈  ۞", color = Color(0xFFE7C66A), fontSize = 18.sp, letterSpacing = 4.sp)
+            Text(title, color = Color(0xFFFFE8B0), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Color(0xFFD5E4D8), fontSize = 10.sp)
+            Text("✦  ━━━━━━━━━  ۞  ━━━━━━━━━  ✦", color = Color(0x99E7C66A), fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
 fun QuranHubPage(openSection: (String) -> Unit) {
     val items = listOf(
         Triple("قارئ القرآن الكريم", "استمع إلى التلاوات القرآنية", Icons.Default.Headphones),
@@ -4865,25 +4904,32 @@ fun QuranHubPage(openSection: (String) -> Unit) {
         Triple("مواقيت الصلاة", "تابع أوقات الصلاة حسب مدينتك", Icons.Default.Schedule),
         Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite)
     )
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        Text("وَاذْكُر رَبَّكَ كَثِيرًا", color = Color(0xFF9ED6A5), fontSize = 12.sp)
-        Text("القرآن الكريم والأذكار", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text("التلاوة والمصحف ومواقيت الصلاة", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(20.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        IslamicOrnamentBanner(
+            title = "القرآن الكريم",
+            subtitle = "نورٌ وهداية • تلاوة • تدبّر • أذكار",
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("وَاذْكُر رَبَّكَ كَثِيرًا", color = Color(0xFFE7C66A), fontSize = 12.sp)
+        Text("القرآن الكريم والأذكار", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("التلاوة والمصحف ومواقيت الصلاة", color = Color(0xFFC5D8CB), fontSize = 12.sp)
+        Spacer(Modifier.height(6.dp))
         items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth().clickable { openSection(item.first) }.focusable().padding(vertical = 17.dp),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xBB123B31), Color(0x77503A20))))
+                .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(15.dp))
+                .clickable { openSection(item.first) }.focusable().padding(horizontal = 15.dp, vertical = 15.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text((index + 1).toString().padStart(2, '0'), color = Color(0xFF9ED6A5),
-                    fontSize = 16.sp, modifier = Modifier.width(42.dp))
-                Icon(item.third, contentDescription = item.first, tint = Color(0xFF9ED6A5), modifier = Modifier.size(27.dp))
-                Spacer(Modifier.width(14.dp))
+                Text("۞", color = Color(0xFFE7C66A), fontSize = 23.sp, modifier = Modifier.width(38.dp))
+                Icon(item.third, contentDescription = item.first, tint = Color(0xFFE7C66A), modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(item.first, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(item.second, color = Muted, fontSize = 11.sp)
+                    Text(item.first, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = Color(0xFFC5D8CB), fontSize = 10.sp)
                 }
-                Icon(Icons.Default.ArrowForward, contentDescription = "فتح", tint = Color(0xFF9ED6A5))
+                Icon(Icons.Default.ArrowForward, contentDescription = "فتح", tint = Color(0xFFE7C66A))
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x339ED6A5)))
         }
     }
 }
