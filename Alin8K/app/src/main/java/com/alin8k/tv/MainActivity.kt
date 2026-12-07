@@ -690,19 +690,9 @@ fun Alin8KApp() {
             if (kidsUsageMinutes >= kidsDailyLimitMinutes) kidsLimitReached = true
         }
     }
-    val navigateToSection: (String) -> Unit = { destination ->
-        val isLocked = destination in protectedSections || destination in profileLockedSections
-        if (isLocked) {
-            if (parentalPinHash.isNullOrBlank()) {
-                openSection("Paramètres")
-                android.widget.Toast.makeText(appContext, "يجب إعداد رمز PIN للوالدين أولاً", android.widget.Toast.LENGTH_LONG).show()
-            } else {
-                pendingProtectedSection = destination
-                pinInput = ""
-                pinError = null
-            }
-        } else openSection(destination)
-    }
+    // Parental control is intentionally limited to adult-channel filtering in Kids Mode.
+    // Films, series, sport and other sections remain accessible.
+    val navigateToSection: (String) -> Unit = { destination -> openSection(destination) }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
     var subscriptions by remember(activeProfile) {
@@ -2709,25 +2699,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 }
                 Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة تبقى محمية برمز الوالدين.",
                     color = Muted, fontSize = 11.sp)
-                Text("قفل محتوى هذا الملف • " + activeProfile,
+                Text("الحماية العائلية • " + activeProfile,
                     color = Color.White, fontWeight = FontWeight.SemiBold)
-                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(section, color = Color.White, fontSize = 12.sp)
-                            Text(if (section in profileLockedSections) "مقفل برمز الوالدين" else "مسموح",
-                                color = Muted, fontSize = 10.sp)
-                        }
-                        Switch(
-                            checked = section in profileLockedSections,
-                            onCheckedChange = { enabled ->
-                                profilePinTarget = ("PROFILE:" + section) to enabled
-                                profilePinInput = ""
-                                profilePinError = null
-                            }
-                        )
-                    }
-                }
+                Text("وضع الأطفال يخفي القنوات المصنّفة للكبار فقط. تبقى الأفلام والمسلسلات والرياضة وبقية الأقسام متاحة.",
+                    color = Muted, fontSize = 11.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profiles) { profile ->
                         FilterChip(selected = activeProfile == profile, onClick = { onSwitchProfile(profile) },
@@ -4359,10 +4334,10 @@ fun GamesCenterPage(onOpen:(String)->Unit={}) {
  var eliminated by rememberSaveable{mutableStateOf(setOf<Int>())}
  var used by rememberSaveable{mutableStateOf(setOf<String>())}
  var helpMessage by rememberSaveable{mutableStateOf("")}
- var dailyIndex by rememberSaveable{mutableIntStateOf(0)}
- var dailyScore by rememberSaveable{mutableIntStateOf(0)}
- var dailyAnswer by rememberSaveable{mutableIntStateOf(-1)}
  val day=remember{SimpleDateFormat("yyyyMMdd",Locale.US).format(Date())}
+ var dailyIndex by rememberSaveable(day){mutableIntStateOf(prefs.getInt("daily_index_$day",0).coerceIn(0,5))}
+ var dailyScore by rememberSaveable(day){mutableIntStateOf(prefs.getInt("daily_progress_score_$day",0).coerceIn(0,5))}
+ var dailyAnswer by rememberSaveable(day){mutableIntStateOf(-1)}
  val dailyDone=prefs.getString("daily_day","")==day
  val dailyQuestions=listOf(0,3,5,7,11).map{millionaireQuestions[it]}
  val q=millionaireQuestions.getOrNull(index)
@@ -4452,7 +4427,18 @@ fun GamesCenterPage(onOpen:(String)->Unit={}) {
     if(dailyAnswer>=0){
      val correct=dailyAnswer==dq.correct
      Text(if(correct)"إجابة صحيحة!" else "الإجابة الصحيحة: "+dq.options[dq.correct],color=Color(0xFFE9BE68))
-     Button(onClick={if(correct)dailyScore++;dailyIndex++;dailyAnswer=-1;if(dailyIndex>=5)prefs.edit().putString("daily_day",day).putInt("daily_score_$day",dailyScore).apply()}){Text("السؤال التالي")}
+     Button(onClick={
+      val nextScore=(dailyScore+if(correct)1 else 0).coerceAtMost(5)
+      val nextIndex=(dailyIndex+1).coerceAtMost(5)
+      dailyScore=nextScore
+      dailyIndex=nextIndex
+      dailyAnswer=-1
+      prefs.edit()
+       .putInt("daily_index_$day",nextIndex)
+       .putInt("daily_progress_score_$day",nextScore)
+       .apply()
+      if(nextIndex>=5)prefs.edit().putString("daily_day",day).putInt("daily_score_$day",nextScore).apply()
+     }){Text("السؤال التالي")}
     }
    }
   }
