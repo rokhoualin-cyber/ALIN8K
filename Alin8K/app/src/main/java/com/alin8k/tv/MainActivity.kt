@@ -812,8 +812,12 @@ fun Alin8KApp() {
             val failures = mutableListOf<String>()
             val extraSources = mutableListOf<Subscription>()
             try {
-                // Read every saved provider sequentially. Keep sourceId on each item so the UI can still filter by the selected subscription.
-                subscriptions.forEach { source ->
+                // Load only the provider explicitly selected by the user.
+                val source = subscriptions.firstOrNull { it.id == selectedSubscriptionId }
+                if (source == null) {
+                    channels = emptyList()
+                    channelError = "Choisissez un abonnement à utiliser."
+                } else {
                     try {
                         subscriptions = subscriptions.map {
                             if (it.id == source.id) it.copy(
@@ -878,9 +882,11 @@ fun Alin8KApp() {
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                     }
                 }
+                }
                 if (extraSources.isNotEmpty()) {
                     extrasLoadJob = scope.launch {
                         for (source in extraSources) {
+                            if (channelLoadGeneration != generation || selectedSubscriptionId != source.id) break
                             val extraContent = try {
                                 IptvRepository.loadExtras(source)
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -892,7 +898,8 @@ fun Alin8KApp() {
                                 it.id == source.id && it.address == source.address &&
                                     it.username == source.username && it.password == source.password
                             }
-                            if (extraContent.isNotEmpty() && sourceStillActive) {
+                            if (extraContent.isNotEmpty() && sourceStillActive &&
+                                channelLoadGeneration == generation && selectedSubscriptionId == source.id) {
                                 val existingUrls = channels.map { "${it.sourceId}:${it.url}" }.toSet()
                                 val additions = extraContent.map { it.copy(sourceId = source.id) }
                                     .filterNot { "${it.sourceId}:${it.url}" in existingUrls }
@@ -917,19 +924,14 @@ fun Alin8KApp() {
         }
     }
 
-    // Reload when the saved provider set or its connection/settings changes, not when the user switches the active provider.
-    // Status/count/expiry updates are intentionally excluded to avoid a reload loop.
-    val sourceSignature = "$activeProfile|" + subscriptions.joinToString("|") {
+    // Only the selected subscription is loaded. Adding another saved subscription does not
+    // interrupt the current one; changing the selection cancels its pending work and loads the new one.
+    val activeSourceSignature = subscriptions.firstOrNull { it.id == selectedSubscriptionId }?.let {
         "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}:live=${it.loadLive}:movies=${it.loadMovies}:series=${it.loadSeries}"
-    }
+    }.orEmpty()
+    val sourceSignature = "$activeProfile|active=$selectedSubscriptionId|$activeSourceSignature"
     LaunchedEffect(sourceSignature) {
-        if (subscriptions.isNotEmpty()) {
-            // Rebuild the complete channel catalogue whenever a source is added, edited, or removed.
-            loadChannels()
-        } else {
-            channels = emptyList()
-            channelError = null
-        }
+        loadChannels()
     }
     LaunchedEffect(subscriptions.map { it.id }, activeProfile) {
         if (subscriptions.isEmpty()) {
