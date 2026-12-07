@@ -51,7 +51,7 @@ class SplashActivity : Activity() {
 
         val brand = TextView(this).apply {
             text = "ROKHOU"
-            setTextColor(Color.rgb(231, 210, 166))
+            setTextColor(Color.rgb(226, 198, 137))
             textSize = 30f
             letterSpacing = 0.17f
             gravity = Gravity.CENTER
@@ -60,7 +60,7 @@ class SplashActivity : Activity() {
         }
         val cinema = TextView(this).apply {
             text = "C I N E M A"
-            setTextColor(Color.rgb(197, 177, 142))
+            setTextColor(Color.rgb(214, 197, 164))
             textSize = 11f
             letterSpacing = 0.18f
             gravity = Gravity.CENTER
@@ -102,7 +102,7 @@ class SplashActivity : Activity() {
             start()
         }
 
-        mainHandler.postDelayed(launchMain, 7_500L)
+        mainHandler.postDelayed(launchMain, 7_000L)
     }
 
     override fun onDestroy() {
