@@ -3609,7 +3609,7 @@ private fun LiveCountryPanel(
                 "SPÉCIALITÉS" -> "CATÉGORIES"
                 else -> "PAYS ET RÉGIONS"
             }, color = Color(0xFF718DA1), fontSize = 8.sp, fontWeight = FontWeight.Bold)
-            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(entries, key = { "$browseMode:$it" }) { entry ->
                     val selected = activeEntry == entry
                     Row(
@@ -3627,7 +3627,7 @@ private fun LiveCountryPanel(
                         Text(entry.substringBefore(" •"), color = if (selected) Color.White else Color(0xFFC1CFD9),
                             fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(countFor(entry).toString(), color = Color(0xFF7897AA), fontSize = 8.sp)
+                        if (browseMode != "SPÉCIALITÉS") Text(countFor(entry).toString(), color = Color(0xFF7897AA), fontSize = 8.sp)
                     }
                 }
             }
@@ -3676,7 +3676,7 @@ private fun LiveChannelBrowserPanel(
                 modifier = Modifier.weight(1f))
             Text("ACTIONS", color = Color(0xFF6F8B9D), fontSize = 8.sp, fontWeight = FontWeight.Bold)
         }
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             items(channels.size, key = { index ->
                 "live-channel-row-$index:${channels[index].sourceId}:${channels[index].url}"
             }) { index ->
