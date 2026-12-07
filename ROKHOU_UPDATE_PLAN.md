@@ -95,3 +95,86 @@
 - **Honest offline behavior:** the built-in reviewed question pack and core game must work offline. Clearly label any future downloadable question packs as optional and verify them before activation.
 - **No intrusive monetization:** no ads, paid hints, purchases, cash prizes, betting or real-money leaderboards in the game.
 - All these are product requirements to implement and validate, not claims that the features already exist.
+
+
+## 9. Organized ROKHOU CINEMA product map — no scattered features
+
+### Home (Accueil)
+- Preserve the approved home-screen composition exactly: full-screen cinematic background, ROKHOU CINEMA identity, clock/Wi-Fi indicators, compact right-side text navigation and the agreed content rows.
+- Do not add feature tiles, random shortcuts, large cards, side panels or extra navigation blocks to the home screen.
+- The only planned visual rotation on Home is the cinematic background: prepare a curated library of 20–30 licensed/owned cinematic backgrounds and rotate the background every 60 seconds. Preload safely, avoid flashing/black frames, and provide a setting to pause rotation or choose a fixed background.
+- Background changes must never move, resize or replace the agreed navigation, logo, clock, Wi-Fi indicators or content rows.
+
+### Live TV
+- Keep country/bouquet browsing, channel list, channel search, favorites, preview panel, full player, EPG/program information, Quad View and next/previous channel controls here.
+- Add channel collections and recently watched channels here, not as unrelated home-screen widgets.
+- REMINDER may create a reminder from a channel's EPG entry only when a reliable schedule exists.
+
+### Films
+- Place CINEMA WORLD here: genre, year, language, country, rating and curated film collections based only on catalog metadata actually available.
+- Place TRAILERS & EXCLUSIVES here as a dedicated subsection. Show trailers/clips only from authorized, reachable sources; do not imply that a trailer or film is included in the user's IPTV subscription unless confirmed.
+- Film details should contain synopsis, cast/director when metadata exists, duration, release year, available playback sources and add-to-watchlist action.
+- Add WHERE TO WATCH to film details/search results: show which connected subscription actually contains the title, only when a reliable catalog match exists.
+
+### Séries
+- Keep series discovery, seasons, episodes, episode details, continue-next-episode and series watchlist here.
+- Keep series progress separate from film progress and synchronize it with CINEMA CLUB profile history.
+
+### Sport
+- Place SPORT ARENA here: sports channels, competitions, fixtures, results and team/competition filters.
+- Show live scores or schedules only when a reliable feed/EPG source is configured; otherwise show a clear unavailable state.
+- REMINDER can be created from verified match/program schedules.
+
+### Divertissement
+- Place QUIZ MILLIONNAIRE and DAILY CHALLENGE here as separate game experiences, with their approved Arabic-first TV-show requirements.
+- Place WATCH PARTY here, not on Home. Treat synchronized playback as an optional online feature requiring compatible playback sources and a working coordination service; clearly show when synchronization is unavailable.
+- Optional seasonal events and trivia can live here without changing the core navigation or scattering cards across other sections.
+
+### Ma Bibliothèque / CINEMA CLUB
+- Make this the personal area for profiles, watchlist, continue watching, viewing history, favorites, achievements and local viewing statistics.
+- Keep each profile's data separate. Do not require cloud accounts for local profile features.
+- SMART RECOMMENDATIONS can use local viewing history and available catalog metadata to suggest titles, but must never fabricate titles or availability.
+
+### Recherche / SMART FIND
+- Search across the user's connected Live TV, Films and Séries catalogs in one place.
+- Include filters for type, genre, language and subscription when that metadata exists.
+- WHERE TO WATCH should report actual matched subscription sources, not general web availability or guesses.
+
+### Kids / KIDS UNIVERSE
+- Place age-appropriate film/series collections, child-friendly games and a child profile here.
+- Enforce the approved parental controls and adult-channel-only PIN rules. Do not expose adult catalog items through Kids search or recommendations.
+
+### Audio / ROKHOU RADIO
+- Keep radio and audio-only streams in a dedicated Audio section.
+- Use only user-provided streams or sources that are authorized for playback. Keep radio playback controls separate from video playback.
+
+### Notifications / REMINDER
+- Centralize upcoming reminders and notification preferences here.
+- Create reminders only from verified EPG, match or program schedules; show a clear message if schedule data is missing or stale.
+- Avoid duplicate reminders and provide edit/cancel controls.
+
+### Paramètres
+- Keep subscriptions, profiles, adult-channel PIN, background rotation, audio/accessibility preferences, network, notifications, QR pairing and backup/restore in Settings.
+- Do not place entertainment browsing or game content inside Settings.
+
+## 10. Additional approved product features and quality improvements
+- **SMART RECOMMENDATIONS:** suggest films/series from the user's real available catalog, using optional local profile history and genre preferences. Explain why a title is suggested and never invent availability.
+- **CINEMA CALENDAR:** a calendar of verified film releases, sports fixtures and scheduled programs. Only show dates from configured reliable metadata/EPG sources; distinguish release dates from local broadcast schedules.
+- **COLLECTIONS:** curated shelves such as action, family, science fiction, classics and documentaries, generated from actual catalog metadata. Keep shelves inside Films or Séries, not scattered on Home.
+- **WHERE TO WATCH:** indicate which connected subscription contains a matching title, with confidence checks to avoid false matches. If no reliable match exists, say it was not found in connected subscriptions.
+- **WATCH PARTY:** optional synchronized viewing room under Divertissement, with invite/code, participant status, host controls and clear connection/error states. Do not promise universal synchronization across providers or DRM-restricted sources.
+- **SMART RESUME:** resume the last playback position and next episode per profile when the provider/player exposes reliable progress; allow the user to restart from the beginning.
+- **CINEMA NEWS:** optional editorial feed inside a dedicated discovery/news subsection, using a configured legitimate news source. It must not interrupt playback or alter Home.
+- **AUDIO EXPERIENCE:** independent volume controls for presenter voice, game music and sound effects, plus captions and mute. Do not change film audio settings unexpectedly.
+- **Accessibility and usability:** consistent Arabic/French localization, correct RTL shaping, readable text, high-contrast focus, remote-first navigation, touch support, captions and reduced-motion options.
+- **Performance and reliability:** lazy-load posters and metadata, cache safely, show loading/empty/error states, avoid blocking the UI, and provide clear offline behavior.
+- **Privacy and family safety:** local-first profiles and history, transparent backup/restore, no hidden collection of viewing activity, and parental controls applied consistently to search, recommendations and playback.
+- Every feature belongs only to its dedicated section as mapped above. No random feature tiles or extra blocks on the approved Home screen.
+- These additions are product requirements only until each is implemented, built and validated on Android TV and phone/tablet. Do not label them available before testing.
+
+## 11. Background refresh — approved Home-only visual change
+- Replace the current/placeholder home background set with a curated cinematic collection (target 20–30 backgrounds) covering cinema, landscapes, city night scenes, science fiction and premium theater moods.
+- Rotate the background every 60 seconds without changing the approved layout.
+- Ensure images are licensed/owned or otherwise authorized for app distribution; optimize dimensions and file sizes for Android TV and mobile.
+- Add safe fallback behavior if an image fails to load, and prevent black/blank frames during transitions.
+- This is the only planned change to the Home screen's visual composition.
