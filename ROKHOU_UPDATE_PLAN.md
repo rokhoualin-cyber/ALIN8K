@@ -42,3 +42,16 @@
 - Cloudflare Worker and Durable Object code exist, but the Android client does not yet call the Worker API.
 - Release workflow requires the permanent signing-key secrets and runs lint, unit tests, assembleRelease, then uploads/publishes the APK.
 - Do not label features as verified until CI and device/provider testing prove them.
+
+
+## 7. New standalone game section — QUIZ MILLIONNAIRE
+- Add a separate `QUIZ MILLIONNAIRE` experience inside the existing Games section; do not change the approved home-screen layout or navigation design beyond the agreed Games entry if one is already present.
+- Each round contains exactly 15 questions, progressing from easy to difficult, with four answer choices per question.
+- Game mode: one player per round, with points/score tracking and a leaderboard/ranking so results can be compared.
+- Include these four lifelines: `50/50` (remove two wrong answers), `Audience` (show a simulated audience vote), `Phone a Friend` (show a hint), and `Switch Question` (replace the current question).
+- Use virtual points and a fictional prize ladder only; no cash wagering, paid entry, or real-money prizes.
+- Add a polished TV quiz-show presentation: question stage, answer choices, progress/virtual prize ladder, clear correct/wrong feedback, and optional sound effects that can be muted.
+- Save round progress and results locally; handle app restart without corrupting the round. Keep a built-in offline question pack, with a safe path to add more reviewed question packs later.
+- Questions must have one verified correct answer, plausible distractors, and categories such as general knowledge, sport, cinema, history/geography, and a separate child-friendly pack. Apply age-appropriate content in Kids mode.
+- Test remote-control focus and navigation on Android TV as well as touch interaction on phones/tablets.
+- This is a planned feature until implemented, built, and tested; do not advertise it as available before that validation.
