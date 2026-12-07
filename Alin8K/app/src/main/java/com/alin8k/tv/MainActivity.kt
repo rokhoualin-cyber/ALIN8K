@@ -4701,6 +4701,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedSeries by remember { mutableStateOf<TvChannel?>(null) }
+    var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
+    var details by remember { mutableStateOf<MediaMetadata?>(null) }
+    var detailsLoading by remember { mutableStateOf(false) }
+    var detailsError by remember { mutableStateOf<String?>(null) }
+    val detailsScope = rememberCoroutineScope()
     val context = LocalContext.current
     val isSeries = title == "Séries"
     val matching = rememberOffMain(listOf(channels, title), emptyList()) {
@@ -4823,6 +4828,27 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     modifier = Modifier.size(30.dp)
                                 )
                             }
+                            if (title == "Films") IconButton(
+                                onClick = {
+                                    detailsChannel = item
+                                    details = null
+                                    detailsError = null
+                                    detailsLoading = true
+                                    detailsScope.launch {
+                                        try {
+                                            val source = subscriptions.firstOrNull { it.id == item.sourceId }
+                                            details = MediaMetadataRepository.load(source, item)
+                                        } catch (failure: Exception) {
+                                            details = MediaMetadataRepository.fromChannel(item)
+                                            detailsError = failure.message ?: "Impossible de charger les détails du film."
+                                        } finally { detailsLoading = false }
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.TopStart).size(34.dp)
+                            ) {
+                                Icon(Icons.Default.Info, contentDescription = "Détails du film", tint = Color.White,
+                                    modifier = Modifier.size(17.dp))
+                            }
                             IconButton(
                                 onClick = { onToggleFavorite(item) },
                                 modifier = Modifier.align(Alignment.TopEnd).size(34.dp)
@@ -4839,6 +4865,46 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
         }
+    }
+
+    detailsChannel?.let { film ->
+        AlertDialog(
+            onDismissRequest = { detailsChannel = null },
+            title = { Text(details?.title ?: film.name) },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    val poster = details?.backdropUrl ?: film.logo
+                    if (!poster.isNullOrBlank()) AsyncImage(model = poster, contentDescription = film.name,
+                        modifier = Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop)
+                    if (detailsLoading) CircularProgressIndicator()
+                    detailsError?.let { Text(it, color = Muted, fontSize = 10.sp) }
+                    details?.let { info ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            info.year?.let { Text(it, color = Muted, fontSize = 11.sp) }
+                            info.rating?.let { Text("★ $it", color = accent, fontSize = 11.sp) }
+                            if (info.duration.isNotBlank()) Text(info.duration, color = Muted, fontSize = 11.sp)
+                        }
+                        if (info.genre.isNotBlank()) Text("Genre : ${info.genre}", color = Color.White, fontSize = 11.sp)
+                        if (info.country.isNotBlank()) Text("Pays : ${info.country}", color = Muted, fontSize = 11.sp)
+                        if (info.director.isNotBlank()) Text("Réalisation : ${info.director}", color = Color.White, fontSize = 12.sp)
+                        if (info.synopsis.isNotBlank()) Text(info.synopsis, color = Color(0xFFD4D9E5), fontSize = 12.sp)
+                        if (info.cast.isNotEmpty()) {
+                            Text("Casting", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(info.cast.joinToString(" • "), color = Color.White, fontSize = 11.sp)
+                        }
+                        if (!info.trailerUrl.isNullOrBlank()) TextButton(onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                                if (info.trailerUrl.startsWith("http", true)) info.trailerUrl
+                                else "https://www.youtube.com/watch?v=${info.trailerUrl}"
+                            ))) }
+                        }) { Text("Voir la bande-annonce") }
+                    }
+                }
+            },
+            confirmButton = { Button(onClick = { detailsChannel?.let { onPlay(it, matching) }; detailsChannel = null }) { Text("Regarder le film") } },
+            dismissButton = { TextButton(onClick = { detailsChannel = null }) { Text("Fermer") } }
+        )
     }
 
     selectedSeries?.let { serie ->
