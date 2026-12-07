@@ -1,5 +1,6 @@
 name: Build ROKHOU Release APK
 # Build the signed APK and publish a direct public download in GitHub Releases.
+# Triggered after the latest catalogue layout and series-grouping fixes.
 
 on:
   push:
