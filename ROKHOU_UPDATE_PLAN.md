@@ -57,15 +57,20 @@
 - This is a planned feature until implemented, built, and tested; do not advertise it as available before that validation.
 
 
-## 8. Arabic-first ROKHOU UNIVERSE experience
-- The new ROKHOU Universe features must be presented in Arabic, not French. Use right-to-left (RTL) layouts, correct Arabic shaping, readable Arabic typography, and Arabic numerals/labels consistently across screens.
-- Keep the approved home screen unchanged. Add these as independent sections within the app:
-  - **من سيربح المليون؟** — exactly 15 questions per round, four Arabic answer choices, Arabic instructions and feedback, and the four lifelines labeled **احذف إجابتين** (50/50), **استعن بالجمهور**, **استعن بصديق**, and **بدّل السؤال**. Question packs, categories, score ladder, results, and leaderboard are Arabic.
-  - **البحث الذكي** — unified search across the user's available subscriptions and catalogs; Arabic screen labels and search guidance. Search should return only content actually available from connected sources.
-  - **نادي السينما** — family/user profiles, watchlist, continue-watching and viewing history, achievements and badges; Arabic interface.
-  - **المنبّه الذكي** — reminders for programs/events when supported by available EPG or schedule data; Arabic interface and clear unavailable-data states.
-  - **تحدّي اليوم** — daily five-question challenge, Arabic questions and choices, categories, points, achievements and history.
-- Games must be Arabic end-to-end: question text, four choices, category names, help/lifeline descriptions, confirmations, scores, results, rankings and any sound/voice prompts. Do not ship English or French placeholder questions.
-- Use an Arabic-capable font and verify RTL behavior, punctuation, mixed numbers, focus order and remote-control navigation on Android TV, plus touch interaction on phones/tablets.
-- Keep all points, prizes and rankings virtual and non-monetary. Do not require paid entry or offer cash prizes.
-- These are planned features until implemented, built and tested; do not advertise them as available before validation.
+## 8. ROKHOU UNIVERSE — French feature names, Arabic game experience
+- Keep feature/module names in French or their established international names, as normal app branding: **SMART FIND**, **CINEMA CLUB**, **REMINDER**, **DAILY CHALLENGE**, and **QUIZ MILLIONNAIRE**. Do not translate every feature name into Arabic.
+- The **QUIZ MILLIONNAIRE** game itself must be fully in Arabic: all 15 questions, four answer choices, instructions, lifeline descriptions, confirmations, correct/wrong feedback, score/prize ladder, results, ranking and any spoken/host prompts. Do not use French or English placeholder questions.
+- The game should feel like participating in the actual television quiz-show format, not like a plain translated quiz form:
+  - An Arabic host/presenter introduces the round and reads/presents each question in natural Arabic.
+  - A dedicated question stage shows one question at a time, with four clearly presented answer choices and a dramatic reveal/confirmation sequence.
+  - The player selects an answer using Android TV remote or touch; provide a clear confirm-answer step before locking it in.
+  - Use suspenseful transitions, answer-lock animation, correct/wrong reveal, progress through 15 questions, and a virtual prize ladder.
+  - Present the four lifelines in natural Arabic: **حذف إجابتين** (50/50), **سؤال الجمهور**, **الاتصال بصديق**, and **تبديل السؤال**. Each must behave as specified and be usable only within its rules.
+  - Include an Arabic welcome screen, rules, start/resume, pause/exit confirmation, end-of-round result and replay flow.
+- Arabic presentation must use proper RTL layout, connected Arabic letter shaping, readable Arabic typography, and carefully tested mixed Arabic/number formatting. Verify remote focus order on Android TV and touch interaction on phones/tablets.
+- **SMART FIND** should search across content actually available in the user's connected subscriptions; keep its feature name, but use clear Arabic guidance/results where appropriate.
+- **CINEMA CLUB** should provide profiles, watchlist, continue-watching, viewing history and achievements; keep its feature name, with Arabic interface text where appropriate.
+- **REMINDER** should provide reminders when supported EPG/schedule data exists, and clearly explain when schedule data is unavailable.
+- **DAILY CHALLENGE** should offer a daily five-question challenge; the questions and gameplay are Arabic even though the module name remains in English/French branding.
+- Keep all points, prize values and rankings virtual and non-monetary. No paid entry or cash prizes.
+- Keep these features in independent sections and do not redesign the approved home screen. They remain planned until implemented, built and tested; do not advertise them as available before validation.
