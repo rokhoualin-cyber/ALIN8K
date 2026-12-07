@@ -2341,7 +2341,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     notificationsEnabled: Boolean, onNotificationsEnabledChange: (Boolean) -> Unit,
     selectedLanguage: String, onLanguageChange: (String) -> Unit,
     backupData: RokhouBackupData, onRestoreBackup: (RokhouBackupData) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf("themes") }
+    var expanded by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val profileAppearancePrefs = remember(context) {
         context.getSharedPreferences("rokhou_profile_appearance", android.content.Context.MODE_PRIVATE)
