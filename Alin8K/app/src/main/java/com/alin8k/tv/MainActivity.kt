@@ -2415,7 +2415,25 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         "backup" to "Sauvegarde", "notifications" to "Notifications", "remote" to "Télécommande",
         "system" to "À propos"
     )
-    Column(Modifier.fillMaxSize().verticalScroll(settingsScrollState), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val settingsBackdrop = when (expanded) {
+        "language" -> listOf(Color(0xFF101D2A), Color(0xFF17283A), Color(0xFF090D18))
+        "profiles" -> listOf(Color(0xFF202033), Color(0xFF29213A), Color(0xFF0B0D18))
+        "security" -> listOf(Color(0xFF251B27), Color(0xFF30202A), Color(0xFF0B0D18))
+        "themes" -> listOf(Color(0xFF202033), Color(0xFF17263A), Color(0xFF090D18))
+        "playback" -> listOf(Color(0xFF10262B), Color(0xFF17323A), Color(0xFF090D18))
+        "weather" -> listOf(Color(0xFF18283B), Color(0xFF1B3047), Color(0xFF090D18))
+        "screensaver" -> listOf(Color(0xFF241D35), Color(0xFF302447), Color(0xFF090D18))
+        "subscriptions" -> listOf(Color(0xFF182A28), Color(0xFF1D3832), Color(0xFF090D18))
+        "network" -> listOf(Color(0xFF172A35), Color(0xFF1B3445), Color(0xFF090D18))
+        "backup" -> listOf(Color(0xFF29251B), Color(0xFF38301F), Color(0xFF090D18))
+        "notifications" -> listOf(Color(0xFF2A1E2A), Color(0xFF38243A), Color(0xFF090D18))
+        "remote" -> listOf(Color(0xFF1C2638), Color(0xFF25344B), Color(0xFF090D18))
+        "system" -> listOf(Color(0xFF20252D), Color(0xFF30333B), Color(0xFF090D18))
+        else -> listOf(Background, Color(0xFF111827), Background)
+    }
+    Column(Modifier.fillMaxSize()
+        .background(Brush.linearGradient(settingsBackdrop))
+        .verticalScroll(settingsScrollState), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (expanded.isEmpty()) {
             Text("VOTRE ESPACE", color = Color(0xFFE9BE68), fontSize = 10.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
