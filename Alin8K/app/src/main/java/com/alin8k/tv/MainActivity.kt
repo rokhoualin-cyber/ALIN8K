@@ -1038,7 +1038,7 @@ fun Alin8KApp() {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
-                    Brush.verticalGradient(listOf(Color(0xAA050A16), Color(0x55050A16), Color(0xCC050A16)))
+                    Brush.verticalGradient(listOf(Color(0x55050A16), Color(0x22050A16), Color(0x66050A16)))
                 )).then(when (selected) {
                     "Accueil" -> Modifier
                     "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -1417,7 +1417,7 @@ fun Alin8KApp() {
                             Column(
                                 Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xCC111722))
+                                    .background(Brush.linearGradient(listOf(Color(0x88485B70), Color(0x66404B60), Color(0x55404B60))))
                                     .border(1.dp, themeAccent(selectedTheme).copy(alpha = .22f), RoundedCornerShape(14.dp))
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -2510,20 +2510,20 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         "system" to "À propos"
     )
     val settingsBackdrop = when (expanded) {
-        "language" -> listOf(Color(0xFF101D2A), Color(0xFF17283A), Color(0xFF090D18))
-        "profiles" -> listOf(Color(0xFF202033), Color(0xFF29213A), Color(0xFF0B0D18))
-        "security" -> listOf(Color(0xFF251B27), Color(0xFF30202A), Color(0xFF0B0D18))
-        "themes" -> listOf(Color(0xFF202033), Color(0xFF17263A), Color(0xFF090D18))
-        "playback" -> listOf(Color(0xFF10262B), Color(0xFF17323A), Color(0xFF090D18))
-        "weather" -> listOf(Color(0xFF18283B), Color(0xFF1B3047), Color(0xFF090D18))
-        "screensaver" -> listOf(Color(0xFF241D35), Color(0xFF302447), Color(0xFF090D18))
-        "subscriptions" -> listOf(Color(0xFF182A28), Color(0xFF1D3832), Color(0xFF090D18))
-        "network" -> listOf(Color(0xFF172A35), Color(0xFF1B3445), Color(0xFF090D18))
-        "backup" -> listOf(Color(0xFF29251B), Color(0xFF38301F), Color(0xFF090D18))
-        "notifications" -> listOf(Color(0xFF2A1E2A), Color(0xFF38243A), Color(0xFF090D18))
-        "remote" -> listOf(Color(0xFF1C2638), Color(0xFF25344B), Color(0xFF090D18))
-        "system" -> listOf(Color(0xFF20252D), Color(0xFF30333B), Color(0xFF090D18))
-        else -> listOf(Background, Color(0xFF111827), Background)
+        "language" -> listOf(Color(0xFF30485E), Color(0xFF3B536A), Color(0xFF1B2D40))
+        "profiles" -> listOf(Color(0xFF46516A), Color(0xFF514766), Color(0xFF202B40))
+        "security" -> listOf(Color(0xFF58404C), Color(0xFF614653), Color(0xFF252B3B))
+        "themes" -> listOf(Color(0xFF46516A), Color(0xFF38536B), Color(0xFF1C3044))
+        "playback" -> listOf(Color(0xFF31565A), Color(0xFF3B6870), Color(0xFF1A3541))
+        "weather" -> listOf(Color(0xFF3B526B), Color(0xFF47617C), Color(0xFF1B3045))
+        "screensaver" -> listOf(Color(0xFF51436C), Color(0xFF5B4B7A), Color(0xFF252D45))
+        "subscriptions" -> listOf(Color(0xFF3B6258), Color(0xFF456E63), Color(0xFF1D3D3C))
+        "network" -> listOf(Color(0xFF3C5A6B), Color(0xFF486A7D), Color(0xFF1C3548))
+        "backup" -> listOf(Color(0xFF65573B), Color(0xFF756343), Color(0xFF302B24))
+        "notifications" -> listOf(Color(0xFF61465B), Color(0xFF704F68), Color(0xFF30263A))
+        "remote" -> listOf(Color(0xFF465B76), Color(0xFF536B87), Color(0xFF202F46))
+        "system" -> listOf(Color(0xFF4A5662), Color(0xFF5A6875), Color(0xFF252F3D))
+        else -> listOf(Color(0xFF243447), Color(0xFF34465A), Color(0xFF172435))
     }
     Column(Modifier.fillMaxSize()
         .background(Brush.linearGradient(settingsBackdrop))
@@ -2595,7 +2595,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                         else -> Icons.Default.Info
                                     }
                                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                        .background(Color(0xFF171A20))
+                                        .background(Brush.linearGradient(listOf(Color(0x99576A80), Color(0x77414F63), Color(0x66505A70))))
+                                        .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(14.dp))
                                         .clickable { expanded = key; settingsScope.launch { settingsScrollState.animateScrollTo(0) } }
                                         .padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
