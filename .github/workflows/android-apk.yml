@@ -3,7 +3,7 @@ name: Build ROKHOU Release APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, refactor/rokhou-cinema-update ]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate-feature-branch:
+    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Run Android validation
+        run: gradle -p Alin8K lintDebug testDebugUnitTest assembleDebug
+
+      - name: Upload validation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROKHOU-validation-debug-APK
+          path: Alin8K/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
