@@ -40,6 +40,16 @@ class CatalogSearchTest {
     }
 
     @Test
+    fun kidsModeRecognizesMoreAdultLabelsWithoutHidingOrdinaryNumberedChannels() {
+        val adultArabic = TvChannel(name = "قنوات للكبار فقط", url = "https://example.test/adult-ar", category = "للبالغين", mediaKind = "live")
+        val adultLatin = TvChannel(name = "XXX HD", url = "https://example.test/adult-en", category = "Premium", mediaKind = "live")
+        val family = TvChannel(name = "Canal 18:00 Info", url = "https://example.test/family-18", category = "Actualités", mediaKind = "live")
+        assertTrue(isAdultContent(adultArabic))
+        assertTrue(isAdultContent(adultLatin))
+        assertFalse(isAdultContent(family))
+    }
+
+    @Test
     fun m3uParserKeepsQuotedMetadataAndCommasInChannelNames() {
         val playlist = """
             #EXTM3U
