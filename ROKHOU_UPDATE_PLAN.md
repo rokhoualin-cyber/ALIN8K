@@ -43,7 +43,6 @@
 - Release workflow requires the permanent signing-key secrets and runs lint, unit tests, assembleRelease, then uploads/publishes the APK.
 - Do not label features as verified until CI and device/provider testing prove them.
 
-
 ## 7. New standalone game section — QUIZ MILLIONNAIRE
 - Add a separate `QUIZ MILLIONNAIRE` experience inside the existing Games section; do not change the approved home-screen layout or navigation design beyond the agreed Games entry if one is already present.
 - Each round contains exactly 15 questions, progressing from easy to difficult, with four answer choices per question.
@@ -55,7 +54,6 @@
 - Questions must have one verified correct answer, plausible distractors, and categories such as general knowledge, sport, cinema, history/geography, and a separate child-friendly pack. Apply age-appropriate content in Kids mode.
 - Test remote-control focus and navigation on Android TV as well as touch interaction on phones/tablets.
 - This is a planned feature until implemented, built, and tested; do not advertise it as available before that validation.
-
 
 ## 8. ROKHOU UNIVERSE — French feature names, Arabic game experience
 - Keep feature/module names in French or their established international names, as normal app branding: **SMART FIND**, **CINEMA CLUB**, **REMINDER**, **DAILY CHALLENGE**, and **QUIZ MILLIONNAIRE**. Do not translate every feature name into Arabic.
@@ -75,7 +73,6 @@
 - Keep all points, prize values and rankings virtual and non-monetary. No paid entry or cash prizes.
 - Keep these features in independent sections and do not redesign the approved home screen. They remain planned until implemented, built and tested; do not advertise them as available before validation.
 
-
 ### QUIZ MILLIONNAIRE — full spoken TV-show experience and replay variety
 - This must be a complete hosted television-style game, not a static quiz screen or a silent list of questions.
 - Use an audible Arabic presenter/host throughout the show: welcome the contestant, explain the rules, read every question and its four answers aloud, react to selections, build suspense before revealing the result, comment on correct/wrong answers, announce milestones and conclude the episode. Spoken audio must be synchronized with the on-screen show flow; provide mute/volume controls and readable captions as an accessibility option.
@@ -84,3 +81,17 @@
 - On replay after losing or finishing, generate a different question set. Track recently used question IDs across rounds and avoid repeating them until the available bank for the relevant topic/difficulty is exhausted; only then may questions recycle. Randomize answer order where safe, while keeping the correct answer mapping accurate.
 - Ensure every question has exactly one verified correct answer. If the bank cannot provide enough eligible questions, show a clear message rather than silently repeating questions in the same round.
 - Test the full spoken flow, Arabic pronunciation/RTL captions, remote-control selection/OK confirmation, pause/resume, lifelines and replay with a new question set on Android TV; also test touch and audio controls on phones/tablets.
+
+### Additional approved quality-of-life ideas for the game
+- **Contestant profile and welcome:** allow an optional player nickname, remember the last selected profile, and have the host greet the contestant naturally; do not require account creation or internet access.
+- **Presenter voice and accessibility:** provide selectable Arabic voice styles when supported by the device, speech rate, separate presenter/music/effects volume controls, mute, and captions. If Arabic text-to-speech is unavailable or sounds poor on a device, use bundled, properly licensed recorded Arabic voice assets as the fallback; never leave silent placeholder narration.
+- **Studio modes:** offer a standard studio presentation and a reduced-effects mode for quieter play. Keep the same game rules and question bank in both.
+- **Fair lifelines:** make Audience and Phone a Friend explicitly simulated game helpers, not claims of real audience polling or real phone calls. Their hints must be generated from the question's verified answer data and must not reveal incorrect answer keys.
+- **Question review and variety:** tag every question by topic, difficulty, age suitability and stable unique ID; review Arabic spelling, factual accuracy, ambiguity and answer-key uniqueness before shipping a pack. Avoid repeating questions across recent rounds and offer a clear “new episode” action.
+- **Progress and records:** show personal best, highest virtual prize tier, completed rounds, correct-answer streak and category performance. Keep records local to the selected profile, with a reset option requiring confirmation.
+- **Daily Challenge connection:** use a separate five-question daily set, with a stable daily selection so restarting the app does not change that day's challenge; rotate to a new set on the next local calendar day. Do not let the daily challenge consume or distort the main 15-question episode history.
+- **Safe pause and recovery:** pause narration when the player pauses or backgrounds the app; resume from the same question and state after returning. Never replay a locked answer or advance twice after a lifecycle interruption.
+- **TV-first controls:** make focus highly visible, keep answer choices large and comfortably spaced, support D-pad navigation and OK/back, and ensure no essential action requires a mouse or keyboard. On phones/tablets, retain touch controls without changing the TV layout rules.
+- **Honest offline behavior:** the built-in reviewed question pack and core game must work offline. Clearly label any future downloadable question packs as optional and verify them before activation.
+- **No intrusive monetization:** no ads, paid hints, purchases, cash prizes, betting or real-money leaderboards in the game.
+- All these are product requirements to implement and validate, not claims that the features already exist.
