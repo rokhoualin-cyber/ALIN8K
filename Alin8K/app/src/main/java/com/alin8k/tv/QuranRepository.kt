@@ -63,5 +63,31 @@ object QuranRepository {
             .map { (label, key) -> label to data.optString(key) }
     }
 
+    suspend fun tafsirAndTranslation(surah: Int): List<QuranStudyAyah> {
+        val data = request("https://api.alquran.cloud/v1/surah/$surah/editions/quran-uthmani,ar.muyassar,fr.hamidullah")
+            .optJSONArray("data") ?: throw IllegalStateException("التفسير والترجمة غير متاحين حالياً")
+        if (data.length() < 3) throw IllegalStateException("لم تصل بيانات الآيات كاملة")
+        val arabicArray = data.optJSONObject(0)?.optJSONArray("ayahs")
+            ?: throw IllegalStateException("نص الآيات غير متاح")
+        val tafsirArray = data.optJSONObject(1)?.optJSONArray("ayahs")
+            ?: throw IllegalStateException("التفسير غير متاح")
+        val translationArray = data.optJSONObject(2)?.optJSONArray("ayahs")
+            ?: throw IllegalStateException("الترجمة غير متاحة")
+        val count = minOf(arabicArray.length(), tafsirArray.length(), translationArray.length())
+        return buildList {
+            for (i in 0 until count) {
+                val arabic = arabicArray.optJSONObject(i) ?: continue
+                val tafsir = tafsirArray.optJSONObject(i) ?: continue
+                val translation = translationArray.optJSONObject(i) ?: continue
+                add(QuranStudyAyah(
+                    arabic.optInt("numberInSurah"),
+                    arabic.optString("text"),
+                    tafsir.optString("text"),
+                    translation.optString("text")
+                ))
+            }
+        }
+    }
+
     fun audioUrl(surah: Int) = "https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/$surah.mp3"
 }
