@@ -4377,7 +4377,7 @@ fun GamesCenterPage(onOpen:(String)->Unit={}) {
     Triple("ROKHOU CHALLENGE","تحدّي يومي من خمسة أسئلة ونقاط",Icons.Default.Bolt),
     Triple("ROKHOU SMART FIND","البحث الموحّد في القنوات والأفلام",Icons.Default.Search),
     Triple("ROKHOU CINEMA CLUB","المفضلة وسجل المشاهدة والمكتبة",Icons.Default.VideoLibrary),
-    Triple("ROKHOU REMINDER","التذكير بالبرامج والمباريات",Icons.Default.NotificationsActive)
+    Triple("ROKHOU REMINDER","افتح دليل EPG واختر البرنامج لضبط التذكير",Icons.Default.NotificationsActive)
    )
    entries.forEach{(name,desc,icon)->
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
@@ -4386,7 +4386,7 @@ fun GamesCenterPage(onOpen:(String)->Unit={}) {
       "ROKHOU QUIZ MILLIONNAIRE","ROKHOU CHALLENGE"->feature=name
       "ROKHOU SMART FIND"->onOpen("Recherche")
       "ROKHOU CINEMA CLUB"->onOpen("Ma Bibliothèque")
-      else->onOpen("Alertes sportives")
+      else->onOpen("TV en direct")
      }}.focusable().padding(14.dp),verticalAlignment=Alignment.CenterVertically){
      Icon(icon,null,tint=Color(0xFFE9BE68));Spacer(Modifier.width(12.dp))
      Column(Modifier.weight(1f)){Text(name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp);Text(desc,color=Muted,fontSize=11.sp)}
