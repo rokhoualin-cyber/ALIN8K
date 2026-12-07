@@ -4434,93 +4434,94 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     if (selectedItem == null || visible.none { it.url == selectedItem?.url }) selectedItem = visible.firstOrNull()
                 }
                 val film = selectedItem
+                val filmGroups = visible.groupBy { item ->
+                    item.category.trim().takeIf { it.isNotBlank() && !it.equals("Films", true) }
+                        ?: item.groupName?.trim()?.takeIf { it.isNotBlank() } ?: "Autres films"
+                }.toList().sortedByDescending { it.second.size }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("CINÉMA • ${visible.size} TITRES", color = accent, fontSize = 10.sp,
                         letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("Sélectionnez une affiche pour découvrir le film", color = Muted, fontSize = 10.sp)
+                    Text("Sélectionnez un film", color = Muted, fontSize = 10.sp)
                 }
                 if (film != null) {
-                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(0.dp))
-                        .background(Color(0xFF101827))
-                        .border(0.dp, Color.Transparent, RoundedCornerShape(0.dp))) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
-                            Color(0xF5070B16), Color(0xE5070B16), Color(0xA5070B16), Color(0x33070B16)
+                            Color(0xF5070B16), Color(0xD9070B16), Color(0x85070B16), Color(0x22070B16)
                         ))))
-                        Row(Modifier.fillMaxSize().padding(22.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.width(150.dp).fillMaxHeight(.92f),
-                                contentAlignment = Alignment.Center) {
-                                if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
-                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                                else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(58.dp))
+                        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.Center) {
+                            Text("ROKHOU CINEMA • À LA UNE", color = accent, fontSize = 10.sp,
+                                letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(film.name, color = Color.White, fontSize = 28.sp,
+                                fontWeight = FontWeight.Black, maxLines = 2)
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .85f), fontSize = 12.sp) }
+                                film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
+                                Text(film.category.ifBlank { "FILM" }, color = Muted, fontSize = 11.sp, maxLines = 1)
                             }
-                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("ROKHOU CINEMA • SÉLECTION", color = accent, fontSize = 10.sp,
-                                    letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-                                Text(film.name, color = Color.White, fontSize = 26.sp,
-                                    fontWeight = FontWeight.Black, maxLines = 2)
-                                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .8f), fontSize = 12.sp) }
-                                    film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
-                                    Text("FILM", color = Muted, fontSize = 11.sp)
+                            if (film.synopsis.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(film.synopsis, color = Color(0xFFE0E4EC), fontSize = 12.sp,
+                                    maxLines = 3, modifier = Modifier.fillMaxWidth(.72f))
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Button(onClick = { onPlay(film, matching) }) {
+                                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(5.dp)); Text("REGARDER")
                                 }
-                                if (film.synopsis.isNotBlank()) Text(film.synopsis, color = Color(0xFFE0E4EC),
-                                    fontSize = 11.sp, maxLines = 3)
-                                Spacer(Modifier.weight(1f))
-                                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    Button(onClick = { onPlay(film, matching) }) {
-                                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(5.dp)); Text("REGARDER")
+                                TextButton(onClick = {
+                                    detailsChannel = film
+                                    details = null
+                                    detailsError = null
+                                    detailsLoading = true
+                                    detailsScope.launch {
+                                        try {
+                                            val source = subscriptions.firstOrNull { it.id == film.sourceId }
+                                            details = MediaMetadataRepository.load(source, film)
+                                        } catch (failure: Exception) {
+                                            details = MediaMetadataRepository.fromChannel(film)
+                                            detailsError = failure.message ?: "Impossible de charger les détails du film."
+                                        } finally { detailsLoading = false }
                                     }
-                                    OutlinedButton(onClick = {
-                                        detailsChannel = film
-                                        details = null
-                                        detailsError = null
-                                        detailsLoading = true
-                                        detailsScope.launch {
-                                            try {
-                                                val source = subscriptions.firstOrNull { it.id == film.sourceId }
-                                                details = MediaMetadataRepository.load(source, film)
-                                            } catch (failure: Exception) {
-                                                details = MediaMetadataRepository.fromChannel(film)
-                                                detailsError = failure.message ?: "تعذر تحميل تفاصيل الفيلم من المزوّد."
-                                            } finally { detailsLoading = false }
-                                        }
-                                    }) {
-                                        Icon(Icons.Default.Info, null, tint = accent)
-                                        Spacer(Modifier.width(5.dp)); Text("DÉTAILS")
-                                    }
-                                    IconButton(onClick = { onToggleFavorite(film) }) {
-                                        Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                            null, tint = if (film.url in favorites) Pink else accent)
-                                    }
+                                }) {
+                                    Icon(Icons.Default.Info, null, tint = accent)
+                                    Spacer(Modifier.width(5.dp)); Text("DÉTAILS", color = Color.White)
+                                }
+                                IconButton(onClick = { onToggleFavorite(film) }) {
+                                    Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        null, tint = if (film.url in favorites) Pink else accent)
                                 }
                             }
                         }
                     }
                 }
-                Text("COLLECTION DE FILMS", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                LazyRow(Modifier.fillMaxWidth().height(190.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
-                        var focused by remember { mutableStateOf(false) }
-                        val activeFilm = film?.url == item.url
-                        Column(Modifier.width(132.dp).fillMaxHeight()
-                            .onFocusChanged { focused = it.isFocused }
-                            .clickable { selectedItem = item }.focusable(),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Box(Modifier.weight(1f).fillMaxWidth()
-                                .clip(RoundedCornerShape(0.dp))
-                                .background(Panel)
-                                .background(if (activeFilm || focused) accent.copy(alpha = .12f) else Color.Transparent),
-                                contentAlignment = Alignment.Center) {
-                                if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
-                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                else Icon(Icons.Default.Movie, null, tint = accent)
+                filmGroups.forEach { (groupName, groupFilms) ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(groupName.uppercase(Locale.ROOT), color = accent, fontSize = 10.sp,
+                            letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("${groupFilms.size} films", color = Muted, fontSize = 10.sp)
+                    }
+                    LazyRow(Modifier.fillMaxWidth().height(174.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(groupFilms, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
+                            val activeFilm = film?.url == item.url
+                            Column(Modifier.width(118.dp).fillMaxHeight()
+                                .onFocusChanged { focused -> if (focused.isFocused) selectedItem = item }
+                                .clickable { selectedItem = item }.focusable(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.weight(1f).fillMaxWidth(),
+                                    contentAlignment = Alignment.Center) {
+                                    if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(30.dp))
+                                    if (activeFilm) Box(Modifier.fillMaxSize().border(2.dp, accent))
+                                }
+                                Text(item.name, color = if (activeFilm) accent else Color.White,
+                                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                             }
-                            Text(item.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                                maxLines = 1)
                         }
                     }
                 }
