@@ -135,8 +135,7 @@ class PlaybackActivity : ComponentActivity() {
             return (0 until array.length()).map { array.optString(it) }
         }
         val mediaKind = payloadString("media_kind", intent.getStringExtra("media_kind")).orEmpty()
-        val requestHeaders = buildMap {
-            val headerJson = playbackPayload?.optJSONObject("request_headers")
+        fun readHeaders(headerJson: org.json.JSONObject?): Map<String, String> = buildMap {
             if (headerJson != null) {
                 val keys = headerJson.keys()
                 while (keys.hasNext()) {
@@ -146,6 +145,7 @@ class PlaybackActivity : ComponentActivity() {
                 }
             }
         }
+        val requestHeaders = readHeaders(playbackPayload?.optJSONObject("request_headers"))
         movieMode = mediaKind == "movie"
         if (mediaKind.isNotBlank() && mediaKind != "live" && mediaKind != "tv") {
             progressTitle = payloadString("stream_title", "ROKHOU Player") ?: "ROKHOU Player"
@@ -163,6 +163,11 @@ class PlaybackActivity : ComponentActivity() {
         val titles = payloadStrings("quad_titles", intent.getStringArrayListExtra("quad_titles"))
         val queueUrls = payloadStrings("queue_urls", intent.getStringArrayListExtra("queue_urls")).filter { it.isNotBlank() }
         val queueTitles = payloadStrings("queue_titles", intent.getStringArrayListExtra("queue_titles"))
+        val queueHeadersJson = playbackPayload?.optJSONArray("queue_headers")
+        val queueHeaders = (0 until (queueHeadersJson?.length() ?: 0)).map { index ->
+            readHeaders(queueHeadersJson?.optJSONObject(index))
+        }
+        val httpFactories = mutableListOf<DefaultHttpDataSource.Factory>()
         var queueIndex = (playbackPayload?.optInt("queue_index", intent.getIntExtra("queue_index", 0))
             ?: intent.getIntExtra("queue_index", 0)).coerceIn(0, (queueUrls.size - 1).coerceAtLeast(0))
         val streams = if (urls.isNotEmpty()) urls.take(4)
@@ -190,6 +195,7 @@ class PlaybackActivity : ComponentActivity() {
                         "Icy-MetaData" to "1"
                     ) + requestHeaders
                 )
+            httpFactories.add(httpDataSourceFactory)
             val mediaSourceFactory = DefaultMediaSourceFactory(this)
                 .setDataSourceFactory(httpDataSourceFactory)
             players.add(ExoPlayer.Builder(this)
@@ -447,6 +453,10 @@ class PlaybackActivity : ComponentActivity() {
                                     queueIndex--
                                     retryAttempts[players.first()] = 0
                                     playbackError = null
+                                    httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                                        mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                                            queueHeaders.getOrNull(queueIndex).orEmpty()
+                                    )
                                     players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
@@ -458,6 +468,10 @@ class PlaybackActivity : ComponentActivity() {
                                     queueIndex++
                                     retryAttempts[players.first()] = 0
                                     playbackError = null
+                                    httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                                        mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                                            queueHeaders.getOrNull(queueIndex).orEmpty()
+                                    )
                                     players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
