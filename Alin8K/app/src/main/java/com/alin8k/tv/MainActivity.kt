@@ -4696,489 +4696,196 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     onLoad: () -> Unit, onPlay: (TvChannel, List<TvChannel>) -> Unit,
     subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
-    var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
-    var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
-    var details by remember { mutableStateOf<MediaMetadata?>(null) }
-    var detailsLoading by remember { mutableStateOf(false) }
-    var detailsError by remember { mutableStateOf<String?>(null) }
-    val detailsScope = rememberCoroutineScope()
+    var selectedSeries by remember { mutableStateOf<TvChannel?>(null) }
     val context = LocalContext.current
     val isSeries = title == "Séries"
     val matching = rememberOffMain(listOf(channels, title), emptyList()) {
         channels.filter { channelMatchesSection(it, title) }
     }
     val displayItems = rememberOffMain(listOf(matching, isSeries), emptyList()) {
-        if (isSeries) matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
-            .values.mapNotNull { it.firstOrNull() } else matching
+        if (isSeries) matching.groupBy {
+            "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}"
+        }.values.mapNotNull { it.firstOrNull() } else matching
     }
     val visible = rememberOffMain(listOf(displayItems, query), emptyList()) {
         if (query.isBlank()) displayItems else displayItems.filter {
-            it.name.contains(query, true) || (it.groupName ?: "").contains(query, true) || it.category.contains(query, true)
+            it.name.contains(query, true) || (it.groupName ?: "").contains(query, true) ||
+                it.category.contains(query, true)
         }
     }
     val accent = sectionAccent(title)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (title == "Films") 8.dp else 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(when (title) {
-                    "Films" -> "CINÉMA • COLLECTION"
-                    "Séries" -> "SÉRIES • PARCOURS ET ÉPISODES"
-                    "Sport" -> "SPORT • ACTION EN DIRECT"
-                    "Jeunesse" -> "FAMILLE • UNIVERS JEUNESSE"
-                    "Ramadan" -> "RAMADAN • PROGRAMMES CHOISIS"
-                    else -> "ROKHOU • MÉDIATHÈQUE"
-                }, color = accent, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-                Text(when (title) {
-                    "Films" -> "Le grand écran"
-                    "Séries" -> "Vos séries"
-                    "Sport" -> "Toute l’action"
-                    "Jeunesse" -> "Place à l’imagination"
-                    "Ramadan" -> "Le rendez-vous du mois"
-                    else -> title
-                }, color = Color.White, fontSize = if (title == "Films") 17.sp else 21.sp, fontWeight = FontWeight.Black)
-                Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                    else "${matching.size} programmes disponibles", color = Muted, fontSize = if (title == "Films") 9.sp else 10.sp)
-            }
-            TextButton(onClick = onLoad, enabled = !loading) {
-                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent)
-                Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 11.sp)
-            }
-        }
-        OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            singleLine = true, shape = RoundedCornerShape(0.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
-                focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
-            ),
-            placeholder = { Text(when (title) {
-                "Films" -> "Rechercher un film…"
-                "Séries" -> "Rechercher une série…"
-                "Sport" -> "Rechercher une chaîne ou un sport…"
-                "Jeunesse" -> "Rechercher un programme jeunesse…"
-                "Ramadan" -> "Rechercher dans les programmes…"
-                else -> "Rechercher…"
-            }, color = Muted, fontSize = 13.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp)) })
-        error?.let { Text(it, color = Pink, fontSize = 12.sp) }
-        if (channels.isEmpty() && !loading) {
-            Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
-        } else if (visible.isEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(categoryIcon(title), contentDescription = null, tint = accent, modifier = Modifier.size(32.dp))
-                Text(if (query.isBlank()) "Aucun contenu disponible dans cette rubrique." else "Aucun résultat pour cette recherche.",
-                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Le contenu dépend des groupes et des données de votre fournisseur.", color = Muted, fontSize = 11.sp)
-            }
-        } else when (title) {
-            "Films" -> {
-                LaunchedEffect(visible) {
-                    if (selectedItem == null || visible.none { it.url == selectedItem?.url }) selectedItem = visible.firstOrNull()
-                }
-                val film = selectedItem
-                val filmGroups = visible.groupBy { item ->
-                    item.category.trim().takeIf { it.isNotBlank() && !it.equals("Films", true) }
-                        ?: item.groupName?.trim()?.takeIf { it.isNotBlank() } ?: "Autres films"
-                }.toList().sortedByDescending { it.second.size }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("CINÉMA • ${visible.size} TITRES", color = accent, fontSize = 10.sp,
-                        letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("Sélectionnez un film", color = Muted, fontSize = 10.sp)
-                }
-                if (film != null) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
-                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
-                            Color(0xC5070B16), Color(0x9A070B16), Color(0x55070B16), Color(0x10070B16)
-                        ))))
-                        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.Center) {
-                            Text("ROKHOU CINEMA • À LA UNE", color = accent, fontSize = 10.sp,
-                                letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Text(film.name, color = Color.White, fontSize = 23.sp,
-                                fontWeight = FontWeight.Black, maxLines = 2)
-                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .85f), fontSize = 12.sp) }
-                                film.rating?.let { Text("★ $it", color = accent, fontSize = 12.sp) }
-                                Text(film.category.ifBlank { "FILM" }, color = Muted, fontSize = 11.sp, maxLines = 1)
-                            }
-                            if (film.synopsis.isNotBlank()) {
-                                Spacer(Modifier.height(8.dp))
-                                Text(film.synopsis, color = Color(0xFFE0E4EC), fontSize = 10.sp,
-                                    maxLines = 2, modifier = Modifier.fillMaxWidth(.68f))
-                            }
-                            Spacer(Modifier.height(16.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Button(onClick = { onPlay(film, matching) }) {
-                                    Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(5.dp)); Text("REGARDER")
-                                }
-                                TextButton(onClick = {
-                                    detailsChannel = film
-                                    details = null
-                                    detailsError = null
-                                    detailsLoading = true
-                                    detailsScope.launch {
-                                        try {
-                                            val source = subscriptions.firstOrNull { it.id == film.sourceId }
-                                            details = MediaMetadataRepository.load(source, film)
-                                        } catch (failure: Exception) {
-                                            details = MediaMetadataRepository.fromChannel(film)
-                                            detailsError = failure.message ?: "Impossible de charger les détails du film."
-                                        } finally { detailsLoading = false }
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Info, null, tint = accent)
-                                    Spacer(Modifier.width(5.dp)); Text("DÉTAILS", color = Color.White)
-                                }
-                                IconButton(onClick = { onToggleFavorite(film) }) {
-                                    Icon(if (film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        null, tint = if (film.url in favorites) Pink else accent)
-                                }
-                            }
-                        }
-                    }
-                }
-                filmGroups.forEach { (groupName, groupFilms) ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(groupName.uppercase(Locale.ROOT), color = accent, fontSize = 10.sp,
-                            letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Text("${groupFilms.size} films", color = Muted, fontSize = 10.sp)
-                    }
-                    LazyRow(Modifier.fillMaxWidth().height(if (title == "Films") 154.dp else 174.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(groupFilms, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
-                            val activeFilm = film?.url == item.url
-                            Column(Modifier.width(if (title == "Films") 108.dp else 118.dp).fillMaxHeight()
-                                .onFocusChanged { focused -> if (focused.isFocused) selectedItem = item }
-                                .clickable { selectedItem = item }.focusable(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.weight(1f).fillMaxWidth(),
-                                    contentAlignment = Alignment.Center) {
-                                    if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
-                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                    else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(30.dp))
-                                    if (activeFilm) Box(Modifier.fillMaxSize().border(2.dp, accent))
-                                }
-                                Text(item.name, color = if (activeFilm) accent else Color.White,
-                                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                            }
-                        }
-                    }
-                }
-            }
-            "Séries" -> {
-                val activeSeries = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
-                    ?: visible.firstOrNull()
-                // Provider series and episode records may expose different grouping fields.
-                // Compare every available identifier after normalizing accents and punctuation.
-                val activeSeriesKeys = activeSeries?.let { chosen ->
-                    listOfNotNull(chosen.groupId, chosen.groupName,
-                        chosen.name.substringBefore(" • ").takeIf { it != chosen.name })
-                        .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
-                }.orEmpty()
-                val episodes = if (activeSeries == null) emptyList() else matching.filter { episode ->
-                    if (episode.sourceId != activeSeries.sourceId) false else {
-                        val episodeKeys = listOfNotNull(episode.groupId, episode.groupName,
-                            episode.name.substringBefore(" • ").takeIf { it != episode.name })
-                            .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
-                        activeSeriesKeys.any { it in episodeKeys } ||
-                            (activeSeriesKeys.isEmpty() && normalizeCountryText(episode.name.substringBefore(" • ")) ==
-                                normalizeCountryText(activeSeries.name.substringBefore(" • ")))
-                    }
-                }.distinctBy { it.url }.sortedWith(
-                    compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (!activeSeries?.logo.isNullOrBlank()) {
-                        AsyncImage(model = activeSeries?.logo, contentDescription = null,
-                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    }
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-                        Color(0xD9070B16), Color(0xA8070B16), Color(0xF5070B16)
-                    ))))
-                    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("SÉLECTION • ${visible.size} SÉRIES", color = accent, fontSize = 10.sp,
-                            letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                        if (activeSeries != null) {
-                            Row(Modifier.fillMaxWidth().weight(1f).padding(vertical = 5.dp),
-                                horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.width(150.dp).fillMaxHeight().clip(RoundedCornerShape(0.dp))
-                                    .background(Panel.copy(alpha = .55f)), contentAlignment = Alignment.Center) {
-                                    if (!activeSeries.logo.isNullOrBlank()) AsyncImage(model = activeSeries.logo,
-                                        contentDescription = activeSeries.groupName ?: activeSeries.name,
-                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                    else Icon(Icons.Default.Theaters, null, tint = accent, modifier = Modifier.size(48.dp))
-                                }
-                                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Text("ROKHOU CINEMA • SÉRIE À LA UNE", color = accent, fontSize = 9.sp,
-                                        letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
-                                    Text(activeSeries.groupName ?: activeSeries.name.substringBefore(" • "),
-                                        color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 2)
-                                    Text("${episodes.size} épisodes", color = Muted, fontSize = 11.sp)
-                                    if (activeSeries.category.isNotBlank())
-                                        Text(activeSeries.category, color = Color(0xFFD4D9E5), fontSize = 11.sp, maxLines = 1)
-                                    Spacer(Modifier.weight(1f))
-                                    Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
-                                        enabled = episodes.isNotEmpty()) {
-                                        Icon(Icons.Default.PlayArrow, null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("REGARDER")
-                                    }
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("VOS SÉRIES", color = accent, fontSize = 10.sp,
-                                    letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.weight(1f))
-                                Text("Choisir une affiche", color = Muted, fontSize = 10.sp)
-                            }
-                            LazyRow(Modifier.fillMaxWidth().height(138.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(visible, key = { "series-poster:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
-                                    val selected = activeSeries.url == serie.url
-                                    Column(Modifier.width(108.dp).fillMaxHeight()
-                                        .onFocusChanged { focused -> if (focused.isFocused) selectedItem = serie }
-                                        .clickable { selectedItem = serie }.focusable(),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Box(Modifier.weight(1f).fillMaxWidth(),
-                                            contentAlignment = Alignment.Center) {
-                                            if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo,
-                                                contentDescription = serie.groupName ?: serie.name,
-                                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                            else Icon(Icons.Default.Theaters, null, tint = accent)
-                                            if (selected) Box(Modifier.fillMaxSize().border(2.dp, accent))
-                                        }
-                                        Text(serie.groupName ?: serie.name.substringBefore(" • "),
-                                            color = if (selected) accent else Color.White,
-                                            fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                                    }
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
-                                    letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.weight(1f))
-                                Text("Lecture directe", color = Muted, fontSize = 10.sp)
-                            }
-                            LazyRow(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
-                                    Row(Modifier.width(220.dp).fillMaxHeight()
-                                        .clickable { onPlay(episode, matching) }.focusable()
-                                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Icon(Icons.Default.PlayCircle, null, tint = accent, modifier = Modifier.size(24.dp))
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(episode.name, color = Color.White, fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold, maxLines = 2)
-                                            Text(episode.category, color = Muted, fontSize = 9.sp, maxLines = 1)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            "Sport" -> {
-                Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp, letterSpacing = 1.3.sp,
-                    fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text("LIVE", color = Color(0xFFFF6578), fontSize = 9.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.width(45.dp))
-                            if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
-                            else Icon(Icons.Default.SportsSoccer, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                Text(channel.category, color = Muted, fontSize = 10.sp)
-                            }
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Lire", tint = accent)
-                        }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .12f)))
-                    }
-                }
-            }
-            "Jeunesse" -> {
-                Text("DÉCOUVRIR • APPRENDRE • S’AMUSER", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ChildCare, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Text(channel.category, color = Muted, fontSize = 10.sp)
-                            }
-                            Text("REGARDER", color = accent, fontSize = 9.sp, letterSpacing = .8.sp)
-                        }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .2f)))
-                    }
-                }
-            }
-            "Ramadan" -> {
-                IslamicOrnamentBanner(
-                    title = "رمضان كريم",
-                    subtitle = "أجواء إيمانية • تلاوات • محاضرات • برامج هادفة",
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Mosque, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text("PROGRAMMES DU RAMADAN", color = accent, fontSize = 10.sp,
-                        letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.weight(1f))
-                    Text("☾  ۞  ✦", color = Color(0xFFE7C66A), fontSize = 17.sp)
-                }
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xAA123B31), Color(0x66513C20))))
-                            .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
-                            .clickable { onPlay(channel, visible) }.focusable()
-                            .padding(horizontal = 14.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text("۞", color = Color(0xFFE7C66A), fontSize = 25.sp, modifier = Modifier.width(42.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(channel.category, color = Color(0xFFB9D0C1), fontSize = 10.sp)
-                            }
-                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Color(0xFFE7C66A))
-                        }
-                    }
-                }
-            }
-            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                    Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        if (!channel.logo.isNullOrBlank()) {
-                            AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                modifier = Modifier.size(width = 76.dp, height = 54.dp),
-                                contentScale = ContentScale.Crop)
-                        } else {
-                            Icon(if (title == "Musique") Icons.Default.Headphones else Icons.Default.Article,
-                                contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
-                        }
-                        IconButton(onClick = { onToggleFavorite(channel) }) {
-                            Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Ajouter aux favoris",
-                                tint = if (channel.url in favorites) Pink else Muted)
-                        }
-                        IconButton(onClick = { onPlay(channel, visible) }) {
-                            Icon(Icons.Default.PlayCircle, contentDescription = "Lire", tint = accent)
-                        }
-                    }
-                }
-            }
-        }
-        detailsChannel?.let { film ->
-            AlertDialog(
-                onDismissRequest = { detailsChannel = null },
-                title = { Text(details?.title ?: film.name) },
-                text = {
-                    Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        val poster = details?.backdropUrl ?: film.logo
-                        if (!poster.isNullOrBlank()) AsyncImage(model = poster, contentDescription = film.name,
-                            modifier = Modifier.fillMaxWidth().height(150.dp),
-                            contentScale = ContentScale.Crop)
-                        if (detailsLoading) CircularProgressIndicator()
-                        detailsError?.let { Text(it, color = Muted, fontSize = 10.sp) }
-                        details?.let { info ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                info.year?.let { Text(it, color = Muted, fontSize = 11.sp) }
-                                info.rating?.let { Text("★ $it", color = accent, fontSize = 11.sp) }
-                                if (info.duration.isNotBlank()) Text(info.duration, color = Muted, fontSize = 11.sp)
-                            }
-                            if (info.genre.isNotBlank()) Text("النوع: ${info.genre}", color = Color.White, fontSize = 11.sp)
-                            if (info.country.isNotBlank()) Text("البلد: ${info.country}", color = Muted, fontSize = 11.sp)
-                            if (info.director.isNotBlank()) Text("المخرج: ${info.director}", color = Color.White, fontSize = 12.sp)
-                            if (info.synopsis.isNotBlank()) Text(info.synopsis, color = Color(0xFFD4D9E5), fontSize = 12.sp)
-                            if (info.cast.isNotEmpty()) {
-                                Text("الممثلون", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                Text(info.cast.joinToString(" • "), color = Color.White, fontSize = 11.sp)
-                            }
-                            if (!info.trailerUrl.isNullOrBlank()) TextButton(onClick = {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
-                                    if (info.trailerUrl.startsWith("http", true)) info.trailerUrl
-                                    else "https://www.youtube.com/watch?v=${info.trailerUrl}"
-                                ))) }
-                            }) { Text("مشاهدة الإعلان الترويجي") }
-                        }
-                    }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        // Compact search only: no duplicated ROKHOU / category title banners or hero panel.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f).height(48.dp),
+                singleLine = true,
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accent,
+                    unfocusedBorderColor = Color.White.copy(alpha = .14f),
+                    focusedContainerColor = Color(0x33101827),
+                    unfocusedContainerColor = Color(0x22101827),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = accent
+                ),
+                placeholder = {
+                    Text(
+                        when (title) {
+                            "Films" -> "Rechercher un film…"
+                            "Séries" -> "Rechercher une série…"
+                            "Musique" -> "Rechercher musique…"
+                            "Documentaires" -> "Rechercher un documentaire…"
+                            else -> "Rechercher…"
+                        },
+                        color = Muted, fontSize = 12.sp
+                    )
                 },
-                confirmButton = { Button(onClick = { detailsChannel?.let { onPlay(it, matching) }; detailsChannel = null }) { Text("مشاهدة الفيلم") } },
-                dismissButton = { TextButton(onClick = { detailsChannel = null }) { Text("إغلاق") } }
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = null,
+                        tint = accent, modifier = Modifier.size(19.dp))
+                }
             )
+            IconButton(onClick = onLoad, enabled = !loading) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = accent)
+            }
         }
 
-        selectedItem?.takeIf { isSeries }?.let { item ->
-            val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
-            val episodes = if (isSeries) matching.filter {
-                "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" == groupKey
-            }.sortedWith(compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name })) else listOf(item)
-            AlertDialog(
-                onDismissRequest = { selectedItem = null },
-                title = { Text(if (isSeries) item.groupName ?: item.name.substringBefore(" • ") else item.name) },
-                text = {
-                    Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.groupName ?: item.name,
-                            modifier = Modifier.fillMaxWidth().height(160.dp), contentScale = ContentScale.Crop)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item.releaseYear?.let { Text(it, color = Muted, fontSize = 11.sp) }
-                            item.rating?.let { Text("★ $it", color = accent, fontSize = 11.sp) }
+        error?.let { Text(it, color = Pink, fontSize = 11.sp) }
+
+        when {
+            channels.isEmpty() && !loading -> {
+                Text("Ajoutez une source puis actualisez le catalogue.", color = Muted, fontSize = 12.sp)
+            }
+            visible.isEmpty() -> {
+                Text(
+                    if (query.isBlank()) "Aucun contenu disponible dans cette rubrique."
+                    else "Aucun résultat pour cette recherche.",
+                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
+                    val isSelectedSeries = selectedSeries?.let {
+                        it.sourceId == item.sourceId &&
+                            (it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")) ==
+                            (item.groupId ?: item.groupName ?: item.name.substringBefore(" • "))
+                    } == true
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(Color(0x22101827))
+                            .clickable {
+                                if (isSeries) selectedSeries = item else onPlay(item, matching)
+                            }
+                            .focusable()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (!item.logo.isNullOrBlank()) {
+                            AsyncImage(
+                                model = item.logo,
+                                contentDescription = item.name,
+                                modifier = Modifier.size(width = 58.dp, height = 82.dp)
+                                    .clip(RoundedCornerShape(5.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(width = 58.dp, height = 82.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(Panel),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    when (title) {
+                                        "Musique" -> Icons.Default.Headphones
+                                        "Documentaires" -> Icons.Default.Article
+                                        "Séries" -> Icons.Default.Theaters
+                                        else -> Icons.Default.Movie
+                                    },
+                                    contentDescription = null, tint = accent,
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
                         }
-                        if (item.synopsis.isNotBlank()) Text(item.synopsis, color = Color.White, fontSize = 12.sp)
-                        if (isSeries) {
-                            Text("${episodes.size} épisodes disponibles", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            episodes.groupBy { it.seasonNumber ?: "1" }.toList().sortedBy { it.first.toIntOrNull() ?: 9999 }
-                                .forEach { (season, seasonItems) ->
-                                    Text("SAISON $season", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                    seasonItems.forEachIndexed { index, episode ->
-                                        Row(Modifier.fillMaxWidth().clickable { selectedItem = null; onPlay(episode, episodes) }
-                                            .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text((index + 1).toString().padStart(2, '0'), color = accent, modifier = Modifier.width(34.dp))
-                                            Text(episode.episodeTitle ?: episode.name.substringAfter(" • ", episode.name),
-                                                color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
-                                            Icon(Icons.Default.PlayArrow, contentDescription = "Lire l’épisode", tint = accent)
-                                        }
-                                    }
-                                }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                item.groupName?.takeIf { isSeries && it.isNotBlank() } ?: item.name,
+                                color = if (isSelectedSeries) accent else Color.White,
+                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2
+                            )
+                            if (item.category.isNotBlank()) {
+                                Text(item.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            }
+                            if (isSeries) Text("Voir les épisodes", color = accent, fontSize = 9.sp)
+                        }
+                        IconButton(onClick = { onToggleFavorite(item) }) {
+                            Icon(
+                                if (item.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Ajouter aux favoris",
+                                tint = if (item.url in favorites) Pink else Muted,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        if (!isSeries) {
+                            IconButton(onClick = { onPlay(item, matching) }) {
+                                Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
+                                    tint = accent, modifier = Modifier.size(22.dp))
+                            }
+                        } else {
+                            Icon(Icons.Default.ChevronRight, contentDescription = "Épisodes",
+                                tint = accent)
                         }
                     }
-                },
-                confirmButton = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton(onClick = { onToggleFavorite(item) }) {
-                            Icon(if (item.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = null, tint = if (item.url in favorites) Pink else accent)
-                            Text(if (item.url in favorites) "إزالة من المفضلة" else "إضافة للمفضلة")
-                        }
-                        if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
-                        else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
-                    }
-                },
-                dismissButton = { if (!isSeries) TextButton(onClick = { selectedItem = null }) { Text("Fermer") } }
-            )
+                }
+            }
         }
+    }
+
+    selectedSeries?.let { serie ->
+        val seriesKey = serie.groupId ?: serie.groupName ?: serie.name.substringBefore(" • ")
+        val episodes = matching.filter { episode ->
+            episode.sourceId == serie.sourceId &&
+                (episode.groupId ?: episode.groupName ?: episode.name.substringBefore(" • ")) == seriesKey
+        }.distinctBy { it.url }.sortedWith(
+            compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name })
+        )
+        AlertDialog(
+            onDismissRequest = { selectedSeries = null },
+            title = { Text(serie.groupName ?: serie.name.substringBefore(" • ")) },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    episodes.forEach { episode ->
+                        TextButton(
+                            onClick = { onPlay(episode, matching); selectedSeries = null },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent)
+                            Spacer(Modifier.width(8.dp))
+                            Text(episode.name, color = Color.White, maxLines = 2)
+                        }
+                    }
+                    if (episodes.isEmpty()) Text("Aucun épisode disponible.", color = Muted)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedSeries = null }) { Text("Fermer") }
+            }
+        )
     }
 }
 
