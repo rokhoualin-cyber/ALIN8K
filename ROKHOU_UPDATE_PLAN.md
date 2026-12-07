@@ -74,3 +74,13 @@
 - **DAILY CHALLENGE** should offer a daily five-question challenge; the questions and gameplay are Arabic even though the module name remains in English/French branding.
 - Keep all points, prize values and rankings virtual and non-monetary. No paid entry or cash prizes.
 - Keep these features in independent sections and do not redesign the approved home screen. They remain planned until implemented, built and tested; do not advertise them as available before validation.
+
+
+### QUIZ MILLIONNAIRE — full spoken TV-show experience and replay variety
+- This must be a complete hosted television-style game, not a static quiz screen or a silent list of questions.
+- Use an audible Arabic presenter/host throughout the show: welcome the contestant, explain the rules, read every question and its four answers aloud, react to selections, build suspense before revealing the result, comment on correct/wrong answers, announce milestones and conclude the episode. Spoken audio must be synchronized with the on-screen show flow; provide mute/volume controls and readable captions as an accessibility option.
+- Make the episode feel continuous and hosted, with intro music/theme, studio atmosphere, transitions, pauses for the contestant to think, answer lock-in, suspense, reveal, virtual prize ladder and a proper end-of-show sequence. Do not rely on text-only dialogue or silent placeholder audio.
+- Build a substantial Arabic question bank, organized by topic and difficulty, with reviewed answer keys. Every new round must draw a fresh randomized 15-question set with difficulty progression and no duplicate question within that round.
+- On replay after losing or finishing, generate a different question set. Track recently used question IDs across rounds and avoid repeating them until the available bank for the relevant topic/difficulty is exhausted; only then may questions recycle. Randomize answer order where safe, while keeping the correct answer mapping accurate.
+- Ensure every question has exactly one verified correct answer. If the bank cannot provide enough eligible questions, show a clear message rather than silently repeating questions in the same round.
+- Test the full spoken flow, Arabic pronunciation/RTL captions, remote-control selection/OK confirmation, pause/resume, lifelines and replay with a new question set on Android TV; also test touch and audio controls on phones/tablets.
