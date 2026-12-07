@@ -4,8 +4,9 @@ import android.content.Context
 import android.util.Base64
 
 /**
- * Per-profile parental restrictions. A newly created non-owner profile starts
- * with sensitive entertainment sections locked; the owner profile stays open.
+ * Legacy per-profile section-lock storage.
+ * ROKHOU parental protection now filters adult channels only; no section is
+ * locked by default for any family profile.
  */
 class ProfileAccessStore(context: Context) {
     private val prefs = context.getSharedPreferences("alin8k_profile_access", Context.MODE_PRIVATE)
@@ -26,6 +27,6 @@ class ProfileAccessStore(context: Context) {
         "locked_" + Base64.encodeToString(profile.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
     companion object {
-        val DEFAULT_LOCKED = setOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan")
+        val DEFAULT_LOCKED: Set<String> = emptySet()
     }
 }
