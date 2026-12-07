@@ -3450,29 +3450,36 @@ private fun LiveMiniPlayerPanel(
     onSelect: (TvChannel) -> Unit, onFullscreen: () -> Unit, onClose: () -> Unit
 ) {
     val index = previewIndex.coerceAtLeast(0)
+    val cyan = Color(0xFF56C8F5)
     Column(
-        modifier.clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF101923))
-            .border(1.dp, Color(0xFF263747), RoundedCornerShape(22.dp))
-            .padding(12.dp),
+        modifier.clip(RoundedCornerShape(24.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF172B3B), Color(0xFF0A111A))))
+            .border(1.dp, Color(0xFF31536A), RoundedCornerShape(24.dp))
+            .padding(if (compact) 10.dp else 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("ROKHOU  /  EN DIRECT", color = Color(0xFF82C8F5),
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text(channel?.name ?: "Choisissez une chaîne",
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("ROKHOU CINEMA  /  LIVE", color = cyan, fontSize = 9.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                Text(channel?.name ?: "Sélectionnez une chaîne",
+                    color = Color.White, fontSize = if (compact) 14.sp else 19.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(7.dp).background(Color(0xFFFF565D), CircleShape))
-                Text("LIVE", color = Color(0xFFFF7B80), fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Row(
+                Modifier.clip(RoundedCornerShape(30.dp)).background(Color(0x33F04454))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(Modifier.size(7.dp).background(Color(0xFFFF5968), CircleShape))
+                Text("EN DIRECT", color = Color(0xFFFF8790), fontSize = 9.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             }
         }
         Box(
-            Modifier.fillMaxWidth().weight(1f)
-                .clip(RoundedCornerShape(16.dp)).background(Color.Black),
+            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))
+                .background(Color.Black).border(1.dp, Color(0xFF29465A), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (player != null) AndroidView(
@@ -3485,34 +3492,51 @@ private fun LiveMiniPlayerPanel(
                 },
                 update = { it.player = player },
                 modifier = Modifier.fillMaxSize()
-            ) else Column(horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.LiveTv, contentDescription = null,
-                    tint = Color(0xFF82C8F5), modifier = Modifier.size(44.dp))
-                Text("APERÇU DU PROGRAMME", color = Color(0xFF9AAEBE),
-                    fontSize = 10.sp, letterSpacing = 1.2.sp)
+            ) else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Box(Modifier.size(62.dp).clip(CircleShape)
+                        .background(Brush.radialGradient(listOf(Color(0xFF245A78), Color(0xFF101E2B)))),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.LiveTv, contentDescription = null,
+                            tint = cyan, modifier = Modifier.size(31.dp))
+                    }
+                    Text("APERÇU EN DIRECT", color = Color(0xFF9EB8C9),
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    Text("Choisissez une chaîne pour lancer l’aperçu",
+                        color = Color(0xFF6F899A), fontSize = 9.sp)
+                }
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Lecture en direct", color = Color(0xFF9AAEBE), fontSize = 10.sp,
-                modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("LECTURE EN COURS", color = Color(0xFF7896AA), fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(if (channel == null) "Aucune chaîne sélectionnée" else "Chaîne ${index + 1} / ${channels.size}",
+                    color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
             IconButton(onClick = { if (index > 0) onSelect(channels[index - 1]) },
-                enabled = channel != null && index > 0, modifier = Modifier.size(38.dp)) {
+                enabled = channel != null && index > 0,
+                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF1C3548))) {
                 Icon(Icons.Default.SkipPrevious, contentDescription = "Chaîne précédente",
                     tint = if (channel != null && index > 0) Color.White else Color(0xFF536575))
             }
             IconButton(onClick = onFullscreen, enabled = channel != null,
-                modifier = Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF1E6FA5))) {
+                modifier = Modifier.size(44.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFF168CC7), Color(0xFF175B91))))) {
                 Icon(Icons.Default.Fullscreen, contentDescription = "Plein écran",
-                    tint = Color.White, modifier = Modifier.size(23.dp))
+                    tint = Color.White, modifier = Modifier.size(24.dp))
             }
             IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
-                enabled = channel != null && index < channels.lastIndex, modifier = Modifier.size(38.dp)) {
+                enabled = channel != null && index < channels.lastIndex,
+                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF1C3548))) {
                 Icon(Icons.Default.SkipNext, contentDescription = "Chaîne suivante",
                     tint = if (channel != null && index < channels.lastIndex) Color.White else Color(0xFF536575))
             }
-            IconButton(onClick = onClose, enabled = channel != null, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Fermer l'aperçu", tint = Color(0xFF9AAEBE))
+            IconButton(onClick = onClose, enabled = channel != null, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "Fermer l'aperçu",
+                    tint = Color(0xFF8FA9BA), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -3530,28 +3554,33 @@ private fun LiveChannelBrowserPanel(
     val channelScrollScope = rememberCoroutineScope()
     val quickLetters = remember { ("ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "ابتثجحخدذرزسشصضطظعغفقكلمنهوي").map { it.toString() } }
     Column(
-        modifier.clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF101923))
-            .border(1.dp, Color(0xFF263747), RoundedCornerShape(22.dp))
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(24.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF142331), Color(0xFF0B121A))))
+            .border(1.dp, Color(0xFF29465A), RoundedCornerShape(24.dp))
+            .padding(horizontal = 11.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(if (country == "Tous les pays") "GUIDE DES CHAÎNES"
-                    else country.substringBefore(" •").uppercase(Locale.ROOT),
-                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp)
-                Text("${channels.size} chaînes disponibles", color = Color(0xFF8FA3B4), fontSize = 10.sp)
+                Text("GUIDE TV  /  ${if (country == "Tous les pays") "MONDE" else country.substringBefore(" •").uppercase(Locale.ROOT)}",
+                    color = Color(0xFF56C8F5), fontSize = 9.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                Text("Toutes les chaînes", color = Color.White, fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold)
+                Text("${channels.size} chaînes disponibles", color = Color(0xFF819BAC), fontSize = 9.sp)
             }
-            Text("${quadSelection.size}/4", color = Color(0xFF82C8F5), fontSize = 11.sp,
-                fontWeight = FontWeight.Bold)
-            if (quadSelection.size == 4) TextButton(onClick = onPlayQuad) {
-                Text("Lancer", color = Color(0xFF82C8F5), fontSize = 10.sp)
-            }
-            if (quadSelection.isNotEmpty()) IconButton(onClick = onClearQuad, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Effacer la sélection",
-                    tint = Color(0xFF8FA3B4), modifier = Modifier.size(16.dp))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("${quadSelection.size} / 4", color = Color(0xFF70D2F7),
+                    fontSize = 11.sp, fontWeight = FontWeight.Black)
+                if (quadSelection.size == 4) {
+                    TextButton(onClick = onPlayQuad, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp)) {
+                        Text("MULTI-VUE", color = Color(0xFF70D2F7), fontSize = 9.sp)
+                    }
+                } else if (quadSelection.isNotEmpty()) {
+                    TextButton(onClick = onClearQuad, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp)) {
+                        Text("EFFACER", color = Color(0xFF91A8B8), fontSize = 8.sp)
+                    }
+                }
             }
         }
         LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -3560,66 +3589,78 @@ private fun LiveChannelBrowserPanel(
                     channels.indexOfFirst { normalizeCountryText(it.name).startsWith(letter.lowercase(Locale.ROOT)) }
                 }
                 if (firstMatch >= 0) {
-                    FilterChip(selected = false,
-                        onClick = { channelScrollScope.launch { channelListState.animateScrollToItem(firstMatch) } },
-                        label = { Text(letter, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                        modifier = Modifier.height(29.dp))
+                    Box(
+                        Modifier.size(25.dp).clip(RoundedCornerShape(7.dp))
+                            .background(Color(0xFF1A3041)).clickable {
+                                channelScrollScope.launch { channelListState.animateScrollToItem(firstMatch) }
+                            }.focusable(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(letter, color = Color(0xFFB8D0DF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("CHAÎNE", color = Color(0xFF6F8B9D), fontSize = 8.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+            Text("ACTIONS", color = Color(0xFF6F8B9D), fontSize = 8.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         LazyColumn(
             state = channelListState,
             modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items(channels, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                 val quad = quadSelection.any { it.url == channel.url }
                 val preview = selectedPreview?.url == channel.url
                 var focused by remember { mutableStateOf(false) }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 62.dp)
-                        .clip(RoundedCornerShape(15.dp))
+                    Modifier.fillMaxWidth().heightIn(min = 58.dp)
+                        .clip(RoundedCornerShape(13.dp))
                         .background(when {
-                            preview -> Color(0xFF183A53)
-                            focused -> Color(0xFF1B3042)
-                            else -> Color(0xFF17232F)
+                            preview -> Brush.horizontalGradient(listOf(Color(0xFF174766), Color(0xFF153247)))
+                            focused -> Brush.horizontalGradient(listOf(Color(0xFF1A3549), Color(0xFF172A39)))
+                            else -> Brush.horizontalGradient(listOf(Color(0xFF142432), Color(0xFF111E29)))
                         })
                         .then(if (preview || focused) Modifier.border(1.dp,
-                            if (preview) Color(0xFF4DA8E8) else Color(0xFF52748D),
-                            RoundedCornerShape(15.dp)) else Modifier)
+                            if (preview) Color(0xFF52BFEF) else Color(0xFF527C98),
+                            RoundedCornerShape(13.dp)) else Modifier)
                         .onFocusChanged { focused = it.isFocused }
                         .clickable { onSelect(channel) }.focusable()
-                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF24394B)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(39.dp).clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF213B4D)), contentAlignment = Alignment.Center) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
                             contentDescription = channel.name,
                             modifier = Modifier.fillMaxSize().padding(5.dp), contentScale = ContentScale.Fit)
                         else Icon(Icons.Default.LiveTv, contentDescription = null,
-                            tint = Color(0xFF82C8F5), modifier = Modifier.size(23.dp))
+                            tint = Color(0xFF78CFF3), modifier = Modifier.size(21.dp))
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(9.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(channel.name, color = Color.White, fontSize = 12.sp,
+                        Text(channel.name, color = Color.White, fontSize = 11.sp,
                             fontWeight = if (preview) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
-                        Text(if (preview) "EN COURS DE LECTURE" else channel.category,
-                            color = if (preview) Color(0xFF82C8F5) else Color(0xFF8FA3B4),
-                            fontSize = 8.sp, maxLines = 1, letterSpacing = 0.5.sp)
+                        Text(if (preview) "APERÇU SÉLECTIONNÉ" else channel.category,
+                            color = if (preview) Color(0xFF67C9F3) else Color(0xFF8299A9),
+                            fontSize = 8.sp, maxLines = 1, letterSpacing = 0.3.sp)
                     }
                     IconButton(onClick = { onQuad(channel) }, enabled = quad || quadSelection.size < 4,
-                        modifier = Modifier.size(31.dp)) {
+                        modifier = Modifier.size(30.dp)) {
                         Icon(if (quad) Icons.Default.CheckCircle else Icons.Default.GridView,
                             contentDescription = "Ajouter à la mosaïque",
-                            tint = if (quad) Color(0xFF82C8F5) else Color(0xFF8FA3B4),
-                            modifier = Modifier.size(17.dp))
+                            tint = if (quad) Color(0xFF69CDF5) else Color(0xFF8199AA),
+                            modifier = Modifier.size(16.dp))
                     }
-                    IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(31.dp)) {
+                    IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(30.dp)) {
                         Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favoris",
-                            tint = if (channel.url in favorites) Color(0xFFFF7185) else Color(0xFF8FA3B4),
-                            modifier = Modifier.size(17.dp))
+                            tint = if (channel.url in favorites) Color(0xFFFF7185) else Color(0xFF8199AA),
+                            modifier = Modifier.size(16.dp))
                     }
                 }
             }
