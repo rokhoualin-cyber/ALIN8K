@@ -1696,35 +1696,6 @@ fun HomePage(
                         Box(Modifier.fillMaxSize().background(
                             Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xDD050608)))
                         ))
-                        Column(
-                            Modifier.align(Alignment.CenterStart).fillMaxWidth(if (compact) .78f else .57f)
-                                .padding(start = if (compact) 18.dp else 34.dp, top = 16.dp, bottom = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
-                        ) {
-                            Text("À LA UNE  •  ROKHOU ORIGINAL", color = accent,
-                                fontSize = if (compact) 8.sp else 10.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.Bold)
-                            Text(featured?.name ?: "Votre cinéma, sans limites",
-                                color = Color.White, fontSize = if (compact) 25.sp else 39.sp,
-                                lineHeight = if (compact) 29.sp else 44.sp, fontWeight = FontWeight.Black, maxLines = 2)
-                            Text(if (featured != null) "Découvrez votre sélection cinéma et reprenez votre lecture."
-                                else if (loading) "Chargement de votre catalogue…" else "TV EN DIRECT  •  FILMS  •  SÉRIES",
-                                color = Color.White.copy(alpha = .78f), fontSize = if (compact) 9.sp else 12.sp, maxLines = 2)
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (featured != null) {
-                                    Button(onClick = { onPlay(featured) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF090909)),
-                                        contentPadding = PaddingValues(horizontal = 17.dp, vertical = 9.dp)) {
-                                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(5.dp)); Text("REGARDER", fontWeight = FontWeight.Bold)
-                                    }
-                                } else {
-                                    TextButton(onClick = onLoad) { Icon(Icons.Default.Refresh, null, tint = accent); Text("ACTUALISER", color = accent) }
-                                }
-                                TextButton(onClick = { onSelect("TV en direct") }) {
-                                    Icon(Icons.Default.LiveTv, null, tint = Color.White); Text("DIRECT", color = Color.White)
-                                }
-                            }
-                        }
                         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             repeat(5) { index ->
