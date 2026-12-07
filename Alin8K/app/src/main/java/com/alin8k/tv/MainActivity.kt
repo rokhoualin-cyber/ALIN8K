@@ -4822,20 +4822,17 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     modifier = Modifier.size(30.dp)
                                 )
                             }
-                            if (item.url in favorites) {
-                                Icon(Icons.Default.Favorite, contentDescription = "Favori",
-                                    tint = Pink, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(17.dp))
+                            IconButton(
+                                onClick = { onToggleFavorite(item) },
+                                modifier = Modifier.align(Alignment.TopEnd).size(34.dp)
+                            ) {
+                                Icon(
+                                    if (item.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = "Favori",
+                                    tint = if (item.url in favorites) Pink else Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
                             }
-                        }
-                        Text(
-                            item.groupName?.takeIf { isSeries && it.isNotBlank() } ?: item.name,
-                            color = if (isSelectedSeries) accent else Color.White,
-                            fontSize = 10.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 2, textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp)
-                        )
-                        if (isSeries) {
-                            Text("Épisodes", color = accent, fontSize = 9.sp)
                         }
                     }
                 }
