@@ -86,13 +86,15 @@ export default {
     }
 
     if (request.method === "POST" && u.pathname === "/api/submit") {
+      const body = await request.text();
+      if (body.length > 16_384) return json({ error: "request_too_large" }, 413);
       return stub.fetch(
         "https://do/submit?token=" +
         encodeURIComponent(u.searchParams.get("token") || ""),
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: await request.text()
+          body
         }
       );
     }
@@ -187,27 +189,29 @@ small{color:#aab4d0}
 </form>
 </main>
 <script>
-f.onsubmit=async e=>{
+const form=document.getElementById('f');
+const statusEl=document.getElementById('status');
+form.addEventListener('submit',async e=>{
   e.preventDefault();
-  const b=f.querySelector('button');
-  b.disabled=true;
-  status.textContent='Envoi en cours…';
+  const button=form.querySelector('button');
+  button.disabled=true;
+  statusEl.textContent='Envoi en cours…';
   try{
     const q=new URLSearchParams(location.search);
-    const r=await fetch('/api/submit?session='+q.get('session')+'&token='+q.get('token'),{
+    const r=await fetch('/api/submit?session='+encodeURIComponent(q.get('session')||'')+'&token='+encodeURIComponent(q.get('token')||''),{
       method:'POST',
       headers:{'content-type':'application/json'},
-      body:JSON.stringify(Object.fromEntries(new FormData(f)))
+      body:JSON.stringify(Object.fromEntries(new FormData(form)))
     });
     const j=await r.json();
     if(!r.ok)throw Error(j.error||'Échec');
     document.querySelector('main').innerHTML=
       '<h2>Abonnement envoyé ✓</h2><p>Retournez à votre téléviseur ROKHOU CINEMA.</p>';
   }catch(x){
-    status.textContent='Erreur : '+x.message;
-    b.disabled=false;
+    statusEl.textContent='Erreur : '+x.message;
+    button.disabled=false;
   }
-};
+});
 </script>
 </html>`;
 
