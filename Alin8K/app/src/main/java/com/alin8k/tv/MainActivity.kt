@@ -3613,7 +3613,12 @@ private fun LiveChannelBrowserPanel(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(channels, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+            // Playlist providers sometimes repeat the same channel URL/name.
+            // Compose LazyColumn keys must be unique or entering Live can crash.
+            items(channels.size, key = { index ->
+                "live-channel-$index:${channels[index].sourceId}:${channels[index].url}"
+            }) { index ->
+                val channel = channels[index]
                 val quad = quadSelection.any { it.url == channel.url }
                 val preview = selectedPreview?.url == channel.url
                 var focused by remember { mutableStateOf(false) }
