@@ -2406,7 +2406,16 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "غير معروف" }
             .getOrDefault("غير معروف")
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val settingsScrollState = rememberScrollState()
+    LaunchedEffect(expanded) {
+        if (expanded.isNotEmpty()) {
+            kotlinx.coroutines.delay(100)
+            settingsScrollState.animateScrollTo(settingsScrollState.maxValue)
+        } else {
+            settingsScrollState.animateScrollTo(0)
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(settingsScrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("VOTRE ESPACE", color = Color(0xFFE9BE68), fontSize = 10.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Text("Paramètres", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
