@@ -1042,7 +1042,8 @@ fun Alin8KApp() {
                 )).then(when (selected) {
                     "Accueil" -> Modifier
                     "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    else -> Modifier.padding(horizontal = 28.dp, vertical = 22.dp)
+                    // Same usable width as Live TV: avoid a narrow centered catalogue panel.
+                    else -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 })) {
                 if (selected != "Accueil" && selected != "TV en direct") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -4642,13 +4643,25 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             "Séries" -> {
                 val activeSeries = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
                     ?: visible.firstOrNull()
-                val activeGroup = activeSeries?.let { chosen ->
-                    chosen.groupId ?: chosen.groupName ?: chosen.name.substringBefore(" • ")
-                }
+                // Provider series and episode records may expose different grouping fields.
+                // Compare every available identifier after normalizing accents and punctuation.
+                val activeSeriesKeys = activeSeries?.let { chosen ->
+                    listOfNotNull(chosen.groupId, chosen.groupName,
+                        chosen.name.substringBefore(" • ").takeIf { it != chosen.name })
+                        .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+                }.orEmpty()
                 val episodes = if (activeSeries == null) emptyList() else matching.filter { episode ->
-                    episode.sourceId == activeSeries.sourceId &&
-                        (episode.groupId ?: episode.groupName ?: episode.name.substringBefore(" • ")) == activeGroup
-                }
+                    if (episode.sourceId != activeSeries.sourceId) false else {
+                        val episodeKeys = listOfNotNull(episode.groupId, episode.groupName,
+                            episode.name.substringBefore(" • ").takeIf { it != episode.name })
+                            .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+                        activeSeriesKeys.any { it in episodeKeys } ||
+                            (activeSeriesKeys.isEmpty() && normalizeCountryText(episode.name.substringBefore(" • ")) ==
+                                normalizeCountryText(activeSeries.name.substringBefore(" • ")))
+                    }
+                }.distinctBy { it.url }.sortedWith(compareBy<TvChannel>(
+                    { it.seasonNumber?.toIntOrNull() ?: 9999 },
+                    { it.episodeNumber?.toIntOrNull() ?: 9999 }, { it.name }))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!activeSeries?.logo.isNullOrBlank()) {
                         AsyncImage(model = activeSeries?.logo, contentDescription = null,
