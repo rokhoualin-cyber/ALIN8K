@@ -2697,7 +2697,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                             })
                     }
                 }
-                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة تبقى محمية برمز الوالدين.",
+                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. وضع الأطفال يخفي القنوات المصنّفة للكبار فقط.",
                     color = Muted, fontSize = 11.sp)
                 Text("الحماية العائلية • " + activeProfile,
                     color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -2914,28 +2914,20 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
 
         if (expanded == "security") {
             Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
-                Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour verrouiller les rubriques choisies.", color = Muted, fontSize = 11.sp)
+                Text("Protection des chaînes adultes", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(
+                    if (pinConfigured) "Code PIN configuré • requis pour activer ou désactiver le mode enfants."
+                    else "Configurez un code PIN à quatre chiffres pour protéger le mode enfants.",
+                    color = Muted, fontSize = 11.sp
+                )
                 Button(onClick = { pinCurrent = ""; pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
                     Icon(Icons.Default.Lock, contentDescription = null); Spacer(Modifier.width(7.dp))
                     Text(if (pinConfigured) "Changer le code PIN" else "Configurer le code PIN")
                 }
-                Text("Rubriques à protéger", color = Color.White, fontWeight = FontWeight.SemiBold)
-                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(section, color = Color.White, modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = section in lockedSections,
-                            onCheckedChange = { enabled ->
-                                if (pinConfigured) {
-                                    profilePinTarget = ("GLOBAL:" + section) to enabled
-                                    profilePinInput = ""
-                                    profilePinError = null
-                                } else pinSetupError = "Configurez le code PIN avant d’activer un verrou."
-                            }
-                        )
-                    }
-                }
+                Text(
+                    "Le mode enfants masque uniquement les chaînes identifiées comme contenu adulte. Les films, séries, sports et autres rubriques restent accessibles.",
+                    color = Muted, fontSize = 11.sp
+                )
                 pinSetupError?.let { Text(it, color = Pink, fontSize = 11.sp) }
             }
         }
