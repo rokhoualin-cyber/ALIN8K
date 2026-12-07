@@ -1586,6 +1586,7 @@ fun HomePage(
     val accent = themeAccent(theme)
     var digitalTime by remember { mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())) }
     var wifiConnected by remember { mutableStateOf(false) }
+    var activeTab by rememberSaveable { mutableStateOf("For You") }
     val live = rememberOffMain(channels, emptyList()) { channels.filter { it.mediaKind == "live" }.distinctBy { "${it.sourceId}:${it.url}" } }
     val movies = rememberOffMain(channels, emptyList()) { channels.filter { it.mediaKind == "movie" }.distinctBy { "${it.sourceId}:${it.url}" } }
     val episodes = rememberOffMain(channels, emptyList()) { channels.filter { it.mediaKind == "series_episode" } }
@@ -1613,34 +1614,108 @@ fun HomePage(
             delay(1000)
         }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Crossfade(targetState = backgroundUrl, animationSpec = tween(850), label = "home-background") { url ->
-            AsyncImage(model = url, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x22000000), Color(0xDD000000)))))
+    Box(Modifier.fillMaxSize().background(Color(0xFF050608))) {
+        AsyncImage(model = backgroundUrl, contentDescription = null,
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xD9000000), Color(0x55000000), Color(0xF2050608)))
+        ))
         Row(Modifier.fillMaxSize()) {
+            // Slim icon rail inspired by the supplied VIZIO reference.
+            Column(
+                Modifier.width(if (compact) 48.dp else 64.dp).fillMaxHeight()
+                    .background(Color(0xCC050608)).padding(top = 18.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compact) 13.dp else 17.dp)
+            ) {
+                Text("R", color = accent, fontSize = if (compact) 24.sp else 29.sp,
+                    fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 8.dp))
+                navigation.forEach { (destination, icon) ->
+                    var focused by remember(destination) { mutableStateOf(false) }
+                    Column(
+                        Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(if (focused) Color(0x4438BDF8) else Color.Transparent)
+                            .clickable { onSelect(destination) }.focusable()
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(icon, contentDescription = destination,
+                            tint = if (focused) Color(0xFF42C8FF) else Color.White.copy(alpha = .82f),
+                            modifier = Modifier.size(if (compact) 19.dp else 22.dp))
+                        if (focused) Text(destination, color = Color(0xFF42C8FF),
+                            fontSize = 7.sp, maxLines = 1)
+                    }
+                }
+            }
             LazyColumn(
                 Modifier.weight(1f).fillMaxHeight(),
-                contentPadding = PaddingValues(start = if (compact) 18.dp else 48.dp, end = 18.dp, top = 62.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 24.dp else 34.dp)
+                contentPadding = PaddingValues(
+                    start = if (compact) 14.dp else 28.dp,
+                    end = if (compact) 14.dp else 30.dp,
+                    top = 14.dp, bottom = 34.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 18.dp else 25.dp)
             ) {
                 item {
-                    Box(Modifier.fillMaxWidth().height(if (compact) 220.dp else 330.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("ROKHOU CINEMA", color = Color.White, fontSize = if (compact) 14.sp else 18.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 2.2.sp)
+                        Spacer(Modifier.width(if (compact) 16.dp else 34.dp))
+                        listOf("For You", "Live TV", "Series", "Movies", "Kids").forEach { tab ->
+                            val destination = when (tab) {
+                                "Live TV" -> "TV en direct"; "Series" -> "Séries"; "Movies" -> "Films"; "Kids" -> "Jeunesse"; else -> "Accueil"
+                            }
+                            Text(tab, modifier = Modifier.padding(horizontal = if (compact) 5.dp else 10.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (activeTab == tab) Color(0x332FC4FF) else Color.Transparent)
+                                .clickable { activeTab = tab; if (tab != "For You") onSelect(destination) }
+                                .padding(horizontal = 5.dp),
+                                color = if (activeTab == tab) Color(0xFF55CCFF) else Color.White.copy(alpha = .76f),
+                                fontSize = if (compact) 9.sp else 12.sp, fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
+                            tint = if (wifiConnected) Color(0xFF70E2A5) else Color.White.copy(alpha = .65f),
+                            modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text(digitalTime, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                item {
+                    Box(Modifier.fillMaxWidth().height(if (compact) 230.dp else 330.dp)
+                        .clip(RoundedCornerShape(18.dp))) {
+                        if (featured != null && !featured.logo.isNullOrBlank()) {
+                            AsyncImage(model = featured.logo, contentDescription = featured.name,
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        }
+                        Box(Modifier.fillMaxSize().background(
+                            Brush.horizontalGradient(listOf(Color(0xF5050608), Color(0xA8050608), Color(0x12050608)))
+                        ))
+                        Box(Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xDD050608)))
+                        ))
                         Column(
-                            Modifier.align(Alignment.CenterStart).fillMaxWidth(.72f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            Modifier.align(Alignment.CenterStart).fillMaxWidth(if (compact) .78f else .57f)
+                                .padding(start = if (compact) 18.dp else 34.dp, top = 16.dp, bottom = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
                         ) {
-                            Text("ROKHOU CINEMA", color = accent, fontSize = if (compact) 10.sp else 13.sp,
-                                letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
-                            Text(featured?.name ?: "Votre cinéma, sans limites", color = Color.White,
-                                fontSize = if (compact) 27.sp else 42.sp, lineHeight = if (compact) 31.sp else 48.sp,
-                                fontWeight = FontWeight.Black, maxLines = 2)
-                            Text(if (featured != null) "À LA UNE" else if (loading) "CHARGEMENT DU CATALOGUE…" else "TV EN DIRECT  •  FILMS  •  SÉRIES",
-                                color = Color.White.copy(alpha = .78f), fontSize = 10.sp, letterSpacing = 1.5.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("À LA UNE  •  ROKHOU ORIGINAL", color = accent,
+                                fontSize = if (compact) 8.sp else 10.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.Bold)
+                            Text(featured?.name ?: "Votre cinéma, sans limites",
+                                color = Color.White, fontSize = if (compact) 25.sp else 39.sp,
+                                lineHeight = if (compact) 29.sp else 44.sp, fontWeight = FontWeight.Black, maxLines = 2)
+                            Text(if (featured != null) "Découvrez votre sélection cinéma et reprenez votre lecture."
+                                else if (loading) "Chargement de votre catalogue…" else "TV EN DIRECT  •  FILMS  •  SÉRIES",
+                                color = Color.White.copy(alpha = .78f), fontSize = if (compact) 9.sp else 12.sp, maxLines = 2)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (featured != null) {
-                                    Button(onClick = { onPlay(featured) }, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)) {
-                                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(5.dp)); Text("REGARDER")
+                                    Button(onClick = { onPlay(featured) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF090909)),
+                                        contentPadding = PaddingValues(horizontal = 17.dp, vertical = 9.dp)) {
+                                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(5.dp)); Text("REGARDER", fontWeight = FontWeight.Bold)
                                     }
                                 } else {
                                     TextButton(onClick = onLoad) { Icon(Icons.Default.Refresh, null, tint = accent); Text("ACTUALISER", color = accent) }
@@ -1650,36 +1725,57 @@ fun HomePage(
                                 }
                             }
                         }
+                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            repeat(5) { index ->
+                                Box(Modifier.width(if (index == 0) 18.dp else 5.dp).height(4.dp)
+                                    .clip(CircleShape).background(if (index == 0) accent else Color.White.copy(alpha = .45f)))
+                            }
+                        }
+                    }
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("TRENDING NOW", color = Color.White, fontSize = if (compact) 13.sp else 17.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                        if (movies.isEmpty()) Text(if (loading) "Chargement des films…" else "Ajoutez un abonnement pour découvrir vos films.",
+                            color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
+                        else HomePosterRail("FILMS À DÉCOUVRIR", movies, compact, onPlay, onOpen = { onSelect("Films") })
                     }
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("EN DIRECT", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        if (live.isEmpty()) Text(if (loading) "Chargement des chaînes…" else "Ajoutez un abonnement pour afficher vos chaînes.", color = Color.White.copy(alpha = .7f), fontSize = 12.sp)
-                        else LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                            items(live.take(36), key = { "live:${it.sourceId}:${it.url}" }) { channel ->
-                                Column(Modifier.width(if (compact) 72.dp else 92.dp).clickable { onPlay(channel) }.focusable(),
-                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("APPS  +  VOS CHAÎNES", color = Color.White, fontSize = if (compact) 13.sp else 16.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+                        if (live.isEmpty()) Text("Vos services et chaînes apparaîtront ici après le chargement.",
+                            color = Color.White.copy(alpha = .7f), fontSize = 11.sp)
+                        else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(live.take(18), key = { "home-live:${it.sourceId}:${it.url}" }) { channel ->
+                                Column(Modifier.width(if (compact) 78.dp else 104.dp).height(if (compact) 72.dp else 86.dp)
+                                    .clip(RoundedCornerShape(10.dp)).background(Color(0xCC101216))
+                                    .clickable { onPlay(channel) }.focusable().padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                     if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                        modifier = Modifier.size(if (compact) 48.dp else 62.dp), contentScale = ContentScale.Fit)
-                                    else Icon(Icons.Default.LiveTv, null, tint = Color.White, modifier = Modifier.size(48.dp))
-                                    Text(channel.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                                        modifier = Modifier.size(if (compact) 34.dp else 42.dp), contentScale = ContentScale.Fit)
+                                    else Icon(Icons.Default.LiveTv, null, tint = accent, modifier = Modifier.size(32.dp))
+                                    Text(channel.name, color = Color.White, fontSize = 9.sp, maxLines = 1)
                                 }
                             }
                         }
                     }
                 }
                 item { HomePosterRail("NOUVEAUX FILMS", movies, compact, onPlay, onOpen = { onSelect("Films") }) }
-                item { HomePosterRail("VOS SÉRIES", series, compact, onPlay, onOpen = { onSelect("Séries") }) }
+                item { HomePosterRail("NOUVELLES SÉRIES", series, compact, onPlay, onOpen = { onSelect("Séries") }) }
                 if (sports.isNotEmpty()) item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("SPORT EN DIRECT", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("SPORT EN DIRECT", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(sports.take(24), key = { "sport:${it.sourceId}:${it.url}" }) { channel ->
-                                Row(Modifier.width(190.dp).clickable { onPlay(channel) }.focusable(), verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(Modifier.width(190.dp).clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xAA101216)).clickable { onPlay(channel) }.focusable().padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                        modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                                        modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
                                     Text(channel.name, color = Color.White, fontSize = 11.sp, maxLines = 2)
                                 }
                             }
@@ -1687,40 +1783,9 @@ fun HomePage(
                     }
                 }
                 if (recentChannels.isNotEmpty()) item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("REPRENDRE LA LECTURE", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                            items(recentChannels, key = { "recent:${it.sourceId}:${it.url}" }) { item ->
-                                Column(Modifier.width(100.dp).clickable { onPlay(item) }.focusable()) {
-                                    AsyncImage(model = item.logo, contentDescription = item.name,
-                                        modifier = Modifier.fillMaxWidth().height(132.dp), contentScale = ContentScale.Crop)
-                                    Text(item.name, color = Color.White, fontSize = 10.sp, maxLines = 2)
-                                }
-                            }
-                        }
-                    }
+                    HomePosterRail("REPRENDRE LA LECTURE", recentChannels, compact, onPlay, onOpen = { onSelect("Ma Bibliothèque") })
                 }
             }
-            Column(
-                Modifier.width(if (compact) 58.dp else 76.dp).fillMaxHeight().padding(top = 66.dp, bottom = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 17.dp)
-            ) {
-                navigation.forEach { (destination, icon) ->
-                    var focused by remember(destination) { mutableStateOf(false) }
-                    Column(Modifier.fillMaxWidth().clickable { onSelect(destination) }.onFocusChanged { focused = it.isFocused }.focusable().padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(icon, contentDescription = destination, tint = if (focused) accent else Color.White,
-                            modifier = Modifier.size(if (compact) 21.dp else 25.dp))
-                        if (focused) Text(destination.uppercase(Locale.ROOT), color = accent, fontSize = 7.sp, maxLines = 1)
-                    }
-                }
-            }
-        }
-        Row(Modifier.align(Alignment.TopEnd).padding(end = if (compact) 66.dp else 86.dp, top = 18.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                tint = if (wifiConnected) Color(0xFF70E2A5) else Color.White.copy(alpha = .65f), modifier = Modifier.size(17.dp))
-            Text(digitalTime, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
