@@ -9,6 +9,7 @@ import java.net.URLEncoder
 
 data class QuranSurah(val number: Int, val name: String, val englishName: String, val ayahCount: Int)
 data class QuranAyah(val number: Int, val text: String)
+data class QuranStudyAyah(val number: Int, val arabic: String, val tafsir: String, val translation: String)
 
 object QuranRepository {
     private suspend fun request(url: String): JSONObject = withContext(Dispatchers.IO) {
