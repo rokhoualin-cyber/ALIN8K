@@ -2994,10 +2994,18 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                     }
                                     sub.expiresAt?.let { expiry ->
                                         val remaining = expiry - System.currentTimeMillis() / 1000L
-                                        val expiryText = if (remaining <= 0L) "منتهي الصلاحية"
-                                            else "متبقي: ${remaining / 86400L} يوم • ينتهي " + java.text.DateFormat.getDateInstance().format(java.util.Date(expiry * 1000L))
-                                        Text(expiryText, color = if (remaining <= 0L) Pink else Color(0xFFE9BE68), fontSize = 10.sp)
-                                    } ?: Text("مدة الصلاحية: غير متاحة من المزوّد", color = Muted, fontSize = 10.sp)
+                                        val days = (remaining.coerceAtLeast(0L)) / 86400L
+                                        val hours = (remaining.coerceAtLeast(0L) % 86400L) / 3600L
+                                        val expiryText = if (remaining <= 0L) "منتهي الصلاحية • Expiré"
+                                            else "متبقي: ${days} يوم و${hours} ساعة • ينتهي " + java.text.DateFormat.getDateInstance().format(java.util.Date(expiry * 1000L))
+                                        val expiryColor = when {
+                                            remaining <= 0L -> Pink
+                                            remaining <= 3L * 86400L -> Pink
+                                            remaining <= 7L * 86400L -> Color(0xFFFFC66D)
+                                            else -> Color(0xFFE9BE68)
+                                        }
+                                        Text(expiryText, color = expiryColor, fontSize = 10.sp)
+                                    } ?: Text("مدة الصلاحية: غير معروفة • Date inconnue", color = Muted, fontSize = 10.sp)
                                     if (sub.isWorking == false) Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
                                     if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
                                 }
@@ -3244,6 +3252,8 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     var username by rememberSaveable { mutableStateOf(existing?.username ?: "") }
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
     var xmltvUrl by rememberSaveable { mutableStateOf(existing?.xmltvUrl ?: "") }
+    var expiresAt by rememberSaveable { mutableStateOf(existing?.expiresAt) }
+    val context = LocalContext.current
     var loadLive by rememberSaveable { mutableStateOf(existing?.loadLive ?: true) }
     var loadMovies by rememberSaveable { mutableStateOf(existing?.loadMovies ?: true) }
     var loadSeries by rememberSaveable { mutableStateOf(existing?.loadSeries ?: true) }
@@ -3344,6 +3354,36 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                         singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                 }
+                Text("VALIDITÉ DE L’ABONNEMENT", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Xtream récupère la date depuis le serveur si elle est disponible. Pour M3U et Stalker, vous pouvez la définir manuellement.",
+                    color = Muted, fontSize = 10.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        val initial = java.util.Calendar.getInstance()
+                        expiresAt?.let { initial.timeInMillis = it * 1000L }
+                        android.app.DatePickerDialog(context, { _, year, month, day ->
+                            val selectedDate = java.util.Calendar.getInstance().apply {
+                                set(java.util.Calendar.YEAR, year)
+                                set(java.util.Calendar.MONTH, month)
+                                set(java.util.Calendar.DAY_OF_MONTH, day)
+                                set(java.util.Calendar.HOUR_OF_DAY, 23)
+                                set(java.util.Calendar.MINUTE, 59)
+                                set(java.util.Calendar.SECOND, 59)
+                                set(java.util.Calendar.MILLISECOND, 0)
+                            }
+                            expiresAt = selectedDate.timeInMillis / 1000L
+                        }, initial.get(java.util.Calendar.YEAR), initial.get(java.util.Calendar.MONTH),
+                            initial.get(java.util.Calendar.DAY_OF_MONTH)).show()
+                    }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.CalendarMonth, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (expiresAt == null) "Définir la date" else "Modifier la date")
+                    }
+                    if (expiresAt != null) TextButton(onClick = { expiresAt = null }) { Text("Effacer") }
+                }
+                Text(expiresAt?.let { "Expiration : " + java.text.DateFormat.getDateInstance().format(java.util.Date(it * 1000L)) }
+                    ?: "Date d’expiration inconnue", color = if (expiresAt == null) Muted else Color(0xFFE9BE68), fontSize = 11.sp)
                 if (type == "Xtream" || type == "Stalker") {
                     OutlinedTextField(
                         value = username, onValueChange = { username = it; validationError = null },
@@ -3426,6 +3466,11 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                         existing?.id ?: 0, cleanName, finalType, finalAddress,
                         finalUser, finalPassword, "Enregistré • à vérifier",
                         xmltvUrl = if (finalType == "M3U") xmltvUrl.trim() else existing?.xmltvUrl.orEmpty(),
+                        isOfficial = existing?.isOfficial ?: false,
+                        isWorking = existing?.isWorking,
+                        channelCount = existing?.channelCount ?: 0,
+                        lastTestAt = existing?.lastTestAt,
+                        expiresAt = expiresAt,
                         loadLive = loadLive,
                         loadMovies = loadMovies,
                         loadSeries = loadSeries
