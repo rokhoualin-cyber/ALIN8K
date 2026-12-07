@@ -4402,7 +4402,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         }
     }
     val accent = sectionAccent(title)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (title == "Films") 8.dp else 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(when (title) {
@@ -4420,9 +4420,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     "Jeunesse" -> "Place à l’imagination"
                     "Ramadan" -> "Le rendez-vous du mois"
                     else -> title
-                }, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                }, color = Color.White, fontSize = if (title == "Films") 19.sp else 23.sp, fontWeight = FontWeight.Black)
                 Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                    else "${matching.size} programmes disponibles", color = Muted, fontSize = 11.sp)
+                    else "${matching.size} programmes disponibles", color = Muted, fontSize = if (title == "Films") 10.sp else 11.sp)
             }
             TextButton(onClick = onLoad, enabled = !loading) {
                 if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -4431,11 +4431,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            singleLine = true, shape = RoundedCornerShape(0.dp),
+            modifier = if (title == "Films") Modifier.fillMaxWidth(.64f).height(44.dp) else Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            singleLine = true, shape = if (title == "Films") RoundedCornerShape(18.dp) else RoundedCornerShape(0.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
-                focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
+                focusedContainerColor = if (title == "Films") Color(0x55302A20) else Color(0x44101827), unfocusedContainerColor = if (title == "Films") Color(0x33302A20) else Color(0x22101827),
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
             ),
@@ -4446,8 +4446,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 "Jeunesse" -> "Rechercher un programme jeunesse…"
                 "Ramadan" -> "Rechercher dans les programmes…"
                 else -> "Rechercher…"
-            }, color = Muted) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent) })
+            }, color = Muted, fontSize = if (title == "Films") 12.sp else 14.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(if (title == "Films") 18.dp else 24.dp)) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
@@ -4478,14 +4478,14 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
-                            Color(0xF5070B16), Color(0xD9070B16), Color(0x85070B16), Color(0x22070B16)
+                            Color(0xC5070B16), Color(0x9A070B16), Color(0x55070B16), Color(0x10070B16)
                         ))))
-                        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp),
+                        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.Center) {
                             Text("ROKHOU CINEMA • À LA UNE", color = accent, fontSize = 10.sp,
                                 letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            Text(film.name, color = Color.White, fontSize = 28.sp,
+                            Text(film.name, color = Color.White, fontSize = 23.sp,
                                 fontWeight = FontWeight.Black, maxLines = 2)
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 film.releaseYear?.let { Text(it, color = Color.White.copy(alpha = .85f), fontSize = 12.sp) }
@@ -4494,8 +4494,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             }
                             if (film.synopsis.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text(film.synopsis, color = Color(0xFFE0E4EC), fontSize = 12.sp,
-                                    maxLines = 3, modifier = Modifier.fillMaxWidth(.72f))
+                                Text(film.synopsis, color = Color(0xFFE0E4EC), fontSize = 10.sp,
+                                    maxLines = 2, modifier = Modifier.fillMaxWidth(.68f))
                             }
                             Spacer(Modifier.height(16.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4535,10 +4535,10 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         Spacer(Modifier.weight(1f))
                         Text("${groupFilms.size} films", color = Muted, fontSize = 10.sp)
                     }
-                    LazyRow(Modifier.fillMaxWidth().height(174.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyRow(Modifier.fillMaxWidth().height(if (title == "Films") 154.dp else 174.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(groupFilms, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                             val activeFilm = film?.url == item.url
-                            Column(Modifier.width(118.dp).fillMaxHeight()
+                            Column(Modifier.width(if (title == "Films") 108.dp else 118.dp).fillMaxHeight()
                                 .onFocusChanged { focused -> if (focused.isFocused) selectedItem = item }
                                 .clickable { selectedItem = item }.focusable(),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
