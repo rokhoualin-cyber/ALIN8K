@@ -2407,6 +2407,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             .getOrDefault("غير معروف")
     }
     val settingsScrollState = rememberScrollState()
+    val settingsScope = rememberCoroutineScope()
     val settingsTitles = mapOf(
         "language" to "Langue", "profiles" to "Profils", "security" to "Contrôle parental",
         "themes" to "Thèmes & fonds", "playback" to "Lecteur vidéo", "weather" to "Heure & affichage",
@@ -2423,7 +2424,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = { expanded = ""; settingsScrollState.animateScrollTo(0) }) {
+                TextButton(onClick = { expanded = ""; settingsScope.launch { settingsScrollState.animateScrollTo(0) } }) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Retour")
                     Spacer(Modifier.width(5.dp))
                     Text("Retour")
@@ -2483,7 +2484,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                     }
                                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                         .background(Color(0xFF171A20))
-                                        .clickable { expanded = key; settingsScrollState.animateScrollTo(0) }
+                                        .clickable { expanded = key; settingsScope.launch { settingsScrollState.animateScrollTo(0) } }
                                         .padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Icon(tileIcon, contentDescription = null, tint = Color(0xFFE9BE68),
