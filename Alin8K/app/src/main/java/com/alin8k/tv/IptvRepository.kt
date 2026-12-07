@@ -402,7 +402,7 @@ object IptvRepository {
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("M3U HTTP $code")
             val channels = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                parseM3uLines(reader.lineSequence())
+                parseM3uLines(reader.lineSequence(), address.trim())
             }
             if (channels.isEmpty()) throw IllegalStateException("وصل الرابط، لكن لم يتم العثور على قنوات M3U قابلة للقراءة.")
             return channels
@@ -411,13 +411,14 @@ object IptvRepository {
         }
     }
 
-    /** Loads an authorized Stalker/MAG portal using the device MAC entered by the user. */
+    /** Loads an authorized Stalker/MAG portal and resolves each channel through create_link. */
     private fun loadStalker(subscription: Subscription): List<TvChannel> {
         val base = subscription.address.trimEnd('/')
         val mac = subscription.username.trim().uppercase()
         require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
         val cookie = "mac=$mac; stb_lang=en; timezone=UTC"
         var portalToken = ""
+
         fun portalGet(params: String): JSONObject {
             val connection = (URL("$base/server/load.php?$params").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20000
@@ -439,23 +440,39 @@ object IptvRepository {
         }
 
         val handshake = portalGet("type=stb&action=handshake&token=&JsHttpRequest=1-xml")
-        val token = handshake.optJSONObject("js")?.optString("token").orEmpty()
-        if (token.isBlank()) throw IllegalStateException("Le portail Stalker n’a pas accepté cette adresse MAC.")
-        portalToken = token
+        portalToken = handshake.optJSONObject("js")?.optString("token").orEmpty()
+        if (portalToken.isBlank()) throw IllegalStateException("Le portail Stalker n’a pas accepté cette adresse MAC.")
 
         val response = portalGet("type=itv&action=get_all_channels&JsHttpRequest=1-xml")
         val data = response.optJSONObject("js")?.optJSONArray("data")
             ?: throw IllegalStateException("Le portail Stalker n’a retourné aucune liste de chaînes.")
+
+        fun resolveLiveLink(item: JSONObject): String {
+            val raw = item.optString("cmd").removePrefix("ffmpeg ").removePrefix("ffrt ").trim()
+            if (raw.startsWith("http://", true) || raw.startsWith("https://", true)) return raw
+            val id = item.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return ""
+            val command = raw.ifBlank { "/ch/$id" }
+            val linkResponse = portalGet(
+                "type=itv&action=create_link&cmd=${pathSegment(command)}&JsHttpRequest=1-xml"
+            )
+            return linkResponse.optJSONObject("js")?.optString("cmd").orEmpty()
+                .removePrefix("ffmpeg ").removePrefix("ffrt ").trim()
+                .takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }.orEmpty()
+        }
+
         val channels = mutableListOf<TvChannel>()
         for (i in 0 until data.length()) {
             val item = data.optJSONObject(i) ?: continue
-            val name = item.optString("name")
+            val name = item.optString("name").trim()
             if (name.isBlank()) continue
-            val cmd = item.optString("cmd").removePrefix("ffmpeg ").trim()
-            if (cmd.isBlank()) continue
+            val streamUrl = resolveLiveLink(item)
+            if (streamUrl.isBlank()) continue
             val logo = item.optString("logo").takeIf { it.startsWith("http", true) }
             val category = item.optString("tv_genre_name").ifBlank { "Stalker • TV" }
-            channels.add(TvChannel(name, cmd, category, logo))
+            channels.add(TvChannel(name, streamUrl, category, logo))
+        }
+        if (channels.isEmpty()) {
+            throw IllegalStateException("تم الاتصال ببوابة Stalker لكن لم يتم استخراج روابط بث صالحة للقنوات.")
         }
         return channels
     }
@@ -662,7 +679,7 @@ object IptvRepository {
 
     fun parseM3u(text: String): List<TvChannel> = parseM3uLines(text.lineSequence())
 
-    private fun parseM3uLines(lines: Sequence<String>): List<TvChannel> {
+    private fun parseM3uLines(lines: Sequence<String>, playlistUrl: String? = null): List<TvChannel> {
         val result = mutableListOf<TvChannel>()
         var totalBytes = 0L
         var headerFound = false
@@ -700,7 +717,12 @@ object IptvRepository {
                     group = line.substringAfter(':').trim().ifBlank { group }
                 }
                 line.isNotBlank() && !line.startsWith("#") -> {
-                    val streamUrl = line.removeSurrounding("\"")
+                    val rawStreamUrl = line.removeSurrounding("\"")
+                    val streamUrl = if (playlistUrl != null &&
+                        !rawStreamUrl.startsWith("http://", true) &&
+                        !rawStreamUrl.startsWith("https://", true)) {
+                        runCatching { URL(URL(playlistUrl), rawStreamUrl).toString() }.getOrDefault(rawStreamUrl)
+                    } else rawStreamUrl
                     if (streamUrl.isNotBlank()) {
                         val classification = "$group $title".lowercase()
                         val mediaKind = when {
