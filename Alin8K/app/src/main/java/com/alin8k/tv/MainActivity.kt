@@ -4770,9 +4770,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
-            else -> LazyColumn(
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 112.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                     val isSelectedSeries = selectedSeries?.let {
@@ -4780,33 +4782,32 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             (it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")) ==
                             (item.groupId ?: item.groupName ?: item.name.substringBefore(" • "))
                     } == true
-                    Row(
+                    Column(
                         Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(9.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(Color(0x22101827))
                             .clickable {
                                 if (isSeries) selectedSeries = item else onPlay(item, matching)
                             }
                             .focusable()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        if (!item.logo.isNullOrBlank()) {
-                            AsyncImage(
-                                model = item.logo,
-                                contentDescription = item.name,
-                                modifier = Modifier.size(width = 58.dp, height = 82.dp)
-                                    .clip(RoundedCornerShape(5.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Box(
-                                Modifier.size(width = 58.dp, height = 82.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(Panel),
-                                contentAlignment = Alignment.Center
-                            ) {
+                        Box(
+                            Modifier.fillMaxWidth().height(146.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Panel),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!item.logo.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = item.logo,
+                                    contentDescription = item.name,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
                                 Icon(
                                     when (title) {
                                         "Musique" -> Icons.Default.Headphones
@@ -4815,37 +4816,23 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                         else -> Icons.Default.Movie
                                     },
                                     contentDescription = null, tint = accent,
-                                    modifier = Modifier.size(25.dp)
+                                    modifier = Modifier.size(30.dp)
                                 )
                             }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                item.groupName?.takeIf { isSeries && it.isNotBlank() } ?: item.name,
-                                color = if (isSelectedSeries) accent else Color.White,
-                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2
-                            )
-                            if (item.category.isNotBlank()) {
-                                Text(item.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            if (item.url in favorites) {
+                                Icon(Icons.Default.Favorite, contentDescription = "Favori",
+                                    tint = Pink, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(17.dp))
                             }
-                            if (isSeries) Text("Voir les épisodes", color = accent, fontSize = 9.sp)
                         }
-                        IconButton(onClick = { onToggleFavorite(item) }) {
-                            Icon(
-                                if (item.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Ajouter aux favoris",
-                                tint = if (item.url in favorites) Pink else Muted,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        if (!isSeries) {
-                            IconButton(onClick = { onPlay(item, matching) }) {
-                                Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
-                                    tint = accent, modifier = Modifier.size(22.dp))
-                            }
-                        } else {
-                            Icon(Icons.Default.ChevronRight, contentDescription = "Épisodes",
-                                tint = accent)
+                        Text(
+                            item.groupName?.takeIf { isSeries && it.isNotBlank() } ?: item.name,
+                            color = if (isSelectedSeries) accent else Color.White,
+                            fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                            maxLines = 2, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp)
+                        )
+                        if (isSeries) {
+                            Text("Épisodes", color = accent, fontSize = 9.sp)
                         }
                     }
                 }
