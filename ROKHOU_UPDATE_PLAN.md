@@ -55,3 +55,17 @@
 - Questions must have one verified correct answer, plausible distractors, and categories such as general knowledge, sport, cinema, history/geography, and a separate child-friendly pack. Apply age-appropriate content in Kids mode.
 - Test remote-control focus and navigation on Android TV as well as touch interaction on phones/tablets.
 - This is a planned feature until implemented, built, and tested; do not advertise it as available before that validation.
+
+
+## 8. Arabic-first ROKHOU UNIVERSE experience
+- The new ROKHOU Universe features must be presented in Arabic, not French. Use right-to-left (RTL) layouts, correct Arabic shaping, readable Arabic typography, and Arabic numerals/labels consistently across screens.
+- Keep the approved home screen unchanged. Add these as independent sections within the app:
+  - **من سيربح المليون؟** — exactly 15 questions per round, four Arabic answer choices, Arabic instructions and feedback, and the four lifelines labeled **احذف إجابتين** (50/50), **استعن بالجمهور**, **استعن بصديق**, and **بدّل السؤال**. Question packs, categories, score ladder, results, and leaderboard are Arabic.
+  - **البحث الذكي** — unified search across the user's available subscriptions and catalogs; Arabic screen labels and search guidance. Search should return only content actually available from connected sources.
+  - **نادي السينما** — family/user profiles, watchlist, continue-watching and viewing history, achievements and badges; Arabic interface.
+  - **المنبّه الذكي** — reminders for programs/events when supported by available EPG or schedule data; Arabic interface and clear unavailable-data states.
+  - **تحدّي اليوم** — daily five-question challenge, Arabic questions and choices, categories, points, achievements and history.
+- Games must be Arabic end-to-end: question text, four choices, category names, help/lifeline descriptions, confirmations, scores, results, rankings and any sound/voice prompts. Do not ship English or French placeholder questions.
+- Use an Arabic-capable font and verify RTL behavior, punctuation, mixed numbers, focus order and remote-control navigation on Android TV, plus touch interaction on phones/tablets.
+- Keep all points, prizes and rankings virtual and non-monetary. Do not require paid entry or offer cash prizes.
+- These are planned features until implemented, built and tested; do not advertise them as available before validation.
