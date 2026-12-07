@@ -4774,7 +4774,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 )
             }
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 112.dp),
+                columns = GridCells.Adaptive(minSize = 92.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -4798,7 +4798,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Box(
-                            Modifier.fillMaxWidth().height(146.dp)
+                            Modifier.fillMaxWidth().height(124.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(Panel),
                             contentAlignment = Alignment.Center
@@ -4808,7 +4808,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     model = item.logo,
                                     contentDescription = item.name,
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Fit
                                 )
                             } else {
                                 Icon(
