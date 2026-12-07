@@ -4,7 +4,7 @@ name: Build ROKHOU Release APK
 
 on:
   push:
-    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations ]
+    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, feature/rokhou-universe-five-features ]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   validate-feature-branch:
-    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations'
+    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/feature/rokhou-universe-five-features'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
