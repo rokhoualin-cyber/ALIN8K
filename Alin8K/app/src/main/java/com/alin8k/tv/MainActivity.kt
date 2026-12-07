@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
@@ -272,22 +273,70 @@ private fun <T> rememberOffMain(key: Any?, fallback: T, calculation: () -> T): T
 @Composable
 private fun ROKHOUSplash(content: @Composable () -> Unit) {
     var visible by rememberSaveable { mutableStateOf(true) }
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "rokhouLogo")
+    val orbit by transition.animateFloat(
+        initialValue = -3f, targetValue = 3f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ), label = "logoOrbit"
+    )
+    val shimmer by transition.animateFloat(
+        initialValue = 0.72f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(1800, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ), label = "logoShimmer"
+    )
+    var entered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(7_000)
+        entered = true
+        delay(7_500)
         visible = false
     }
     Box(Modifier.fillMaxSize()) {
         content()
         if (visible) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF07111B)),
-                contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color(0xFF07121E), Color(0xFF101B28), Color(0xFF070D16)))
+            ), contentAlignment = Alignment.Center) {
+                // A refined private-theatre atmosphere behind the animated identity.
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Box(Modifier.fillMaxHeight().width(34.dp).background(
+                        Brush.horizontalGradient(listOf(Color(0xFF5A4328), Color(0xFF17202A), Color.Transparent))
+                    ))
+                    Box(Modifier.fillMaxHeight().width(34.dp).background(
+                        Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF17202A), Color(0xFF5A4328)))
+                    ))
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Image(painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "ROKHOU CINEMA",
-                        modifier = Modifier.size(150.dp), contentScale = ContentScale.Fit)
-                    Text("ROKHOU CINEMA", color = Color(0xFFE9BE68),
-                        fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.graphicsLayer {
+                        alpha = if (entered) 1f else 0f
+                        scaleX = if (entered) 1f else 0.82f
+                        scaleY = if (entered) 1f else 0.82f
+                    }) {
+                    Image(
+                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+                        contentDescription = "Emblème ROKHOU CINEMA",
+                        modifier = Modifier.size(142.dp).graphicsLayer {
+                            rotationZ = orbit
+                            alpha = shimmer
+                            shadowElevation = 18.dp.toPx()
+                        },
+                        contentScale = ContentScale.Fit
+                    )
+                    Text("ROKHOU", color = Color(0xFFE7D2A6),
+                        fontSize = 30.sp, fontWeight = FontWeight.Light,
+                        letterSpacing = 5.sp,
+                        modifier = Modifier.graphicsLayer { alpha = shimmer })
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(34.dp).height(1.dp).background(Color(0xFFB99A68)))
+                        Text("C I N E M A", color = Color(0xFFC5B18E),
+                            fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp)
+                        Box(Modifier.width(34.dp).height(1.dp).background(Color(0xFFB99A68)))
+                    }
                 }
             }
         }
