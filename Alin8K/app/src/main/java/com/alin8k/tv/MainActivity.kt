@@ -882,7 +882,6 @@ fun Alin8KApp() {
                         channels = loaded.distinctBy { "${it.sourceId}:${it.url}" }
                     }
                 }
-                }
                 if (extraSources.isNotEmpty()) {
                     extrasLoadJob = scope.launch {
                         for (source in extraSources) {
@@ -911,7 +910,8 @@ fun Alin8KApp() {
                 channelError = when {
                     failures.isNotEmpty() && channels.isNotEmpty() -> "تم تحميل " + channels.size + " عنصراً، وتعذر تحميل بعض المصادر: " + failures.joinToString(" • ")
                     failures.isNotEmpty() -> failures.joinToString(" • ")
-                    channels.isEmpty() -> "Aucun contenu trouvé dans les sources."
+                    channels.isEmpty() && selectedSubscriptionId == 0 -> "Choisissez un abonnement à utiliser."
+                    channels.isEmpty() -> "Aucun contenu trouvé dans la source sélectionnée."
                     else -> null
                 }
             } finally {
