@@ -687,6 +687,7 @@ object IptvRepository {
         var logo: String? = null
         var group = "عام"
         var tvgId: String? = null
+        val streamHeaders = linkedMapOf<String, String>()
         val tvgIdRegex = Regex("""tvg-id\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
         val logoRegex = Regex("""tvg-logo\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
         val nameRegex = Regex("""tvg-name\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
@@ -716,6 +717,30 @@ object IptvRepository {
                 line.startsWith("#EXTGRP:", ignoreCase = true) -> {
                     group = line.substringAfter(':').trim().ifBlank { group }
                 }
+                line.startsWith("#EXTVLCOPT:", ignoreCase = true) -> {
+                    val option = line.substringAfter(':').trim()
+                    val key = option.substringBefore('=').trim().lowercase()
+                    val value = option.substringAfter('=', "").trim().trim('"')
+                    val headerName = when (key) {
+                        "http-user-agent" -> "User-Agent"
+                        "http-referrer", "http-referer" -> "Referer"
+                        "http-cookie" -> "Cookie"
+                        else -> null
+                    }
+                    if (headerName != null && value.isNotBlank()) streamHeaders[headerName] = value
+                }
+                line.startsWith("#EXTHTTP:", ignoreCase = true) -> {
+                    val rawHeaders = line.substringAfter(':').trim()
+                    runCatching {
+                        val json = JSONObject(rawHeaders)
+                        val keys = json.keys()
+                        while (keys.hasNext()) {
+                            val key = keys.next()
+                            val value = json.optString(key).takeIf { it.isNotBlank() && it != "null" }
+                            if (value != null) streamHeaders[key] = value
+                        }
+                    }
+                }
                 line.isNotBlank() && !line.startsWith("#") -> {
                     val rawStreamUrl = line.removeSurrounding("\"")
                     val streamUrl = if (playlistUrl != null &&
@@ -742,13 +767,15 @@ object IptvRepository {
                             mediaKind = mediaKind,
                             groupName = if (mediaKind == "series_episode") title.substringBefore(" • ") else title,
                             episodeTitle = if (mediaKind == "series_episode") title.substringAfter(" • ", title) else null,
-                            tvgId = tvgId
+                            tvgId = tvgId,
+                            requestHeaders = streamHeaders.toMap()
                         ))
                     }
                     title = "قناة"
                     logo = null
                     group = "عام"
                     tvgId = null
+                    streamHeaders.clear()
                 }
             }
         }
@@ -798,5 +825,6 @@ data class TvChannel(
     val releaseYear: String? = null,
     val seasonNumber: String? = null,
     val episodeTitle: String? = null,
-    val tvgId: String? = null
+    val tvgId: String? = null,
+    val requestHeaders: Map<String, String> = emptyMap()
 )
