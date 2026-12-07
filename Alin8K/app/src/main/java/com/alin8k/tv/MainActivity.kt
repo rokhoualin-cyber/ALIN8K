@@ -2186,6 +2186,7 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
             .put("stream_url", channel.url)
             .put("stream_title", channel.name)
             .put("media_kind", channel.mediaKind)
+            .put("request_headers", JSONObject(channel.requestHeaders))
             .put("queue_urls", org.json.JSONArray(queue.map { it.url }))
             .put("queue_titles", org.json.JSONArray(queue.map { it.name }))
             .put("queue_index", startIndex)
