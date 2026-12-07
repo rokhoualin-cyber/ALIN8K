@@ -1,27 +1,34 @@
-# ROKHOU CINEMA — Cloudflare Pairing Worker
+# ROKHOU CINEMA — Cloudflare pairing
 
-This Worker provides short-lived, one-time subscription transfer sessions.
+The single Wrangler configuration for this Worker is `wrangler.jsonc`. Do not add a second `wrangler.toml`, because two configuration files can conflict and make deployments ambiguous.
 
 ## Deploy
 
-From this directory:
+From `cloudflare/rokhou-cinema-pairing`:
 
 ```sh
 npx wrangler login
 npx wrangler deploy
 ```
 
-Wrangler creates the `PAIRING_SESSIONS` Durable Object namespace from the migration in `wrangler.toml`. After deployment, copy the Worker URL printed by Wrangler (usually `https://rokhou-cinema-pairing.<your-account-subdomain>.workers.dev`).
+The Worker uses a Durable Object binding named `PAIRING_SESSIONS`, configured in `wrangler.jsonc`.
 
-## API
+After deployment, copy the exact `workers.dev` URL printed by Wrangler. The Android application is **not yet integrated** with these endpoints; the local Wi-Fi pairing implementation remains active until the app-side HTTPS client, session creation, polling, and secure token handling are implemented and tested.
 
-- `POST /api/session` — create a 10-minute session; returns `phoneUrl` and a receiver token.
-- `GET /?session=<id>&token=<phone-token>` — phone-only add-subscription page.
-- `POST /api/submit?session=<id>&token=<phone-token>` — submit one subscription.
-- `GET /api/poll?session=<id>` with `Authorization: Bearer <receiver-token>` — TV retrieves the submitted subscription once.
+## Worker endpoints
 
-The phone token is single-use. The receiver token is only returned to the TV when it creates the session. The phone page has no edit/delete or app-control endpoints.
+- `POST /api/session` creates a short-lived session and returns a phone URL plus a receiver token to the TV.
+- `GET /?session=<id>&token=<phone-token>` serves the phone add-subscription page.
+- `POST /api/submit?session=<id>&token=<phone-token>` accepts one subscription.
+- `GET /api/poll?session=<id>` requires `Authorization: Bearer <receiver-token>` and returns the pending subscription once.
 
-## Important
+The phone token is single-use. The phone page is intended only for adding a subscription; it does not expose app settings, editing, or deletion.
 
-Keep the Worker URL as the app's pairing endpoint configuration. Do not expose the receiver token in the QR code or phone page. Test with a non-sensitive test subscription before using real credentials.
+## Security and release checklist
+
+Before using real subscription credentials:
+1. Deploy the Worker and confirm the Durable Object migration succeeds.
+2. Test creation, expiry, invalid token, duplicate submission, and one-time polling.
+3. Verify credentials are not written to logs or URLs.
+4. Integrate the Android client over HTTPS and keep the receiver token only on the TV.
+5. Test a transfer with a disposable subscription from a different network.
