@@ -2407,19 +2407,32 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             .getOrDefault("غير معروف")
     }
     val settingsScrollState = rememberScrollState()
-    LaunchedEffect(expanded) {
-        if (expanded.isNotEmpty()) {
-            kotlinx.coroutines.delay(100)
-            settingsScrollState.animateScrollTo(settingsScrollState.maxValue)
+    val settingsTitles = mapOf(
+        "language" to "Langue", "profiles" to "Profils", "security" to "Contrôle parental",
+        "themes" to "Thèmes & fonds", "playback" to "Lecteur vidéo", "weather" to "Heure & affichage",
+        "screensaver" to "Écran de veille", "subscriptions" to "Abonnements", "network" to "Réseau",
+        "backup" to "Sauvegarde", "notifications" to "Notifications", "remote" to "Télécommande",
+        "system" to "À propos"
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(settingsScrollState), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (expanded.isEmpty()) {
+            Text("VOTRE ESPACE", color = Color(0xFFE9BE68), fontSize = 10.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("Paramètres", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Text("Choisissez une rubrique pour gérer votre application.", color = Muted, fontSize = 12.sp)
         } else {
-            settingsScrollState.animateScrollTo(0)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextButton(onClick = { expanded = ""; settingsScrollState.animateScrollTo(0) }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Retour")
+                    Spacer(Modifier.width(5.dp))
+                    Text("Retour")
+                }
+                Text(settingsTitles[expanded] ?: "Paramètres", color = Color.White,
+                    fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x55E9BE68)))
         }
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(settingsScrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("VOTRE ESPACE", color = Color(0xFFE9BE68), fontSize = 10.sp,
-            fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text("Paramètres", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-        Text("Tout votre univers, organisé simplement.", color = Muted, fontSize = 12.sp)
 
         val settingsGroups = listOf(
             "LANGUE & RÉGION" to listOf(Triple("language", "LANGUE", "Français • العربية • English")),
@@ -2428,68 +2441,69 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Triple("security", "SÉCURITÉ", "Code PIN")
             ),
             "PERSONNALISATION & LECTURE" to listOf(
-                Triple("themes", "THÈMES", "Arrière-plans"),
+                Triple("themes", "THÈMES & FONDS", "Arrière-plans"),
                 Triple("playback", "LECTEUR", "Vidéo & audio"),
                 Triple("weather", "HEURE", "Affichage"),
-                Triple("screensaver", "SCREENSAVER", "شاشة التوقف")
+                Triple("screensaver", "ÉCRAN DE VEILLE", "Économiseur d’écran")
             ),
             "CONNEXIONS & ABONNEMENTS" to listOf(
-                Triple("subscriptions", "SOURCES", "Abonnements"),
+                Triple("subscriptions", "ABONNEMENTS", "Sources IPTV"),
                 Triple("network", "RÉSEAU", "Diagnostic")
             ),
             "OUTILS & SYSTÈME" to listOf(
-                Triple("backup", "BACKUP", "حفظ واسترجاع"),
-                Triple("notifications", "NOTIFICATIONS", "التنبيهات"),
-                Triple("remote", "REMOTE", "اختصارات الريموت"),
-                Triple("system", "SYSTÈME", "Informations")
+                Triple("backup", "SAUVEGARDE", "Exporter & restaurer"),
+                Triple("notifications", "NOTIFICATIONS", "Préférences"),
+                Triple("remote", "TÉLÉCOMMANDE", "Raccourcis"),
+                Triple("system", "À PROPOS", "Informations de l’application")
             )
         )
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            settingsGroups.forEach { (groupTitle, settingsTiles) ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(groupTitle, color = Color(0xFFE9BE68), fontSize = 11.sp,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    settingsTiles.forEach { (key, title, subtitle) ->
-                        val active = expanded == key
-                        val tileIcon = when (key) {
-                            "language" -> Icons.Default.Language
-                            "profiles" -> Icons.Default.People
-                            "themes" -> Icons.Default.Palette
-                            "playback" -> Icons.Default.PlayCircle
-                            "weather" -> Icons.Default.AccessTime
-                            "network" -> Icons.Default.NetworkCheck
-                            "security" -> Icons.Default.Security
-                            "subscriptions" -> Icons.Default.PlaylistPlay
-                            "screensaver" -> Icons.Default.AutoAwesome
-                            "backup" -> Icons.Default.Backup
-                            "notifications" -> Icons.Default.NotificationsActive
-                            "remote" -> Icons.Default.Keyboard
-                            else -> Icons.Default.Info
-                        }
-                        Row(Modifier.fillMaxWidth().background(if (active) Color(0x332F2618) else Color.Transparent)
-                            .clickable { expanded = if (active) "" else key }
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(tileIcon, contentDescription = null,
-                                tint = if (active) Color(0xFFE9BE68) else Muted,
-                                modifier = Modifier.size(21.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(title, color = Color.White, fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
+        if (expanded.isEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                settingsGroups.forEach { (groupTitle, settingsTiles) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(groupTitle, color = Color(0xFFE9BE68), fontSize = 11.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        settingsTiles.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { (key, title, subtitle) ->
+                                    val tileIcon = when (key) {
+                                        "language" -> Icons.Default.Language
+                                        "profiles" -> Icons.Default.People
+                                        "themes" -> Icons.Default.Palette
+                                        "playback" -> Icons.Default.PlayCircle
+                                        "weather" -> Icons.Default.AccessTime
+                                        "network" -> Icons.Default.NetworkCheck
+                                        "security" -> Icons.Default.Security
+                                        "subscriptions" -> Icons.Default.PlaylistPlay
+                                        "screensaver" -> Icons.Default.AutoAwesome
+                                        "backup" -> Icons.Default.Backup
+                                        "notifications" -> Icons.Default.NotificationsActive
+                                        "remote" -> Icons.Default.Keyboard
+                                        else -> Icons.Default.Info
+                                    }
+                                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                                        .background(Color(0xFF171A20))
+                                        .clickable { expanded = key; settingsScrollState.animateScrollTo(0) }
+                                        .padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(tileIcon, contentDescription = null, tint = Color(0xFFE9BE68),
+                                                modifier = Modifier.size(22.dp))
+                                            Spacer(Modifier.weight(1f))
+                                            Icon(Icons.Default.ChevronRight, contentDescription = null,
+                                                tint = Muted, modifier = Modifier.size(17.dp))
+                                        }
+                                        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                            maxLines = 1)
+                                        Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 1)
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
-                            if (active) Text("مفتوح", color = Color(0xFFE9BE68), fontSize = 9.sp)
-                            Icon(if (active) Icons.Default.ExpandLess else Icons.Default.ChevronRight,
-                                contentDescription = null, tint = if (active) Color(0xFFE9BE68) else Muted,
-                                modifier = Modifier.size(18.dp))
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .07f)))
                     }
                 }
             }
         }
-
 
         if (expanded == "profiles") {
             Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp),
