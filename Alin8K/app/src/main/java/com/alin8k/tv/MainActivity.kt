@@ -3744,11 +3744,45 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
     }
 
     val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Cinematic Live TV masthead: keeps the existing catalogue actions while giving
+        // the live experience a clear, premium identity on TV and touch screens.
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF172536), Color(0xFF0B1420), Color(0xFF241D16))))
+                .padding(horizontal = 16.dp, vertical = 11.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(42.dp).clip(CircleShape)
+                    .background(Color(0x33D9B56F)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.LiveTv, contentDescription = null,
+                        tint = Color(0xFFE9C77E), modifier = Modifier.size(23.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("ROKHOU  •  LIVE TV", color = Color(0xFFE9C77E),
+                        fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text(if (selectedCountry == "Tous les pays") "Toutes vos chaînes, au même endroit"
+                        else "À L’AFFICHE  •  ${selectedCountry.substringBefore(" •")}",
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(7.dp).background(Color(0xFF4DDB9A), CircleShape))
+                        Text("EN DIRECT", color = Color(0xFF69DFA8), fontSize = 9.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    }
+                    Text("${channels.size} CHAÎNES", color = Color(0xFFB8C3CF),
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it },
-                modifier = Modifier.fillMaxWidth(.48f).height(42.dp), singleLine = true,
+                modifier = Modifier.weight(1f).height(44.dp), singleLine = true,
                 placeholder = { Text("Rechercher une chaîne…", fontSize = 11.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
@@ -3790,8 +3824,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                         val active = selectedCountry == country
                         val countryName = country.substringBefore(" •")
                         Column(
-                            Modifier.widthIn(min = 100.dp, max = 150.dp)
-                                .background(if (active) Color(0x332F2618) else Color.Transparent)
+                            Modifier.widthIn(min = 112.dp, max = 158.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (active) Brush.linearGradient(listOf(Color(0x665C4828), Color(0x332D4052)))
+                                    else Brush.linearGradient(listOf(Color(0x221C2B3A), Color(0x11101A25)))
+                                )
+                                .then(if (active) Modifier.border(1.dp, Color(0x88E9BE68), RoundedCornerShape(14.dp)) else Modifier)
                                 .clickable {
                                     selectedCountry = country
                                     selectedCategory = "Tout"
@@ -3803,8 +3842,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             horizontalAlignment = Alignment.Start,
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "), fontSize = 18.sp)
-                            Text(countryName, color = Color.White, fontSize = 10.sp,
+                            Box(Modifier.fillMaxWidth().height(35.dp).clip(RoundedCornerShape(9.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF24384B), Color(0xFF172331)))),
+                                contentAlignment = Alignment.CenterStart) {
+                                Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "),
+                                    fontSize = 23.sp, modifier = Modifier.padding(start = 10.dp))
+                            }
+                            Text(countryName, color = Color.White, fontSize = 11.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                             Text("${if (country == "Tous les pays") channels.size else countryChannelCounts[country] ?: 0} chaînes",
                                 color = Color(0xFFE9BE68), fontSize = 8.sp)
