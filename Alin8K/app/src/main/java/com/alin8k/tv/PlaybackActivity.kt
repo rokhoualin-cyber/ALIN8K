@@ -27,6 +27,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
@@ -166,7 +168,22 @@ class PlaybackActivity : ComponentActivity() {
         val effectiveResizeMode = resizeMode
         val initialPlaybackSpeed = playbackPrefs.getFloat("player_speed", 1.0f).coerceIn(0.5f, 2.0f)
         streams.forEach { url ->
-            players.add(ExoPlayer.Builder(this).build().also { player ->
+            val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+                .setUserAgent("ROKHOU CINEMA/1.0")
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(30000)
+                .setDefaultRequestProperties(
+                    mapOf(
+                        "Accept" to "*/*",
+                        "Icy-MetaData" to "1"
+                    )
+                )
+            val mediaSourceFactory = DefaultMediaSourceFactory(this)
+                .setDataSourceFactory(httpDataSourceFactory)
+            players.add(ExoPlayer.Builder(this)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .build().also { player ->
                 player.setPlaybackSpeed(initialPlaybackSpeed)
                 player.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
