@@ -4659,9 +4659,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             (activeSeriesKeys.isEmpty() && normalizeCountryText(episode.name.substringBefore(" • ")) ==
                                 normalizeCountryText(activeSeries.name.substringBefore(" • ")))
                     }
-                }.distinctBy { it.url }.sortedWith(compareBy<TvChannel>(
-                    { it.seasonNumber?.toIntOrNull() ?: 9999 },
-                    { it.episodeNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+                }.distinctBy { it.url }.sortedWith(
+                    compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!activeSeries?.logo.isNullOrBlank()) {
                         AsyncImage(model = activeSeries?.logo, contentDescription = null,
