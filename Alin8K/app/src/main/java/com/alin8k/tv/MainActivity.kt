@@ -3542,6 +3542,106 @@ private fun LiveMiniPlayerPanel(
     }
 }
 
+
+@Composable
+private fun LiveCountryPanel(
+    countryOptions: List<String>, bouquetOptions: List<String>, categories: List<String>,
+    countryCounts: Map<String, Int>, bouquetCounts: Map<String, Int>, allChannelCount: Int,
+    selectedCountry: String, selectedBouquet: String, selectedCategory: String,
+    browseMode: String, compact: Boolean, modifier: Modifier,
+    onModeChange: (String) -> Unit, onCountry: (String) -> Unit,
+    onBouquet: (String) -> Unit, onCategory: (String) -> Unit
+) {
+    val entries = when (browseMode) {
+        "BOUQUETS" -> bouquetOptions
+        "SPÉCIALITÉS" -> categories
+        else -> countryOptions
+    }
+    val activeEntry = when (browseMode) {
+        "BOUQUETS" -> selectedBouquet
+        "SPÉCIALITÉS" -> selectedCategory
+        else -> selectedCountry
+    }
+    val countFor: (String) -> Int = { entry ->
+        when (browseMode) {
+            "BOUQUETS" -> if (entry == "Toutes les bouquets") allChannelCount else bouquetCounts[entry] ?: 0
+            "SPÉCIALITÉS" -> if (entry == "Tout") allChannelCount else 0
+            else -> if (entry == "Tous les pays") allChannelCount else countryCounts[entry] ?: 0
+        }
+    }
+    val choose: (String) -> Unit = { entry ->
+        when (browseMode) {
+            "BOUQUETS" -> onBouquet(entry)
+            "SPÉCIALITÉS" -> onCategory(entry)
+            else -> onCountry(entry)
+        }
+    }
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101D29))
+            .border(1.dp, Color(0xFF263D50), RoundedCornerShape(18.dp))
+            .padding(if (compact) 8.dp else 11.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!compact) {
+            Text("EXPLORER", color = Color(0xFF6BC8F1), fontSize = 9.sp,
+                fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+            Text("Bibliothèque TV", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("PAYS", "BOUQUETS", "SPÉCIALITÉS").forEach { mode ->
+                val selected = browseMode == mode
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                        .background(if (selected) Color(0xFF174A69) else Color(0xFF192A38))
+                        .clickable { onModeChange(mode) }
+                        .padding(vertical = if (compact) 6.dp else 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (compact && mode == "SPÉCIALITÉS") "GENRES" else mode,
+                        color = if (selected) Color(0xFF8BD8FF) else Color(0xFF9AAEBC),
+                        fontSize = if (compact) 8.sp else 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+        }
+        if (!compact) {
+            Text(when (browseMode) {
+                "BOUQUETS" -> "BOUQUETS DISPONIBLES"
+                "SPÉCIALITÉS" -> "CATÉGORIES"
+                else -> "PAYS ET RÉGIONS"
+            }, color = Color(0xFF718DA1), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(entries, key = { "$browseMode:$it" }) { entry ->
+                    val selected = activeEntry == entry
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                            .background(if (selected) Color(0xFF19445F) else Color.Transparent)
+                            .then(if (selected) Modifier.border(1.dp, Color(0xFF367FA7), RoundedCornerShape(9.dp)) else Modifier)
+                            .clickable { choose(entry) }.padding(horizontal = 8.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(if (browseMode == "PAYS") {
+                            if (entry == "Tous les pays") "🌍" else entry.substringBefore(" ")
+                        } else if (browseMode == "BOUQUETS") "▤" else "•",
+                            color = Color(0xFF86CFF2), fontSize = 13.sp)
+                        Spacer(Modifier.width(7.dp))
+                        Text(entry.substringBefore(" •"), color = if (selected) Color.White else Color(0xFFC1CFD9),
+                            fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(countFor(entry).toString(), color = Color(0xFF7897AA), fontSize = 8.sp)
+                    }
+                }
+            }
+        } else {
+            LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(entries, key = { "$browseMode:mobile:$it" }) { entry ->
+                    FilterChip(selected = activeEntry == entry, onClick = { choose(entry) },
+                        label = { Text(entry.substringBefore(" •"), fontSize = 9.sp, maxLines = 1) })
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun LiveChannelBrowserPanel(
     channels: List<TvChannel>, country: String, selectedPreview: TvChannel?,
@@ -3550,122 +3650,82 @@ private fun LiveChannelBrowserPanel(
     onFavorite: (TvChannel) -> Unit, onOrganize: (TvChannel) -> Unit,
     onEpg: (TvChannel) -> Unit, onPlayQuad: () -> Unit, onClearQuad: () -> Unit
 ) {
-    val channelListState = rememberLazyListState()
-    val channelScrollScope = rememberCoroutineScope()
-    val quickLetters = remember { ("ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "ابتثجحخدذرزسشصضطظعغفقكلمنهوي").map { it.toString() } }
     Column(
-        modifier.clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF142331), Color(0xFF0B121A))))
-            .border(1.dp, Color(0xFF29465A), RoundedCornerShape(24.dp))
-            .padding(horizontal = 11.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101D29))
+            .border(1.dp, Color(0xFF263D50), RoundedCornerShape(18.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("GUIDE TV  /  ${if (country == "Tous les pays") "MONDE" else country.substringBefore(" •").uppercase(Locale.ROOT)}",
-                    color = Color(0xFF56C8F5), fontSize = 9.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
-                Text("Toutes les chaînes", color = Color.White, fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold)
-                Text("${channels.size} chaînes disponibles", color = Color(0xFF819BAC), fontSize = 9.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("CHAÎNES DISPONIBLES", color = Color(0xFF6BC8F1), fontSize = 9.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Text(if (country == "Tous les pays") "Toutes les chaînes" else country.substringBefore(" •"),
+                    color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("${channels.size} résultats", color = Color(0xFF829AAA), fontSize = 9.sp)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("${quadSelection.size} / 4", color = Color(0xFF70D2F7),
-                    fontSize = 11.sp, fontWeight = FontWeight.Black)
-                if (quadSelection.size == 4) {
-                    TextButton(onClick = onPlayQuad, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp)) {
-                        Text("MULTI-VUE", color = Color(0xFF70D2F7), fontSize = 9.sp)
-                    }
-                } else if (quadSelection.isNotEmpty()) {
-                    TextButton(onClick = onClearQuad, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp)) {
-                        Text("EFFACER", color = Color(0xFF91A8B8), fontSize = 8.sp)
-                    }
-                }
+            if (quadSelection.isNotEmpty()) TextButton(onClick = onClearQuad) {
+                Text("Effacer", color = Color(0xFF9BB0BE), fontSize = 9.sp)
             }
+            if (quadSelection.size == 4) TextButton(onClick = onPlayQuad) {
+                Text("MULTI-VUE", color = Color(0xFF72D0F5), fontSize = 9.sp)
+            } else if (quadSelection.isNotEmpty()) Text("${quadSelection.size}/4",
+                color = Color(0xFF72D0F5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
-        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(quickLetters) { letter ->
-                val firstMatch = remember(channels, letter) {
-                    channels.indexOfFirst { normalizeCountryText(it.name).startsWith(letter.lowercase(Locale.ROOT)) }
-                }
-                if (firstMatch >= 0) {
-                    Box(
-                        Modifier.size(25.dp).clip(RoundedCornerShape(7.dp))
-                            .background(Color(0xFF1A3041)).clickable {
-                                channelScrollScope.launch { channelListState.animateScrollToItem(firstMatch) }
-                            }.focusable(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(letter, color = Color(0xFFB8D0DF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("CHAÎNE", color = Color(0xFF6F8B9D), fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            Text("ACTIONS", color = Color(0xFF6F8B9D), fontSize = 8.sp, fontWeight = FontWeight.Bold)
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("CHAÎNE", color = Color(0xFF6F8B9D), fontSize = 8.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
-            Text("ACTIONS", color = Color(0xFF6F8B9D), fontSize = 8.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        }
-        LazyColumn(
-            state = channelListState,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Playlist providers sometimes repeat the same channel URL/name.
-            // Compose LazyColumn keys must be unique or entering Live can crash.
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             items(channels.size, key = { index ->
-                "live-channel-$index:${channels[index].sourceId}:${channels[index].url}"
+                "live-channel-row-$index:${channels[index].sourceId}:${channels[index].url}"
             }) { index ->
                 val channel = channels[index]
+                val selected = selectedPreview?.url == channel.url
                 val quad = quadSelection.any { it.url == channel.url }
-                val preview = selectedPreview?.url == channel.url
-                var focused by remember { mutableStateOf(false) }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 58.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(when {
-                            preview -> Brush.horizontalGradient(listOf(Color(0xFF174766), Color(0xFF153247)))
-                            focused -> Brush.horizontalGradient(listOf(Color(0xFF1A3549), Color(0xFF172A39)))
-                            else -> Brush.horizontalGradient(listOf(Color(0xFF142432), Color(0xFF111E29)))
-                        })
-                        .then(if (preview || focused) Modifier.border(1.dp,
-                            if (preview) Color(0xFF52BFEF) else Color(0xFF527C98),
-                            RoundedCornerShape(13.dp)) else Modifier)
-                        .onFocusChanged { focused = it.isFocused }
-                        .clickable { onSelect(channel) }.focusable()
-                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(11.dp))
+                        .background(if (selected) Color(0xFF19445F) else Color(0xFF172735))
+                        .then(if (selected) Modifier.border(1.dp, Color(0xFF4BA9D7), RoundedCornerShape(11.dp)) else Modifier)
+                        .clickable { onSelect(channel) }.padding(horizontal = 7.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(39.dp).clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF213B4D)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF263C4D)),
+                        contentAlignment = Alignment.Center) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
-                            contentDescription = channel.name,
-                            modifier = Modifier.fillMaxSize().padding(5.dp), contentScale = ContentScale.Fit)
+                            contentDescription = channel.name, modifier = Modifier.fillMaxSize().padding(4.dp),
+                            contentScale = ContentScale.Fit)
                         else Icon(Icons.Default.LiveTv, contentDescription = null,
-                            tint = Color(0xFF78CFF3), modifier = Modifier.size(21.dp))
+                            tint = Color(0xFF78CFF3), modifier = Modifier.size(19.dp))
                     }
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(channel.name, color = Color.White, fontSize = 11.sp,
-                            fontWeight = if (preview) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
-                        Text(if (preview) "APERÇU SÉLECTIONNÉ" else channel.category,
-                            color = if (preview) Color(0xFF67C9F3) else Color(0xFF8299A9),
-                            fontSize = 8.sp, maxLines = 1, letterSpacing = 0.3.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(channel.name, color = Color.White, fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text(if (selected) "APERÇU SÉLECTIONNÉ" else channel.category,
+                            color = if (selected) Color(0xFF76D0F5) else Color(0xFF849AAA),
+                            fontSize = 8.sp, maxLines = 1)
                     }
-                    IconButton(onClick = { onQuad(channel) }, enabled = quad || quadSelection.size < 4,
-                        modifier = Modifier.size(30.dp)) {
-                        Icon(if (quad) Icons.Default.CheckCircle else Icons.Default.GridView,
-                            contentDescription = "Ajouter à la mosaïque",
-                            tint = if (quad) Color(0xFF69CDF5) else Color(0xFF8199AA),
-                            modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(30.dp)) {
+                    IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(29.dp)) {
                         Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favoris",
-                            tint = if (channel.url in favorites) Color(0xFFFF7185) else Color(0xFF8199AA),
-                            modifier = Modifier.size(16.dp))
+                            tint = if (channel.url in favorites) Color(0xFFFF7185) else Color(0xFF8DA5B5),
+                            modifier = Modifier.size(15.dp))
+                    }
+                    IconButton(onClick = { onQuad(channel) }, enabled = quad || quadSelection.size < 4,
+                        modifier = Modifier.size(29.dp)) {
+                        Icon(if (quad) Icons.Default.CheckCircle else Icons.Default.GridView,
+                            contentDescription = "Ajouter à la mosaïque",
+                            tint = if (quad) Color(0xFF69CDF5) else Color(0xFF8DA5B5),
+                            modifier = Modifier.size(15.dp))
+                    }
+                    TextButton(onClick = { onEpg(channel) },
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text("EPG", color = Color(0xFF8EB8D0), fontSize = 8.sp)
+                    }
+                    TextButton(onClick = { onOrganize(channel) },
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text("⋯", color = Color(0xFF8EB8D0), fontSize = 14.sp)
                     }
                 }
             }
@@ -3789,9 +3849,6 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         if (selectedPreview != null && visibleChannels.none { it.url == selectedPreview?.url }) {
             selectedPreview = null
         }
-        if (selectedPreview == null && visibleChannels.isNotEmpty()) {
-            selectedPreview = visibleChannels.first()
-        }
     }
 
     var previewPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
@@ -3799,11 +3856,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         previewPlayer = null
         val url = selectedPreview?.url
         if (!url.isNullOrBlank()) {
-            previewPlayer = ExoPlayer.Builder(context).build().also { player ->
-                player.setMediaItem(MediaItem.fromUri(url))
-                player.prepare()
-                player.playWhenReady = true
-            }
+            previewPlayer = runCatching {
+                ExoPlayer.Builder(context).build().also { player ->
+                    player.setMediaItem(MediaItem.fromUri(url))
+                    player.prepare()
+                    player.playWhenReady = true
+                }
+            }.getOrNull()
         }
     }
     DisposableEffect(previewPlayer) {
@@ -3813,44 +3872,35 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
 
     val previewIndex = remember(visibleChannels, selectedPreview?.url) { visibleChannels.indexOfFirst { it.url == selectedPreview?.url } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Cinematic Live TV masthead: keeps the existing catalogue actions while giving
-        // the live experience a clear, premium identity on TV and touch screens.
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF142333), Color(0xFF0B121B), Color(0xFF14283A))))
-                .padding(horizontal = 16.dp, vertical = 11.dp)
+
+        // ROKHOU Live TV: dedicated browse, channel and preview areas.
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF17364D), Color(0xFF0C1924))))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(42.dp).clip(CircleShape)
-                    .background(Color(0x332F83B7)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.LiveTv, contentDescription = null,
-                        tint = Color(0xFF82C8F5), modifier = Modifier.size(23.dp))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("ROKHOU  /  LIVE TV", color = Color(0xFF82C8F5),
-                        fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                    Text(if (selectedCountry == "Tous les pays") "Toutes vos chaînes, au même endroit"
-                        else "À L’AFFICHE  •  ${selectedCountry.substringBefore(" •")}",
-                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1)
-                }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(Modifier.size(7.dp).background(Color(0xFF4DDB9A), CircleShape))
-                        Text("EN DIRECT", color = Color(0xFF69DFA8), fontSize = 9.sp,
-                            fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    }
-                    Text("${channels.size} CHAÎNES", color = Color(0xFFB8C3CF),
-                        fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF205477)),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color(0xFF9ADFFF),
+                    modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("ROKHOU CINEMA  /  LIVE TV", color = Color(0xFF8DD8FF),
+                    fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Text("Guide des chaînes", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(if (loading) "CHARGEMENT" else "EN DIRECT", color = Color(0xFF67DDA8),
+                    fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("${channels.size} chaînes", color = Color(0xFFB3C5D1), fontSize = 9.sp)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it },
-                modifier = Modifier.weight(1f).height(44.dp), singleLine = true,
+                modifier = Modifier.weight(1f).height(48.dp), singleLine = true,
                 placeholder = { Text("Rechercher une chaîne…", fontSize = 11.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
@@ -3859,209 +3909,132 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     }
                 })
             FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
-                label = { Text("Favoris") },
-                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(15.dp)) })
-            Text("${visibleChannels.size}", color = Color(0xFF82C8F5), fontSize = 13.sp,
-                fontWeight = FontWeight.Bold)
-        }
-        // Premium three-way browser: countries, provider bouquets, or specialties.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("PAYS", "BOUQUETS", "SPÉCIALITÉS").forEach { mode ->
-                FilterChip(
-                    selected = selectedBrowseMode == mode,
-                    onClick = {
-                        selectedBrowseMode = mode
-                        selectedCountry = "Tous les pays"
-                        selectedCategory = "Tout"
-                        selectedBouquet = "Toutes les bouquets"
-                        channelSearch = ""
-                    },
-                    label = { Text(mode, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                )
-            }
-        }
-        when (selectedBrowseMode) {
-            "PAYS" -> {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("CHOISISSEZ UN PAYS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.weight(1f))
-                    Text("${(countryOptions.size - 1).coerceAtLeast(0)} pays", color = Muted, fontSize = 10.sp)
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    items(countryOptions, key = { it }) { country ->
-                        val active = selectedCountry == country
-                        val countryName = country.substringBefore(" •")
-                        Column(
-                            Modifier.widthIn(min = 112.dp, max = 158.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (active) Brush.linearGradient(listOf(Color(0x55305D7C), Color(0x33243E54)))
-                                    else Brush.linearGradient(listOf(Color(0x221C2B3A), Color(0x11101A25)))
-                                )
-                                .then(if (active) Modifier.border(1.dp, Color(0xFF4DA8E8), RoundedCornerShape(14.dp)) else Modifier)
-                                .clickable {
-                                    selectedCountry = country
-                                    selectedCategory = "Tout"
-                                    selectedBouquet = "Toutes les bouquets"
-                                    channelSearch = ""
-                                    favoritesOnly = false
-                                    quadSelection = emptyList()
-                                }.focusable().padding(horizontal = 12.dp, vertical = 9.dp),
-                            horizontalAlignment = Alignment.Start,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Box(Modifier.fillMaxWidth().height(35.dp).clip(RoundedCornerShape(9.dp))
-                                .background(Brush.horizontalGradient(listOf(Color(0xFF24394B), Color(0xFF17232F)))),
-                                contentAlignment = Alignment.CenterStart) {
-                                Text(if (country == "Tous les pays") "🌍" else country.substringBefore(" "),
-                                    fontSize = 23.sp, modifier = Modifier.padding(start = 10.dp))
-                            }
-                            Text(countryName, color = Color.White, fontSize = 11.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                            Text("${if (country == "Tous les pays") channels.size else countryChannelCounts[country] ?: 0} chaînes",
-                                color = Color(0xFF82C8F5), fontSize = 8.sp)
-                        }
-                    }
-                }
-            }
-            "BOUQUETS" -> {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("BOUQUETS DE VOTRE ABONNEMENT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.weight(1f))
-                    Text("${(bouquetOptions.size - 1).coerceAtLeast(0)} bouquets", color = Muted, fontSize = 10.sp)
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(bouquetOptions, key = { "bouquet:$it" }) { bouquet ->
-                        val active = selectedBouquet == bouquet
-                        FilterChip(
-                            selected = active,
-                            onClick = { selectedBouquet = bouquet },
-                            label = {
-                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                    Text(bouquet, fontSize = 10.sp, maxLines = 1)
-                                    Text("${if (bouquet == "Toutes les bouquets") channels.size else bouquetChannelCounts[bouquet] ?: 0} chaînes",
-                                        fontSize = 8.sp, color = Color(0xFF82C8F5))
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-            else -> {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("CHOISISSEZ UNE SPÉCIALITÉ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.weight(1f))
-                    Text("${(categories.size - 1).coerceAtLeast(0)} catégories", color = Muted, fontSize = 10.sp)
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                    items(categories, key = { "live-category:$it" }) { category ->
-                        val active = selectedCategory == category
-                        FilterChip(selected = active, onClick = { selectedCategory = category },
-                            label = { Text(category, fontSize = 10.sp) })
-                    }
+                label = { Text("Favoris", fontSize = 9.sp) },
+                leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(14.dp)) })
+            if (!loading && subscriptions.isNotEmpty()) {
+                IconButton(onClick = onLoad, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = Color(0xFF82C8F5))
                 }
             }
         }
-        if (error != null) Text(error, color = Pink, fontSize = 12.sp)
+        if (error != null) Text(error, color = Pink, fontSize = 11.sp, maxLines = 2)
         if (loading) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text(" Chargement des chaînes…", color = Muted, fontSize = 10.sp)
-            }
-        } else if (subscriptions.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onLoad) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF82C8F5))
-                    Text(" Actualiser", color = Color(0xFF82C8F5), fontSize = 10.sp)
-                }
+                Spacer(Modifier.width(8.dp))
+                Text("Chargement des chaînes…", color = Muted, fontSize = 10.sp)
             }
         }
 
-    val toggleQuad: (TvChannel) -> Unit = { channel ->
-        val chosen = quadSelection.any { it.url == channel.url }
-        quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
-            else if (quadSelection.size < 4) quadSelection + channel else quadSelection
-    }
-    val showEpg: (TvChannel) -> Unit = { channel ->
-        epgChannel = channel
-        epgPrograms = emptyList()
-        epgError = null
-        epgLoading = true
-        epgScope.launch {
-            try {
-                val source = subscriptions.firstOrNull { it.id == channel.sourceId }
-                    ?: throw IllegalStateException("لم يتم العثور على اشتراك هذه القناة.")
-                epgPrograms = EpgRepository.shortPrograms(source, channel)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                epgError = failure.message ?: "تعذر تحميل دليل البرامج."
-            } finally { epgLoading = false }
+        val toggleQuad: (TvChannel) -> Unit = { channel ->
+            val chosen = quadSelection.any { it.url == channel.url }
+            quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
+                else if (quadSelection.size < 4) quadSelection + channel else quadSelection
         }
-    }
+        val showEpg: (TvChannel) -> Unit = { channel ->
+            epgChannel = channel
+            epgPrograms = emptyList()
+            epgError = null
+            epgLoading = true
+            epgScope.launch {
+                try {
+                    val source = subscriptions.firstOrNull { it.id == channel.sourceId }
+                        ?: throw IllegalStateException("لم يتم العثور على اشتراك هذه القناة.")
+                    epgPrograms = EpgRepository.shortPrograms(source, channel)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    epgError = failure.message ?: "تعذر تحميل دليل البرامج."
+                } finally { epgLoading = false }
+            }
+        }
 
-    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-        val wideLayout = maxWidth >= 680.dp
-        if (channels.isEmpty() && !loading) {
-            Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Icon(Icons.Default.LiveTv, contentDescription = null,
-                        tint = Color(0xFF82C8F5), modifier = Modifier.size(42.dp))
-                    Text("Votre espace TV est prêt", color = Color.White,
-                        fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("Ajoutez une source puis chargez vos chaînes.", color = Muted, fontSize = 12.sp)
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val wideLayout = maxWidth >= 760.dp
+            if (channels.isEmpty() && !loading) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Icon(Icons.Default.LiveTv, contentDescription = null,
+                            tint = Color(0xFF82C8F5), modifier = Modifier.size(42.dp))
+                        Text("Votre espace TV est prêt", color = Color.White,
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("Ajoutez une source puis chargez vos chaînes.", color = Muted, fontSize = 12.sp)
+                    }
+                }
+            } else if (visibleChannels.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Aucune chaîne dans cette sélection.", color = Muted)
+                }
+            } else if (wideLayout) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    LiveCountryPanel(
+                        countryOptions, bouquetOptions, categories, countryChannelCounts, bouquetChannelCounts,
+                        channels.size, selectedCountry, selectedBouquet, selectedCategory, selectedBrowseMode,
+                        false, Modifier.weight(0.78f).fillMaxHeight(),
+                        onModeChange = { mode ->
+                            selectedBrowseMode = mode; selectedCountry = "Tous les pays"
+                            selectedCategory = "Tout"; selectedBouquet = "Toutes les bouquets"; channelSearch = ""
+                        },
+                        onCountry = {
+                            selectedCountry = it; selectedCategory = "Tout"
+                            selectedBouquet = "Toutes les bouquets"; channelSearch = ""
+                            favoritesOnly = false; quadSelection = emptyList()
+                        },
+                        onBouquet = { selectedBouquet = it }, onCategory = { selectedCategory = it }
+                    )
+                    LiveChannelBrowserPanel(
+                        visibleChannels, selectedCountry, selectedPreview, quadSelection, favorites,
+                        Modifier.weight(1.18f).fillMaxHeight(),
+                        onSelect = { selectedPreview = it }, onQuad = toggleQuad,
+                        onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
+                        onEpg = showEpg, onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                        onClearQuad = { quadSelection = emptyList() }
+                    )
+                    LiveMiniPlayerPanel(
+                        selectedPreview, previewPlayer, visibleChannels, previewIndex, false,
+                        Modifier.weight(1.05f).fillMaxHeight(),
+                        onSelect = { selectedPreview = it },
+                        onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                        onClose = { selectedPreview = null; previewPlayer = null }
+                    )
+                }
+            } else {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    LiveCountryPanel(
+                        countryOptions, bouquetOptions, categories, countryChannelCounts, bouquetChannelCounts,
+                        channels.size, selectedCountry, selectedBouquet, selectedCategory, selectedBrowseMode,
+                        true, Modifier.fillMaxWidth(),
+                        onModeChange = { mode ->
+                            selectedBrowseMode = mode; selectedCountry = "Tous les pays"
+                            selectedCategory = "Tout"; selectedBouquet = "Toutes les bouquets"; channelSearch = ""
+                        },
+                        onCountry = {
+                            selectedCountry = it; selectedCategory = "Tout"
+                            selectedBouquet = "Toutes les bouquets"; channelSearch = ""
+                            favoritesOnly = false; quadSelection = emptyList()
+                        },
+                        onBouquet = { selectedBouquet = it }, onCategory = { selectedCategory = it }
+                    )
+                    LiveMiniPlayerPanel(
+                        selectedPreview, previewPlayer, visibleChannels, previewIndex, true,
+                        Modifier.fillMaxWidth().heightIn(min = 170.dp, max = 220.dp),
+                        onSelect = { selectedPreview = it },
+                        onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
+                        onClose = { selectedPreview = null; previewPlayer = null }
+                    )
+                    LiveChannelBrowserPanel(
+                        visibleChannels, selectedCountry, selectedPreview, quadSelection, favorites,
+                        Modifier.fillMaxWidth().weight(1f),
+                        onSelect = { selectedPreview = it }, onQuad = toggleQuad,
+                        onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
+                        onEpg = showEpg, onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
+                        onClearQuad = { quadSelection = emptyList() }
+                    )
                 }
             }
-        } else if (visibleChannels.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Aucune chaîne dans cette sélection.", color = Muted)
-            }
-        } else if (wideLayout) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                LiveMiniPlayerPanel(
-                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = false,
-                    modifier = Modifier.weight(1.65f).fillMaxHeight(),
-                    onSelect = { selectedPreview = it },
-                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                    onClose = { selectedPreview = null; previewPlayer = null }
-                )
-                LiveChannelBrowserPanel(
-                    channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
-                    quadSelection = quadSelection, favorites = favorites,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onSelect = { selectedPreview = it }, onQuad = toggleQuad,
-                    onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
-                    onEpg = showEpg,
-                    onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
-                    onClearQuad = { quadSelection = emptyList() }
-                )
-            }
-        } else {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                LiveMiniPlayerPanel(
-                    channel = selectedPreview, player = previewPlayer, channels = visibleChannels,
-                    previewIndex = previewIndex, compact = true, modifier = Modifier.fillMaxWidth().weight(1.15f),
-                    onSelect = { selectedPreview = it },
-                    onFullscreen = { selectedPreview?.let { previewPlayer = null; onPlay(it) } },
-                    onClose = { selectedPreview = null; previewPlayer = null }
-                )
-                LiveChannelBrowserPanel(
-                    channels = visibleChannels, country = selectedCountry, selectedPreview = selectedPreview,
-                    quadSelection = quadSelection, favorites = favorites,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    onSelect = { selectedPreview = it }, onQuad = toggleQuad,
-                    onFavorite = onToggleFavorite, onOrganize = { channelToOrganize = it },
-                    onEpg = showEpg,
-                    onPlayQuad = { previewPlayer = null; onPlayQuad(quadSelection.take(4)) },
-                    onClearQuad = { quadSelection = emptyList() }
-                )
-            }
         }
-    }
 
     if (showCreateCustomList) {
         AlertDialog(
