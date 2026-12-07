@@ -2189,6 +2189,9 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
             .put("request_headers", JSONObject(channel.requestHeaders))
             .put("queue_urls", org.json.JSONArray(queue.map { it.url }))
             .put("queue_titles", org.json.JSONArray(queue.map { it.name }))
+            .put("queue_headers", org.json.JSONArray().apply {
+                queue.forEach { item -> put(JSONObject(item.requestHeaders)) }
+            })
             .put("queue_index", startIndex)
         val payloadId = savePlaybackPayload(context, payload)
             ?: error("تعذر تجهيز القناة للتشغيل.")
