@@ -3451,9 +3451,12 @@ private fun LiveMiniPlayerPanel(
 ) {
     val index = previewIndex.coerceAtLeast(0)
     Column(
-        modifier,
+        modifier.clip(RoundedCornerShape(18.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF172536), Color(0xFF0B1420))))
+            .border(1.dp, Color(0x553F607A), RoundedCornerShape(18.dp))
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -3522,8 +3525,11 @@ private fun LiveChannelBrowserPanel(
     val channelScrollScope = rememberCoroutineScope()
     val quickLetters = remember { ("ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "ابتثجحخدذرزسشصضطظعغفقكلمنهوي").map { it.toString() } }
     Column(
-        modifier.padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        modifier.clip(RoundedCornerShape(18.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xEE172536), Color(0xE6091420))))
+            .border(1.dp, Color(0x553F607A), RoundedCornerShape(18.dp))
+            .padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -3571,7 +3577,9 @@ private fun LiveChannelBrowserPanel(
                 var focused by remember { mutableStateOf(false) }
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(if (preview) Color(0x332F2618) else if (focused) Color(0x22202D40) else Color.Transparent)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (preview) Color(0x554B3A20) else if (focused) Color(0x44334C66) else Color(0x141B2A39))
+                        .then(if (preview || focused) Modifier.border(1.dp, if (preview) Color(0x99E9BE68) else Color(0x775B9BC8), RoundedCornerShape(10.dp)) else Modifier)
                         .onFocusChanged { focused = it.isFocused }
                         .clickable { onSelect(channel) }.focusable().padding(horizontal = 5.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
