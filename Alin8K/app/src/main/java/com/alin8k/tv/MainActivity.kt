@@ -1226,7 +1226,7 @@ fun Alin8KApp() {
                         onOpenRecent = { openSection("Récemment vus") },
                         onOpenSettings = { openSection("Paramètres") }
                     )
-                    "Jeux & Divertissement" -> GamesCenterPage()
+                    "Jeux & Divertissement" -> GamesCenterPage(onOpen = { openSection(it) })
                     "Recherche" -> GlobalSearchPage(
                         channels = activeChannels,
                         favorites = favoriteChannels.map { it.url }.toSet(),
@@ -4324,42 +4324,135 @@ fun LibraryHubPage(favoritesCount: Int, recentCount: Int, onOpenFavorites: () ->
     }
 }
 
+private data class MillionQuestion(val prompt:String,val options:List<String>,val correct:Int)
+private val millionaireQuestions=listOf(
+ MillionQuestion("ما عاصمة أستراليا؟",listOf("سيدني","كانبيرا","ملبورن","بيرث"),1),
+ MillionQuestion("ما الكوكب الأحمر؟",listOf("الزهرة","المريخ","زحل","عطارد"),1),
+ MillionQuestion("كم ضلعاً للشكل السداسي؟",listOf("خمسة","ستة","سبعة","ثمانية"),1),
+ MillionQuestion("من كتب رواية البؤساء؟",listOf("فيكتور هوغو","تولستوي","ديكنز","بلزاك"),0),
+ MillionQuestion("ما أكبر محيط؟",listOf("الأطلسي","الهندي","الهادئ","المتجمد"),2),
+ MillionQuestion("ما الرمز الكيميائي للأكسجين؟",listOf("Au","O","Fe","H"),1),
+ MillionQuestion("متى انتهت الحرب العالمية الثانية؟",listOf("1939","1942","1945","1950"),2),
+ MillionQuestion("كم لاعباً في فريق كرة القدم؟",listOf("9","10","11","12"),2),
+ MillionQuestion("ما اللغة الرسمية في البرازيل؟",listOf("الإسبانية","البرتغالية","الفرنسية","الإنجليزية"),1),
+ MillionQuestion("ما أقرب نجم إلى الأرض؟",listOf("الشعرى","الشمس","النسر","سهيل"),1),
+ MillionQuestion("من رسم الموناليزا؟",listOf("بيكاسو","فان غوخ","ليوناردو دا فينشي","رامبرانت"),2),
+ MillionQuestion("ما عاصمة اليابان؟",listOf("كيوتو","أوساكا","طوكيو","ناغويا"),2),
+ MillionQuestion("ما وحدة قياس شدة التيار؟",listOf("الفولت","الأمبير","الواط","الأوم"),1),
+ MillionQuestion("كم عدد سور القرآن؟",listOf("110","112","114","120"),2),
+ MillionQuestion("ما أكبر عضو في جسم الإنسان؟",listOf("القلب","الكبد","الجلد","الرئة"),2)
+)
+private val millionairePrizes=listOf("1,000","2,000","5,000","10,000","20,000","50,000","100,000","150,000","250,000","350,000","500,000","650,000","750,000","900,000","1,000,000")
+
 @Composable
-fun GamesCenterPage() {
-    val questions = listOf(
-        Triple("ما هو الكوكب الأحمر؟", listOf("الزهرة", "المريخ", "المشتري"), 1),
-        Triple("كم عدد ألوان قوس قزح؟", listOf("خمسة", "ستة", "سبعة"), 2),
-        Triple("ما عاصمة الجزائر؟", listOf("وهران", "قسنطينة", "الجزائر"), 2),
-        Triple("ما الحيوان المعروف بسفينة الصحراء؟", listOf("الحصان", "الجمل", "الغزال"), 1),
-        Triple("كم دقيقة في الساعة؟", listOf("30", "60", "90"), 1)
-    )
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    var score by rememberSaveable { mutableIntStateOf(0) }
-    var answer by rememberSaveable { mutableIntStateOf(-1) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Text("JEUX & DIVERTISSEMENT", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text("تحدّي المعلومات", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text("مسابقة ثقافية خفيفة تعمل محلياً ويمكن لعبها بالريموت.", color = Muted, fontSize = 12.sp)
-        if (index >= questions.size) {
-            Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(48.dp))
-            Text("نتيجتك: $score من ${questions.size}", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Button(onClick = { index = 0; score = 0; answer = -1 }) { Text("إعادة اللعب") }
-        } else {
-            Text("السؤال ${index + 1} من ${questions.size} • النقاط: $score", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-            Text(questions[index].first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            questions[index].second.forEachIndexed { i, option ->
-                val correct = questions[index].third == i
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (answer >= 0 && correct) Color(0xFF174B3A) else if (answer == i) Color(0xFF4B2631) else Panel).clickable(enabled = answer < 0) { answer = i; if (correct) score++ }.focusable().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(option, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    if (answer >= 0 && correct) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF7EE0B0))
-                }
-            }
-            if (answer >= 0) {
-                Text(if (answer == questions[index].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[index].second[questions[index].third]}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                Button(onClick = { index++; answer = -1 }) { Text(if (index == questions.lastIndex) "عرض النتيجة" else "السؤال التالي") }
-            }
-        }
+fun GamesCenterPage(onOpen:(String)->Unit={}) {
+ val context=LocalContext.current
+ val prefs=remember(context){context.getSharedPreferences("rokhou_universe",android.content.Context.MODE_PRIVATE)}
+ var feature by rememberSaveable{mutableStateOf("")}
+ var index by rememberSaveable{mutableIntStateOf(0)}
+ var score by rememberSaveable{mutableIntStateOf(0)}
+ var answer by rememberSaveable{mutableIntStateOf(-1)}
+ var eliminated by rememberSaveable{mutableStateOf(setOf<Int>())}
+ var used by rememberSaveable{mutableStateOf(setOf<String>())}
+ var helpMessage by rememberSaveable{mutableStateOf("")}
+ var dailyIndex by rememberSaveable{mutableIntStateOf(0)}
+ var dailyScore by rememberSaveable{mutableIntStateOf(0)}
+ var dailyAnswer by rememberSaveable{mutableIntStateOf(-1)}
+ val day=remember{SimpleDateFormat("yyyyMMdd",Locale.US).format(Date())}
+ val dailyDone=prefs.getString("daily_day","")==day
+ val dailyQuestions=listOf(0,3,5,7,11).map{millionaireQuestions[it]}
+ val q=millionaireQuestions.getOrNull(index)
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Row(verticalAlignment=Alignment.CenterVertically){
+   Column(Modifier.weight(1f)){
+    Text("ROKHOU UNIVERSE",color=Color(0xFFE9BE68),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+    Text(if(feature.isBlank())"عالم الترفيه والمعرفة" else feature,color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
+   }
+   if(feature.isNotBlank())TextButton(onClick={feature=""}){Icon(Icons.Default.ArrowBack,null);Text("رجوع")}
+  }
+  if(feature.isBlank()){
+   Text("خمس إضافات متفق عليها، كل واحدة في قسمها دون تغيير الواجهة الرئيسية.",color=Muted,fontSize=12.sp)
+   val entries=listOf(
+    Triple("ROKHOU QUIZ MILLIONNAIRE","15 سؤالاً • أربع وسائل مساعدة • مليون نقطة افتراضية",Icons.Default.EmojiEvents),
+    Triple("ROKHOU CHALLENGE","تحدّي يومي من خمسة أسئلة ونقاط",Icons.Default.Bolt),
+    Triple("ROKHOU SMART FIND","البحث الموحّد في القنوات والأفلام",Icons.Default.Search),
+    Triple("ROKHOU CINEMA CLUB","المفضلة وسجل المشاهدة والمكتبة",Icons.Default.VideoLibrary),
+    Triple("ROKHOU REMINDER","التذكير بالبرامج والمباريات",Icons.Default.NotificationsActive)
+   )
+   entries.forEach{(name,desc,icon)->
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
+     .border(1.dp,Color(0x3348BDF8),RoundedCornerShape(12.dp))
+     .clickable{when(name){
+      "ROKHOU QUIZ MILLIONNAIRE","ROKHOU CHALLENGE"->feature=name
+      "ROKHOU SMART FIND"->onOpen("Recherche")
+      "ROKHOU CINEMA CLUB"->onOpen("Ma Bibliothèque")
+      else->onOpen("Alertes sportives")
+     }}.focusable().padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+     Icon(icon,null,tint=Color(0xFFE9BE68));Spacer(Modifier.width(12.dp))
+     Column(Modifier.weight(1f)){Text(name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp);Text(desc,color=Muted,fontSize=11.sp)}
+     Icon(Icons.Default.ChevronRight,null,tint=Color(0xFFE9BE68))
     }
+   }
+  }else if(feature=="ROKHOU QUIZ MILLIONNAIRE"){
+   Text("15 سؤالاً • الجوائز نقاط افتراضية داخل التطبيق وليست أموالاً حقيقية.",color=Muted,fontSize=12.sp)
+   if(index>=15){
+    val best=maxOf(score,prefs.getInt("million_best",0));prefs.edit().putInt("million_best",best).apply()
+    Icon(Icons.Default.EmojiEvents,null,tint=Color(0xFFE9BE68),modifier=Modifier.size(46.dp))
+    Text("انتهت المسابقة • نتيجتك $score / 15",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
+    Text("أفضل نتيجة: $best / 15",color=Color(0xFFE9BE68))
+    Button(onClick={index=0;score=0;answer=-1;eliminated=emptySet();used=emptySet();helpMessage=""}){Text("إعادة اللعب")}
+   }else if(q!=null){
+    Text("السؤال "+(index+1)+" من 15 • "+millionairePrizes[index]+" نقطة",color=Color(0xFFE9BE68),fontWeight=FontWeight.Bold)
+    LinearProgressIndicator(progress={(index+1)/15f},modifier=Modifier.fillMaxWidth())
+    Text(q.prompt,color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+    q.options.forEachIndexed{i,opt->if(i !in eliminated){
+     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+      .background(if(answer>=0&&i==q.correct)Color(0xFF174B3A)else if(answer==i)Color(0xFF552D36)else Panel)
+      .clickable(enabled=answer<0){answer=i}.focusable().padding(13.dp),verticalAlignment=Alignment.CenterVertically){
+      Text(('A'+i).toString()+" • "+opt,color=Color.White,modifier=Modifier.weight(1f))
+      if(answer>=0&&i==q.correct)Icon(Icons.Default.CheckCircle,null,tint=Color(0xFF7EE0B0))
+     }
+    }}
+    if(answer>=0){
+     val correct=answer==q.correct
+     Text(if(correct)"إجابة صحيحة!" else "إجابة خاطئة • الصحيح: "+q.options[q.correct],color=if(correct)Color(0xFF7EE0B0)else Color(0xFFFF9C9C))
+     Button(onClick={if(correct){score++;index++}else index=15;answer=-1;eliminated=emptySet();helpMessage=""}){Text("متابعة")}
+    }
+    Text("وسائل المساعدة",color=Color(0xFFE9BE68),fontWeight=FontWeight.Bold)
+    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+     listOf("50/50","الجمهور","الصديق","تبديل").forEach{help->
+      OutlinedButton(enabled=help !in used&&answer<0,onClick={
+       used=used+help
+       helpMessage=when(help){
+        "50/50"->{eliminated=q.options.indices.filter{it!=q.correct}.shuffled().take(2).toSet();"تم حذف إجابتين خاطئتين."}
+        "الجمهور"->"تصويت الجمهور يرجّح الإجابة "+('A'+q.correct)+"."
+        "الصديق"->"صديقك ينصحك بالإجابة "+('A'+q.correct)+"."
+        else->{index++;answer=-1;eliminated=emptySet();"تم تبديل السؤال."}
+       }
+      },modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=2.dp)){Text(if(help in used)"✓ "+help else help,fontSize=9.sp)}
+     }
+    }
+    if(helpMessage.isNotBlank())Text(helpMessage,color=Muted,fontSize=11.sp)
+   }
+  }else{
+   Text("تحدّي اليوم • خمسة أسئلة متنوعة.",color=Muted,fontSize=12.sp)
+   if(dailyDone||dailyIndex>=5){
+    Icon(Icons.Default.MilitaryTech,null,tint=Color(0xFFE9BE68),modifier=Modifier.size(42.dp))
+    Text("أكملت تحدّي اليوم!",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+    Text("نتيجتك: "+prefs.getInt("daily_score_$day",dailyScore)+" / 5",color=Color(0xFFE9BE68))
+   }else{
+    val dq=dailyQuestions[dailyIndex]
+    Text("السؤال "+(dailyIndex+1)+" من 5 • النقاط: $dailyScore",color=Color(0xFFE9BE68),fontWeight=FontWeight.Bold)
+    Text(dq.prompt,color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+    dq.options.forEachIndexed{i,opt->TextButton(onClick={if(dailyAnswer<0)dailyAnswer=i},enabled=dailyAnswer<0,modifier=Modifier.fillMaxWidth()){Text(('A'+i).toString()+". "+opt,color=Color.White)}}
+    if(dailyAnswer>=0){
+     val correct=dailyAnswer==dq.correct
+     Text(if(correct)"إجابة صحيحة!" else "الإجابة الصحيحة: "+dq.options[dq.correct],color=Color(0xFFE9BE68))
+     Button(onClick={if(correct)dailyScore++;dailyIndex++;dailyAnswer=-1;if(dailyIndex>=5)prefs.edit().putString("daily_day",day).putInt("daily_score_$day",dailyScore).apply()}){Text("السؤال التالي")}
+    }
+   }
+  }
+ }
 }
 
 @Composable
