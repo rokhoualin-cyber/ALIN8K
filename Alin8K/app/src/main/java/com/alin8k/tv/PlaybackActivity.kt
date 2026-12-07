@@ -135,6 +135,17 @@ class PlaybackActivity : ComponentActivity() {
             return (0 until array.length()).map { array.optString(it) }
         }
         val mediaKind = payloadString("media_kind", intent.getStringExtra("media_kind")).orEmpty()
+        val requestHeaders = buildMap {
+            val headerJson = playbackPayload?.optJSONObject("request_headers")
+            if (headerJson != null) {
+                val keys = headerJson.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val value = headerJson.optString(key).takeIf { it.isNotBlank() && it != "null" }
+                    if (value != null) put(key, value)
+                }
+            }
+        }
         movieMode = mediaKind == "movie"
         if (mediaKind.isNotBlank() && mediaKind != "live" && mediaKind != "tv") {
             progressTitle = payloadString("stream_title", "ROKHOU Player") ?: "ROKHOU Player"
@@ -177,7 +188,7 @@ class PlaybackActivity : ComponentActivity() {
                     mapOf(
                         "Accept" to "*/*",
                         "Icy-MetaData" to "1"
-                    )
+                    ) + requestHeaders
                 )
             val mediaSourceFactory = DefaultMediaSourceFactory(this)
                 .setDataSourceFactory(httpDataSourceFactory)
