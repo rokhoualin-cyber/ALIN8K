@@ -106,12 +106,18 @@ internal fun normalizeCountryText(value: String): String =
 internal fun isAdultContent(channel: TvChannel): Boolean {
     val raw = "${channel.name} ${channel.category} ${channel.groupName.orEmpty()}".lowercase(Locale.ROOT)
     val searchable = normalizeCountryText(raw)
-    val latin = Regex("""(^|\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex|18)(\s|$)""", RegexOption.IGNORE_CASE)
+    val latin = Regex("""(^|\s)(xxx|porn|porno|pornographic|adult|adulte|erotic|erotique|hentai|nsfw|sex)(\s|$)""", RegexOption.IGNORE_CASE)
+    val explicitAdultAge = Regex(
+        """(^|[^\p{L}\p{N}])18(?:\+|\s*(?:ans|plus))([^\p{L}\p{N}]|$)""",
+        RegexOption.IGNORE_CASE
+    )
     val adultLabels = listOf(
         "اباحي", "للكبار", "للبالغين", "محتوى للكبار",
         "قنوات للكبار", "خاص بالكبار", "للكبار فقط", "للبالغين فقط", "جنس", "سكس"
     ).map(::normalizeCountryText)
-    return latin.containsMatchIn(searchable) || adultLabels.any { it.isNotBlank() && searchable.contains(it) }
+    return latin.containsMatchIn(searchable) ||
+        explicitAdultAge.containsMatchIn(raw) ||
+        adultLabels.any { it.isNotBlank() && searchable.contains(it) }
 }
 
 internal fun channelCountry(channel: TvChannel): String {
