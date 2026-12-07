@@ -1627,10 +1627,20 @@ fun Alin8KApp() {
             textContentColor = Color.White
         )
     }
-    if (showPhonePairing) PhonePairingDialog(phonePairingUrl, remote = true, onDismiss = {
-        showPhonePairing = false
-        cloudPairingSession = null
-    })
+    if (showPhonePairing) PhonePairingDialog(
+        phonePairingUrl,
+        remote = true,
+        onDismiss = {
+            showPhonePairing = false
+            cloudPairingSession = null
+        },
+        onConfigure = {
+            showPhonePairing = false
+            cloudPairingSession = null
+            pairingServerInput = cloudWorkerUrl
+            showPairingServerConfig = true
+        }
+    )
     if (showPairingServerConfig) {
         AlertDialog(
             onDismissRequest = { showPairingServerConfig = false },
@@ -1688,7 +1698,12 @@ fun Alin8KApp() {
 }
 
 @Composable
-fun PhonePairingDialog(url: String?, remote: Boolean = false, onDismiss: () -> Unit) {
+fun PhonePairingDialog(
+    url: String?,
+    remote: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfigure: (() -> Unit)? = null
+) {
     val qrBitmap = remember(url) {
         url?.let { runCatching {
             val matrix = QRCodeWriter().encode(it, BarcodeFormat.QR_CODE, 560, 560)
@@ -1717,7 +1732,12 @@ fun PhonePairingDialog(url: String?, remote: Boolean = false, onDismiss: () -> U
                 Text("لا تشارك رمز QR مع أشخاص آخرين.", color = Color(0xFFE7C66A), fontSize = 11.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } },
+        dismissButton = {
+            if (onConfigure != null) {
+                TextButton(onClick = onConfigure) { Text("تغيير عنوان الخدمة") }
+            }
+        }
     )
 }
 
