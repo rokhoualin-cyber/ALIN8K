@@ -246,7 +246,7 @@ class PlaybackActivity : ComponentActivity() {
         val title = payloadString("stream_title", intent.getStringExtra("stream_title")) ?: "ROKHOU Player"
         if (progressKey != null) retryHandler.postDelayed(progressRunnable, 10_000L)
         setContent {
-            if (movieMode) {
+            if (streams.size == 1) {
                 BackHandler(enabled = true) { finish() }
             }
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
@@ -254,7 +254,7 @@ class PlaybackActivity : ComponentActivity() {
             var quadOrder by remember { mutableStateOf(listOf(0, 1, 2, 3)) }
             var playbackSpeed by remember { mutableFloatStateOf(initialPlaybackSpeed) }
             MaterialTheme(colorScheme = darkColorScheme()) {
-                if (movieMode && streams.size == 1) {
+                if (streams.size == 1) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
                         AndroidView(
                             factory = { context ->
@@ -264,8 +264,10 @@ class PlaybackActivity : ComponentActivity() {
                                     this.resizeMode = effectiveResizeMode
                                     setControllerShowTimeoutMs(4500)
                                     setKeepContentOnPlayerReset(true)
-                                    findViewById<View>(androidx.media3.ui.R.id.exo_prev)?.visibility = View.GONE
-                                    findViewById<View>(androidx.media3.ui.R.id.exo_next)?.visibility = View.GONE
+                                    if (movieMode) {
+                                        findViewById<View>(androidx.media3.ui.R.id.exo_prev)?.visibility = View.GONE
+                                        findViewById<View>(androidx.media3.ui.R.id.exo_next)?.visibility = View.GONE
+                                    }
                                 }
                             },
                             update = { it.player = players.first() },
