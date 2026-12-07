@@ -812,8 +812,8 @@ fun Alin8KApp() {
             val failures = mutableListOf<String>()
             val extraSources = mutableListOf<Subscription>()
             try {
-                // Load only the selected provider; never merge different subscriptions.
-                subscriptions.filter { it.id == selectedSubscriptionId }.forEach { source ->
+                // Read every saved provider sequentially. Keep sourceId on each item so the UI can still filter by the selected subscription.
+                subscriptions.forEach { source ->
                     try {
                         subscriptions = subscriptions.map {
                             if (it.id == source.id) it.copy(
@@ -917,12 +917,11 @@ fun Alin8KApp() {
         }
     }
 
-    // Only changes to the ACTIVE source should reload its catalogue.
-    // Adding another subscription or updating status/expiry metadata must not trigger a full re-read.
-    val activeSourceSignature = subscriptions.firstOrNull { it.id == selectedSubscriptionId }?.let {
+    // Reload when the saved provider set or its connection/settings changes, not when the user switches the active provider.
+    // Status/count/expiry updates are intentionally excluded to avoid a reload loop.
+    val sourceSignature = "$activeProfile|" + subscriptions.joinToString("|") {
         "${it.id}:${it.type}:${it.address}:${it.username}:${it.password}:live=${it.loadLive}:movies=${it.loadMovies}:series=${it.loadSeries}"
-    }.orEmpty()
-    val sourceSignature = "$activeProfile|active=$selectedSubscriptionId|$activeSourceSignature"
+    }
     LaunchedEffect(sourceSignature) {
         if (subscriptions.isNotEmpty()) {
             // Rebuild the complete channel catalogue whenever a source is added, edited, or removed.
