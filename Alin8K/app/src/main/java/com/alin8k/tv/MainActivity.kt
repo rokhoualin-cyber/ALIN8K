@@ -4904,7 +4904,7 @@ fun QuranHubPage(openSection: (String) -> Unit) {
         Triple("مواقيت الصلاة", "تابع أوقات الصلاة حسب مدينتك", Icons.Default.Schedule),
         Triple("الأذكار", "أذكار الصباح والمساء والتسبيح", Icons.Default.Favorite),
         Triple("التفسير والترجمة", "تدبّر الآيات مع تفسير ميسّر وترجمة فرنسية", Icons.Default.MenuBook),
-        Triple("ختمة وورد يومي", "حدّد وردك اليومي وتابع تقدّم الختمة", Icons.Default.TrackChanges)
+        Triple("ختمة وورد يومي", "حدّد وردك اليومي وتابع تقدّم الختمة", Icons.Default.MenuBook)
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -4968,6 +4968,7 @@ fun QuranDetailPage(
     }
     val todayKey = remember { SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) }
     val savedDay = quranPrefs.getString("daily_day_key", "") ?: ""
+    LaunchedEffect(todayKey, savedDay) { if (savedDay != todayKey) dailyDone = 0 }
     val lastSurahNumber = quranPrefs.getInt("last_surah_number", 0)
     val lastAyahNumber = quranPrefs.getInt("last_ayah_number", 1)
     val scope = rememberCoroutineScope()
