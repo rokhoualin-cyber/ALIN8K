@@ -1,0 +1,12 @@
+name = "rokhou-cinema-pairing"
+main = "src/index.js"
+compatibility_date = "2026-12-07"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "PAIRING_SESSIONS"
+class_name = "PairingSession"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PairingSession"]
