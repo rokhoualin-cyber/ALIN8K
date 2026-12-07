@@ -170,43 +170,28 @@ internal fun channelCountry(channel: TvChannel): String {
 }
 
 private data class CinemaBackground(val name: String, val url: String)
+// 20 curated cinematic backgrounds. Moderate image dimensions reduce bandwidth and memory pressure.
 private val cinemaBackgrounds = listOf(
-    CinemaBackground("CINEMA CLASSIC", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("GOLDEN SCREEN", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("MIDNIGHT PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("SERIES NIGHT", "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("RED CARPET", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("BIG SCREEN", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("DESERT DUSK", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("STARLIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("DARK ELEGANCE", "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("STADIUM LIGHTS", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("FAMILY WORLD", "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("SPIRITUAL CALM", "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("ROYAL ARCH", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("MORNING LIGHT", "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("FOOTBALL NIGHT", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("OCEAN HORIZON", "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("MOUNTAIN CINEMA", "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("CITY AFTER DARK", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("CINEMATIC BLUE", "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("PREMIUM NIGHT", "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("WORLD DESTINATIONS", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("TROPICAL PARADISE", "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("MISTY FOREST", "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("ALPINE PEAKS", "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("NORTHERN LIGHTS", "https://images.unsplash.com/photo-1531369940581-7f2c9f8b4f8b?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("GALAXY JOURNEY", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("DEEP SPACE", "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("COSMIC NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("ROYAL CITY", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("TOKYO NIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("GOLDEN DESERT", "https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("ISLAND ESCAPE", "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("CINEMA ATMOSPHERE", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("PREMIERE LIGHTS", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("FANTASY CASTLE", "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"),
-    CinemaBackground("STARRY HORIZON", "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp")
+    CinemaBackground("CINEMA CLASSIC", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("GOLDEN SCREEN", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("MIDNIGHT PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("SERIES NIGHT", "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("RED CARPET", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("BIG SCREEN", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("STADIUM LIGHTS", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("FAMILY WORLD", "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("SPIRITUAL CALM", "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("ROYAL ARCH", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("DESERT DUSK", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("STARLIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("DARK ELEGANCE", "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("OCEAN HORIZON", "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("MOUNTAIN CINEMA", "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("CITY AFTER DARK", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("GALAXY JOURNEY", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("DEEP SPACE", "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("COSMIC NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
+    CinemaBackground("FANTASY CASTLE", "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp")
 )
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
@@ -564,33 +549,41 @@ fun Alin8KApp() {
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
+    val sectionBackgroundIndices = when (selected) {
+        "Films" -> listOf(0, 1, 4, 5, 12)
+        "Séries" -> listOf(2, 3, 11, 18)
+        "TV en direct" -> listOf(0, 4, 15, 16)
+        "Sport" -> listOf(6, 14)
+        "Jeunesse" -> listOf(7, 10)
+        "Ramadan" -> listOf(8, 9, 10)
+        "Coran" -> listOf(8, 9)
+        "Paramètres" -> listOf(12, 15, 17)
+        "Historique" -> listOf(0, 2, 5)
+        else -> listOf(0, 1, 2, 3, 4, 5, 11, 12, 16, 17, 18, 19)
+    }
+    val sectionBackgroundPositions = remember { mutableStateMapOf<String, Int>() }
     LaunchedEffect(selected, appInForeground, backgroundAutoRotate) {
-        if (backgroundAutoRotate && selected == "Accueil" && appInForeground) {
+        if (backgroundAutoRotate && appInForeground) {
             while (true) {
                 delay(60_000L)
-                selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
-                uiPreferences.edit()
-                    .putInt("cinema_background_index", selectedBackgroundIndex)
-                    .putBoolean("cinema_background_auto_rotate", backgroundAutoRotate)
-                    .putInt("cinema_background_rotation_seconds", backgroundRotationSeconds)
-                    .apply()
+                if (selected == "Accueil") {
+                    selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
+                    uiPreferences.edit()
+                        .putInt("cinema_background_index", selectedBackgroundIndex)
+                        .putBoolean("cinema_background_auto_rotate", backgroundAutoRotate)
+                        .putInt("cinema_background_rotation_seconds", backgroundRotationSeconds)
+                        .apply()
+                } else {
+                    val current = sectionBackgroundPositions[selected] ?: 0
+                    sectionBackgroundPositions[selected] = (current + 1) % sectionBackgroundIndices.size
+                }
             }
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
-    // Independent section artwork: the approved Home background remains untouched.
-    val sectionBackgroundUrl = when (selected) {
-        "Films" -> "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Séries" -> "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "TV en direct" -> "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Sport" -> "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Jeunesse" -> "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Ramadan" -> "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Coran" -> "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Paramètres" -> "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        "Historique" -> "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-        else -> "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=3840&h=2160&q=90&fm=webp"
-    }
+    // Every section rotates through its own image group; the Home layout stays unchanged.
+    val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % sectionBackgroundIndices.size
+    val sectionBackgroundUrl = cinemaBackgrounds[sectionBackgroundIndices[sectionPosition]].url
     LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
         if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
@@ -2764,7 +2757,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     }
                 }
             }
-            Text("36 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("20 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(cinemaBackgrounds.indices.toList()) { index ->
                     val background = cinemaBackgrounds[index]
