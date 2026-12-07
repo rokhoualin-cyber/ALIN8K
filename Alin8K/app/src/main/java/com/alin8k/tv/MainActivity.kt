@@ -569,11 +569,27 @@ fun Alin8KApp() {
     var profileSwitchError by rememberSaveable { mutableStateOf<String?>(null) }
     val profileAccessStore = remember(appContext) { ProfileAccessStore(appContext) }
     var quranSection by rememberSaveable { mutableStateOf<String?>(null) }
+    var sectionHistory by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val openSection: (String) -> Unit = { destination ->
+        if (destination != selected) {
+            sectionHistory = sectionHistory + selected
+            selected = destination
+        }
+    }
+    val returnToPreviousSection: () -> Unit = {
+        if (sectionHistory.isNotEmpty()) {
+            selected = sectionHistory.last()
+            sectionHistory = sectionHistory.dropLast(1)
+        } else if (selected != "Accueil") {
+            selected = "Accueil"
+        } else {
+            showExitConfirmation = true
+        }
+    }
     BackHandler {
         when {
             quranSection != null -> quranSection = null
-            selected != "Accueil" -> selected = "Accueil"
-            else -> showExitConfirmation = true
+            else -> returnToPreviousSection()
         }
     }
     val profilePrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_profiles", android.content.Context.MODE_PRIVATE) }
@@ -618,14 +634,14 @@ fun Alin8KApp() {
         val isLocked = destination in protectedSections || destination in profileLockedSections
         if (isLocked) {
             if (parentalPinHash.isNullOrBlank()) {
-                selected = "Paramètres"
+                openSection("Paramètres")
                 android.widget.Toast.makeText(appContext, "يجب إعداد رمز PIN للوالدين أولاً", android.widget.Toast.LENGTH_LONG).show()
             } else {
                 pendingProtectedSection = destination
                 pinInput = ""
                 pinError = null
             }
-        } else selected = destination
+        } else openSection(destination)
     }
     val channelLibraryStore = remember(appContext, activeProfile) { ChannelLibraryStore(appContext, activeProfile) }
     // Migrate older entries that stored Xtream get.php credentials as an M3U URL.
@@ -677,7 +693,7 @@ fun Alin8KApp() {
                 if (subscriptionStore.save(updated)) {
                     subscriptions = updated
                     showPhonePairing = false
-                    selected = "Paramètres"
+                    openSection("Paramètres")
                 } else {
                     android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك. بيانات التخزين المشفّر غير متاحة؛ لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
                 }
@@ -946,7 +962,7 @@ fun Alin8KApp() {
                 }
                 Spacer(Modifier.width(12.dp))
                 Button(
-                    onClick = { selected = "Paramètres"; showAdd = true },
+                    onClick = { openSection("Paramètres"); showAdd = true },
                     colors = ButtonDefaults.buttonColors(containerColor = themeAccent(selectedTheme), contentColor = Color(0xFF111111)),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
@@ -1143,14 +1159,14 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
                         },
-                        onOpenSearch = { selected = "Recherche" }
+                        onOpenSearch = { openSection("Recherche") }
                     )
                     "Ma Bibliothèque" -> LibraryHubPage(
                         favoritesCount = favoriteChannels.count { !kidsModeEnabled || !isAdultContent(it) },
                         recentCount = recentChannels.count { !kidsModeEnabled || !isAdultContent(it) },
-                        onOpenFavorites = { selected = "Favoris" },
-                        onOpenRecent = { selected = "Récemment vus" },
-                        onOpenSettings = { selected = "Paramètres" }
+                        onOpenFavorites = { openSection("Favoris") },
+                        onOpenRecent = { openSection("Récemment vus") },
+                        onOpenSettings = { openSection("Paramètres") }
                     )
                     "Jeux & Divertissement" -> GamesCenterPage()
                     "Recherche" -> GlobalSearchPage(
@@ -1171,14 +1187,14 @@ fun Alin8KApp() {
                             playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
-                        onBrowse = { selected = "TV en direct" })
+                        onBrowse = { openSection("TV en direct") })
                     "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.History,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> recentChannels = recentChannels.filterNot { it.url == channel.url } },
-                        onBrowse = { selected = "TV en direct" },
+                        onBrowse = { openSection("TV en direct") },
                         activeProfile = activeProfile)
                     "TV en direct" -> ChannelsPage(activeChannels.filter { it.mediaKind == "live" }, subscriptions, loadingChannels, channelError,
                         favorites = favoriteChannels.map { it.url }.toSet(),
@@ -1445,7 +1461,7 @@ fun Alin8KApp() {
                             parentalPinHash = upgradedPin
                             parentalPrefs.edit().putString("pin_hash", upgradedPin).apply()
                         }
-                        selected = destination
+                        openSection(destination)
                         pendingProtectedSection = null
                         pinInput = ""
                     } else pinError = "Code PIN incorrect."
@@ -1483,6 +1499,7 @@ fun Alin8KApp() {
                         activeProfile = target
                         profilePrefs.edit().putString("active_profile", target).apply()
                         selected = "Accueil"
+                        sectionHistory = emptyList()
                         pendingProfileSwitch = null
                         profileSwitchPin = ""
                     } else profileSwitchError = "رمز PIN غير صحيح."
