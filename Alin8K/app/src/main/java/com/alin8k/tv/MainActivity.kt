@@ -4062,7 +4062,7 @@ internal fun channelMatchesSection(channel: TvChannel, section: String): Boolean
         "Films" -> if (channel.mediaKind == "movie") return true
         "Séries" -> if (channel.mediaKind == "series_episode") return true
     }
-    val value = "${channel.category} ${channel.name}".lowercase(Locale.ROOT)
+    val value = listOf(channel.category, channel.name, channel.groupName.orEmpty(), channel.episodeTitle.orEmpty()).joinToString(" ").lowercase(Locale.ROOT)
     val terms = when (section) {
         "Films" -> listOf("movie", "movies", "film", "films", "vod", "cinema", "cinéma", "فيلم", "أفلام", "سينما")
         "Séries" -> listOf("series", "serial", "season", "episode", "مسلسل", "مسلسلات", "séries", "دراما")
@@ -4514,11 +4514,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = if (title == "Films") Modifier.fillMaxWidth(.52f).height(38.dp) else Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            singleLine = true, shape = if (title == "Films") RoundedCornerShape(18.dp) else RoundedCornerShape(0.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            singleLine = true, shape = RoundedCornerShape(0.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
-                focusedContainerColor = if (title == "Films") Color(0x55302A20) else Color(0x44101827), unfocusedContainerColor = if (title == "Films") Color(0x33302A20) else Color(0x22101827),
+                focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
             ),
@@ -4529,8 +4529,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 "Jeunesse" -> "Rechercher un programme jeunesse…"
                 "Ramadan" -> "Rechercher dans les programmes…"
                 else -> "Rechercher…"
-            }, color = Muted, fontSize = if (title == "Films") 10.sp else 13.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(if (title == "Films") 16.dp else 22.dp)) })
+            }, color = Muted, fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp)) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
