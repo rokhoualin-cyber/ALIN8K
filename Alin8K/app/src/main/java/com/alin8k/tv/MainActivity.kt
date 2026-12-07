@@ -524,7 +524,7 @@ fun Alin8KApp() {
         mutableStateOf(uiPreferences.getBoolean("cinema_background_auto_rotate", true))
     }
     var backgroundRotationSeconds by rememberSaveable {
-        mutableIntStateOf(uiPreferences.getInt("cinema_background_rotation_seconds", 30).coerceIn(30, 60))
+        mutableIntStateOf(60)
     }
     var screensaverEnabled by rememberSaveable {
         mutableStateOf(uiPreferences.getBoolean("screensaver_enabled", true))
@@ -564,10 +564,10 @@ fun Alin8KApp() {
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
-    LaunchedEffect(selected, appInForeground, backgroundAutoRotate, backgroundRotationSeconds) {
-        if (backgroundAutoRotate && selected in setOf("Accueil", "TV en direct", "Films", "Séries") && appInForeground) {
+    LaunchedEffect(selected, appInForeground, backgroundAutoRotate) {
+        if (backgroundAutoRotate && selected == "Accueil" && appInForeground) {
             while (true) {
-                delay(backgroundRotationSeconds.coerceIn(30, 60) * 1_000L)
+                delay(60_000L)
                 selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
                 uiPreferences.edit()
                     .putInt("cinema_background_index", selectedBackgroundIndex)
@@ -1085,7 +1085,7 @@ fun Alin8KApp() {
                             selectedTheme = backup.selectedTheme.takeIf { it in themeNames } ?: "GOLDEN CINEMA"
                             selectedBackgroundIndex = backup.backgroundIndex.coerceIn(cinemaBackgrounds.indices)
                             backgroundAutoRotate = backup.backgroundAutoRotate
-                            backgroundRotationSeconds = if (backup.backgroundRotationSeconds == 30) 30 else 60
+                            backgroundRotationSeconds = 60
                             screensaverEnabled = backup.screensaverEnabled
                             screensaverTimeoutMinutes = backup.screensaverTimeoutMinutes.coerceIn(1, 30)
                             notificationsEnabled = backup.notificationsEnabled
@@ -1102,7 +1102,7 @@ fun Alin8KApp() {
                         backgroundAutoRotate = backgroundAutoRotate,
                         onBackgroundAutoRotateChange = { enabled -> backgroundAutoRotate = enabled; uiPreferences.edit().putBoolean("cinema_background_auto_rotate", enabled).apply() },
                         backgroundRotationSeconds = backgroundRotationSeconds,
-                        onBackgroundRotationSecondsChange = { seconds -> backgroundRotationSeconds = seconds; uiPreferences.edit().putInt("cinema_background_rotation_seconds", seconds).apply() },
+                        onBackgroundRotationSecondsChange = { backgroundRotationSeconds = 60; uiPreferences.edit().putInt("cinema_background_rotation_seconds", 60).apply() },
                         defaultSubscriptionId = selectedSubscriptionId,
                         profiles = profiles, activeProfile = activeProfile,
                         onSwitchProfile = { name ->
@@ -1390,10 +1390,13 @@ fun Alin8KApp() {
     if (showSectionDirectory) {
         val navigationGroups = listOf(
             "1 • TV & CINÉMA" to listOf("TV en direct", "Films", "Séries"),
-            "2 • SPORT & DÉCOUVERTE" to listOf("Sport", "Alertes sportives", "Musique", "Documentaires", "Jeunesse", "Ramadan", "Coran"),
-            "3 • EXPLORER & DIVERTIR" to listOf("Explorer", "Recherche", "AI CINEMA", "Jeux & Divertissement", "Watch Party"),
-            "4 • MON ESPACE" to listOf("Ma Bibliothèque"),
-            "5 • OUTILS & PROTECTION" to listOf("Paramètres")
+            "2 • SPORT" to listOf("Sport", "Alertes sportives"),
+            "3 • EXPLORER & RECHERCHE" to listOf("Explorer", "Recherche", "AI CINEMA"),
+            "4 • DIVERTISSEMENT" to listOf("Jeux & Divertissement", "Watch Party"),
+            "5 • MON ESPACE" to listOf("Ma Bibliothèque", "Favoris", "Récemment vus"),
+            "6 • FAMILLE & CULTURE" to listOf("Jeunesse", "Documentaires", "Ramadan", "Coran"),
+            "7 • AUDIO" to listOf("Musique"),
+            "8 • PARAMÈTRES & PROTECTION" to listOf("Paramètres")
         )
         AlertDialog(
             onDismissRequest = { showSectionDirectory = false },
@@ -2779,13 +2782,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 }
                 Switch(checked = backgroundAutoRotate, onCheckedChange = onBackgroundAutoRotateChange)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("الفاصل الزمني", color = Muted, fontSize = 11.sp)
-                FilterChip(selected = backgroundRotationSeconds == 30, onClick = { onBackgroundRotationSecondsChange(30) },
-                    label = { Text("30 ثانية") })
-                FilterChip(selected = backgroundRotationSeconds == 60, onClick = { onBackgroundRotationSecondsChange(60) },
-                    label = { Text("60 ثانية") })
-            }
+            Text("تتغير الخلفية تلقائياً كل 60 ثانية، داخل الشاشة الرئيسية فقط.",
+                color = Muted, fontSize = 10.sp)
         }
 
 
