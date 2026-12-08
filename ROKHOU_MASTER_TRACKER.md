@@ -124,3 +124,14 @@ This section supersedes earlier tracker statements that described the QR impleme
 - Commit `c6c982855f13b7bcaee566e26a5a00bca62344cb`: corrected the Worker README to match the inspected Android HTTPS client integration and clearly separate source presence from deployed/real-device verification.
 - GitHub Actions did not start automatically for these connector-created commits (no workflow run is associated with the latest commit). Therefore no new test or APK build is claimed for this checkpoint. The latest verified CI result remains the earlier run recorded above, for an earlier source state.
 - Next required action is to run the branch validation workflow through GitHub Actions, then inspect test logs and artifacts. Real cross-network QR, deployed Worker version, playback, and signed update compatibility remain open release gates.
+
+
+## CI wiring and validation checkpoint — 2026-12-08
+
+- Updated `.github/workflows/android-apk.yml` so the isolated repair branch is included in push validation and pull requests targeting `main` can run the same validation job. The release-signing job remains restricted to pushes on `main`; the repair PR is draft and has not been merged.
+- Opened draft validation PR #6: `https://github.com/rokhoualin-cyber/ALIN8K/pull/6`. It is for validation only; do not merge before all release gates pass.
+- GitHub Actions run `48157976355` (pull_request) and run `48157954747` (push) both reached the Cloudflare regression-test step successfully. At the time of this checkpoint, both were still running `gradle -p Alin8K lintDebug testDebugUnitTest assembleDebug`; no APK artifact was yet available.
+- An earlier push run `48157757217` was cancelled when a newer commit superseded it; it is not a successful build.
+- The Cloudflare Node test step is green in both current runs. Android lint/unit tests/assembly and source-package upload are not yet confirmed.
+- Worker deployment and the external workers.dev endpoint could not be verified through the available page inspection. Real cross-network QR transfer, subscription import/playback, and release-signature compatibility remain unverified.
+- Current PR is draft and unmerged. Do not merge, publish a release, or instruct the user to uninstall the installed app based on these checks.
