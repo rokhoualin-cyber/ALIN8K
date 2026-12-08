@@ -734,35 +734,41 @@ fun Alin8KApp() {
     var showAdd by remember { mutableStateOf(false) }
     var showPhonePairing by remember { mutableStateOf(false) }
     var phonePairingUrl by remember { mutableStateOf<String?>(null) }
-    var phonePairingServerReady by remember { mutableStateOf(false) }
-    val phonePairingServer = remember(appContext) { PhoneSubscriptionServer() }
-    DisposableEffect(phonePairingServer) {
-        phonePairingServerReady = runCatching {
-            phonePairingServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-            true
-        }.getOrDefault(false)
-        onDispose {
-            phonePairingServerReady = false
-            phonePairingServer.stop()
-        }
-    }
-    LaunchedEffect(phonePairingServer, activeProfile) {
-        while (true) {
-            val received = phonePairingServer.takePending()
-            if (received != null) {
-                val nextId = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1
-                val newItem = Subscription(nextId, received.name, received.type, received.address,
-                    received.username, received.password, "وصل من الهاتف • بانتظار التحقق")
-                val updated = subscriptions + newItem
-                if (subscriptionStore.save(updated)) {
-                    subscriptions = updated
-                    showPhonePairing = false
-                    openSection("Paramètres")
-                } else {
-                    android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك. بيانات التخزين المشفّر غير متاحة؛ لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+    var remotePairingSession by remember { mutableStateOf<RemotePairingSession?>(null) }
+    LaunchedEffect(showPhonePairing, remotePairingSession, activeProfile) {
+        val pairing = remotePairingSession
+        if (showPhonePairing && pairing != null) {
+            while (showPhonePairing && System.currentTimeMillis() < pairing.expiresAt) {
+                try {
+                    val received = RemotePairingClient.poll(pairing)
+                    if (received != null) {
+                        val nextId = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1
+                        val updated = subscriptions + received.copy(id = nextId)
+                        if (subscriptionStore.save(updated)) {
+                            subscriptions = updated
+                            showPhonePairing = false
+                            remotePairingSession = null
+                            phonePairingUrl = null
+                            openSection("Paramètres")
+                            android.widget.Toast.makeText(appContext, "تم استقبال الاشتراك وحفظه بنجاح.", android.widget.Toast.LENGTH_LONG).show()
+                        } else {
+                            android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك في التخزين المشفّر. أعد المحاولة.", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                        break
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Retry transient network errors until this short-lived QR session expires.
                 }
+                delay(2_000)
             }
-            delay(600)
+            if (showPhonePairing && System.currentTimeMillis() >= pairing.expiresAt) {
+                showPhonePairing = false
+                remotePairingSession = null
+                phonePairingUrl = null
+                android.widget.Toast.makeText(appContext, "انتهت صلاحية رمز QR. أنشئ رمزاً جديداً.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
     var editing by remember { mutableStateOf<Subscription?>(null) }
@@ -1133,19 +1139,18 @@ fun Alin8KApp() {
                         },
                         onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
                         onAdd = { showAdd = true }, onAddFromPhone = {
-                            if (!phonePairingServerReady) {
-                                android.widget.Toast.makeText(appContext,
-                                    "تعذر تشغيل خدمة الربط. أغلق التطبيق وأعد فتحه، وتأكد من عدم استخدام المنفذ من تطبيق آخر.",
-                                    android.widget.Toast.LENGTH_LONG).show()
-                            } else {
-                                val pairingUrl = phonePairingServer.newPairingUrl()
-                                if (pairingUrl == null) {
-                                    android.widget.Toast.makeText(appContext,
-                                        "لم يتم العثور على عنوان Wi-Fi للتلفاز. تأكد من اتصاله بنفس الشبكة ثم أعد المحاولة.",
-                                        android.widget.Toast.LENGTH_LONG).show()
-                                } else {
-                                    phonePairingUrl = pairingUrl
+                            scope.launch {
+                                try {
+                                    val pairing = RemotePairingClient.createSession()
+                                    remotePairingSession = pairing
+                                    phonePairingUrl = pairing.phoneUrl
                                     showPhonePairing = true
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(appContext,
+                                        "تعذر إنشاء رمز QR عبر الإنترنت. تحقق من اتصال التلفاز وخدمة الربط ثم أعد المحاولة.",
+                                        android.widget.Toast.LENGTH_LONG).show()
                                 }
                             }
                         },
@@ -1608,7 +1613,11 @@ fun Alin8KApp() {
             textContentColor = Color.White
         )
     }
-    if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
+    if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = {
+        showPhonePairing = false
+        remotePairingSession = null
+        phonePairingUrl = null
+    })
     if (showThemePicker) ThemeSelectionDialog(selectedTheme = selectedTheme, onSelect = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply(); showThemePicker = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
         val updated = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
