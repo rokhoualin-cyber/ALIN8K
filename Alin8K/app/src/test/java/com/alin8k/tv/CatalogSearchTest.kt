@@ -40,6 +40,20 @@ class CatalogSearchTest {
     }
 
     @Test
+    fun adultChannelDetectionCoversEnglishAndFrenchLabels() {
+        val adultLabels = listOf("Adult TV", "Canal Erotique", "Hentai Zone", "NSFW")
+        adultLabels.forEach { label ->
+            assertTrue(label, isAdultContent(TvChannel(name = label, url = "https://example.test/$label")))
+        }
+    }
+
+    @Test
+    fun adultChannelDetectionDoesNotBlockOrdinaryNamesContaining18() {
+        val ordinary = TvChannel(name = "Canal 18e édition", url = "https://example.test/ordinary", category = "Famille")
+        assertFalse(isAdultContent(ordinary))
+    }
+
+    @Test
     fun m3uParserKeepsQuotedMetadataAndCommasInChannelNames() {
         val playlist = """
             #EXTM3U
