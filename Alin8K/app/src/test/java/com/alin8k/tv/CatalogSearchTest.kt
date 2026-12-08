@@ -53,6 +53,17 @@ class CatalogSearchTest {
         assertFalse(isAdultContent(ordinary))
     }
 
+
+    @Test
+    fun adultChannelProtectionFiltersFavoritesAndHistoryWhenKidsModeIsOff() {
+        val adult = TvChannel(name = "Adult TV", url = "https://example.test/adult")
+        val family = TvChannel(name = "Family News", url = "https://example.test/family")
+        val savedItems = listOf(adult, family)
+
+        assertEquals(listOf(family), filterAdultChannels(savedItems, hideAdultChannels = true))
+        assertEquals(savedItems, filterAdultChannels(savedItems, hideAdultChannels = false))
+    }
+
     @Test
     fun m3uParserKeepsQuotedMetadataAndCommasInChannelNames() {
         val playlist = """
