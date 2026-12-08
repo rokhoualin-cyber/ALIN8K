@@ -202,7 +202,7 @@ private val filmBackgrounds = listOf(
     CinemaBackground("FILM PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("MOVIE REEL", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("CINEMA HALL", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
-    CinemaBackground("SCREENING ROOM", "https://images.unsplash.com/photo-1440404653325-ab127d49 이?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+    CinemaBackground("SCREENING ROOM", "https://images.unsplash.com/photo-1440404653325-ab127d49?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
 )
 private val liveTvBackgrounds = listOf(
     CinemaBackground("LIVE BROADCAST", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
