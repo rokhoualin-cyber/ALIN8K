@@ -4,7 +4,7 @@ name: Build ROKHOU Release APK
 
 on:
   push:
-    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit ]
+    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit, repair/rokhou-cinema-cleanup-20261208 ]
     paths-ignore:
       - 'ROKHOU_MASTER_TRACKER.md'
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   validate-feature-branch:
-    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit'
+    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit' || github.ref == 'refs/heads/repair/rokhou-cinema-cleanup-20261208'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
