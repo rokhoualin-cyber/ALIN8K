@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,7 +74,7 @@ private fun RokhouCinemaApp() {
                             Text("C I N E M A", color = Color.White, fontSize = 10.sp, letterSpacing = 4.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                            Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
                             Text("Wi-Fi  •  ●", color = Color(0xFFB7DCC7), fontSize = 12.sp)
                         }
                     }
