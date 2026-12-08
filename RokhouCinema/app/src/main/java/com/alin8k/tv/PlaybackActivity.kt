@@ -464,7 +464,7 @@ class PlaybackActivity : ComponentActivity() {
                                     players.first().playWhenReady = true
                                     playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne précédente"
                                 }
-                            }, enabled = queueUrls.isNotEmpty() && queueIndex > 0) { Text("⏮ السابقة") }
+                            }, enabled = queueUrls.isNotEmpty() && queueIndex > 0) { Text("⏮ Précédente") }
                             OutlinedButton(onClick = {
                                 if (queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) {
                                     queueIndex++
@@ -479,12 +479,12 @@ class PlaybackActivity : ComponentActivity() {
                                     players.first().playWhenReady = true
                                     playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne suivante"
                                 }
-                            }, enabled = queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) { Text("التالية ⏭") }
+                            }, enabled = queueUrls.isNotEmpty() && queueIndex < queueUrls.lastIndex) { Text("Suivante ⏭") }
                         }
                     }
                     if (!movieMode) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
-                            Button(onClick = { finish() }) { Text("رجوع للقائمة") }
+                            Button(onClick = { finish() }) { Text("Retour à la liste") }
                         }
                     }
                 }
