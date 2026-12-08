@@ -1169,9 +1169,11 @@ fun Alin8KApp() {
                                     showPhonePairing = true
                                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                     throw cancelled
-                                } catch (_: Exception) {
+                                } catch (error: Exception) {
+                                    val reason = error.message?.takeIf { it.isNotBlank() }
+                                        ?: error.javaClass.simpleName
                                     android.widget.Toast.makeText(appContext,
-                                        "تعذر إنشاء رمز QR عبر الإنترنت. تحقق من اتصال التلفاز وخدمة الربط ثم أعد المحاولة.",
+                                        "Échec du jumelage QR : $reason",
                                         android.widget.Toast.LENGTH_LONG).show()
                                 }
                             }
