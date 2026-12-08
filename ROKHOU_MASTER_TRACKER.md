@@ -34,7 +34,7 @@
 ## Repair queue (single ordered list)
 - [ ] R1 — Inspect current main + branding diffs and select the correct approved branding source without changing the agreed home layout.
 - [x] R2 — New profiles start with no whole-section locks; legacy whole-section lock values are ignored on load. Parental settings expose one PIN-protected switch for adult channels only, and adult filtering applies to the active catalogue, Home recent items, favorites, and history. Kids Mode continues to filter adult channels too.
-- [ ] R3 (tests added, CI pending) — Added English/French adult-label and ordinary “18e édition” false-positive regression tests. Broader provider-label coverage and CI verification remain.
+- [x] R3 (baseline regression tests) — Added English/French adult-label and ordinary “18e édition” false-positive tests; lint, unit tests, and debug assembly passed in CI. Broader provider-label coverage remains.
 - [ ] R4 — Complete internet QR transfer integration using the deployed Worker/Durable Object endpoint; keep local Wi-Fi only as an explicitly labelled fallback until cloud transfer is verified.
 - [ ] R5 — Add tests for subscription parsing/validation, encrypted persistence/migration, PIN/profile isolation, and failure recovery.
 - [ ] R6 — Review playback/catalog loading and TV remote navigation for lifecycle, cancellation, empty/error states, and stream handoff.
@@ -47,7 +47,7 @@
 - Adult-channel-only parental PIN filter committed: `4463d89ebe6ae3f161e33ab517184c47b9586e94`; legacy whole-section lock migration committed: `45dc84742f78c0f237fc9c5f9fe54243f67005ed`.
 - The Cloudflare Worker/DO backend code exists, but the Android app still calls only the local NanoHTTPD server; Worker deployment URL and app-side HTTPS session/polling integration remain outstanding.
 - Workflow now ignores tracker-only commits so updating this single file does not cancel code validation.
-- Updated CI workflow to validate this repair branch on push; latest validation is pending.
+- Updated CI workflow to validate this repair branch on push. Run `48118924259` completed successfully: lint, unit tests, debug assembly, and validation APK upload all passed.
 - This tracker file is the single consolidated audit artifact.
 - Record each repair here with commit SHA, files changed, test commands/results, and remaining limitations.
 
@@ -62,12 +62,21 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - The local pairing server uses plain HTTP and requires the phone to be on the same Wi-Fi/LAN. It has a 10-minute token and a bounded 20-item queue, but credentials are not protected by TLS in transit. Keep this explicitly labelled as LAN-only; do not describe it as secure internet transfer.
 - The active Android project keeps the package identity `com.alin8k.tv` and has a release signing configuration populated from environment variables. The release workflow currently maps the store password to the key password; this is only safe if the keystore was created with identical passwords. Verify against the actual keystore metadata/configuration before relying on that assumption.
 - Adult-channel detection is a keyword heuristic over channel name/category/group. It now covers the tested Arabic, English and French labels, but cannot guarantee classification of opaque provider labels or every language. Maintain a visible limitation and expand regression tests with real, sanitized provider labels.
-- Latest branch validation run `48118924259` was still in progress at the time of this audit; the Android validation step had started, but no pass/fail result or validation APK upload was yet confirmed. No release APK was produced by this feature-branch run (the release job is main-only).
+- Latest confirmed branch validation run `48118924259` completed successfully. The `validate-feature-branch` job passed, and artifact `ROKHOU-validation-debug-APK` was uploaded. The release job was skipped because release builds are main-only; this run did not produce a signed release APK.
 
 ## Current blockers before one-file project delivery
 
-1. Complete and pass the active branch Android lint + unit tests + debug assembly.
+1. Active branch Android lint + unit tests + debug assembly passed in run `48118924259`; repeat after the source-package workflow change.
 2. Finish the subscription/security and playback error-path audit; add tests where safe before changing behavior.
 3. Decide how to package the duplicate root-level `app/` reference tree without mixing it into the active Android module.
 4. Integrate the Android client with the deployed Cloudflare Worker endpoint and verify one-time submission/polling end-to-end; this requires a real deployed HTTPS Worker URL and a successful device test.
 5. Run a signed release build on the approved source, verify APK signature certificate and versionCode against the installed app, and package the complete project tree as one ZIP only after validation.
+
+
+## Follow-up verification — 2026-12-08
+
+- Recursive Git tree inspection returned 76 entries with no truncation. The active Android Gradle project is `Alin8K/`; root `app/` contains only two older Kotlin source files and is not a Gradle build root. These files are preserved separately as `legacy-reference/root-app/` in the single source ZIP and are not copied into the active module.
+- Added a feature-branch workflow step to package the complete source tree into one ZIP artifact named `ROKHOU-CINEMA-FULL-PROJECT.zip`. It includes the active Android project, Cloudflare Worker source/configuration, documentation, workflow, and a clearly labelled legacy reference. The package workflow has not yet been run; its artifact must be verified in the next CI result.
+- Confirmed CI run `48118924259` passed `lintDebug`, `testDebugUnitTest`, and `assembleDebug`, and uploaded the validation APK artifact. This is not a signed release build and does not prove install-over-existing compatibility.
+- Confirmed Cloudflare Worker backend is present but Android internet pairing remains unintegrated; LAN pairing remains the only connected Android flow.
+- Remaining release/device gates: verify key-password configuration and installed-app signing certificate match, run signed release build, and test playback, QR transfer, and remote navigation on actual devices/providers.
