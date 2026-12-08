@@ -254,7 +254,9 @@ f.onsubmit=async e=>{
       return new Response(page, {
         headers: {
           "content-type": "text/html; charset=utf-8",
-          "cache-control": "no-store"
+          "cache-control": "no-store",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff"
         }
       });
     }
