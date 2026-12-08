@@ -1,5 +1,36 @@
 
 const TTL = 10 * 60 * 1000;
+const MAX_SUBMISSION_BYTES = 16 * 1024;
+
+async function readLimitedBody(request, limit) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > limit) throw new RangeError("body_too_large");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new RangeError("body_too_large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const joined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(joined);
+}
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -86,13 +117,22 @@ export default {
     }
 
     if (request.method === "POST" && u.pathname === "/api/submit") {
+      if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+        return json({ error: "json_required" }, 415);
+      }
+      let body;
+      try {
+        body = await readLimitedBody(request, MAX_SUBMISSION_BYTES);
+      } catch (error) {
+        return json({ error: error instanceof RangeError ? "body_too_large" : "invalid_body" }, error instanceof RangeError ? 413 : 400);
+      }
       return stub.fetch(
         "https://do/submit?token=" +
         encodeURIComponent(u.searchParams.get("token") || ""),
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: await request.text()
+          body
         }
       );
     }
@@ -226,9 +266,11 @@ f.onsubmit=async e=>{
 
       let x;
       try {
-        x = await request.json();
-      } catch {
-        return json({ error: "invalid_json" }, 400);
+        const raw = await readLimitedBody(request, MAX_SUBMISSION_BYTES);
+        x = JSON.parse(raw);
+        if (!x || typeof x !== "object" || Array.isArray(x)) throw new Error("invalid_object");
+      } catch (error) {
+        return json({ error: error instanceof RangeError ? "body_too_large" : "invalid_json" }, error instanceof RangeError ? 413 : 400);
       }
 
       const name = String(x.name || "").trim().slice(0, 80);
@@ -237,11 +279,20 @@ f.onsubmit=async e=>{
       const username = String(x.username || "").trim().slice(0, 256);
       const password = String(x.password || "").slice(0, 256);
 
+      let parsedAddress;
+      try {
+        parsedAddress = new URL(address);
+      } catch {
+        return json({ error: "invalid_subscription" }, 400);
+      }
       if (
         !name ||
         !address ||
         !["Xtream", "Stalker", "M3U", "M3U8"].includes(type) ||
-        !/^https?:\/\//i.test(address)
+        !["http:", "https:"].includes(parsedAddress.protocol) ||
+        !parsedAddress.hostname ||
+        parsedAddress.username ||
+        parsedAddress.password
       ) {
         return json({ error: "invalid_subscription" }, 400);
       }
