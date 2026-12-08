@@ -113,3 +113,14 @@ This section supersedes earlier tracker statements that described the QR impleme
 - Added a Cloudflare Durable Object regression test confirming that an `M3U8` submission is returned to the TV as `M3U`. Commit: `9c5e7076a8228222405b9b27a8364f6eaf11c8ae`.
 - Not yet verified: whether the currently deployed Worker is running this exact source, successful real phone-to-TV transfer over two different networks, real subscription playback, and release signing compatibility with the APK installed on the user's device. Do not claim these tests passed until evidence is collected.
 - Next checks: run the branch workflow (Node pairing tests, Android lint/unit tests/debug assembly, source ZIP packaging), inspect the resulting logs/artifacts, then test the deployed Worker and real cross-network QR flow.
+
+
+## Repair branch checkpoint — 2026-12-08
+
+- Active branch: `repair/rokhou-cinema-cleanup-20261208`.
+- Preservation branch: `backup/rokhou-before-repair-20261208`.
+- Branch comparison against `fix/rokhou-master-audit`: 3 commits ahead, 0 behind; only the tracker, Worker README, and Worker regression test changed in this checkpoint. No Android application source or user data schema was changed.
+- Commit `9c5e7076a8228222405b9b27a8364f6eaf11c8ae`: added an M3U8-to-M3U pairing regression test.
+- Commit `c6c982855f13b7bcaee566e26a5a00bca62344cb`: corrected the Worker README to match the inspected Android HTTPS client integration and clearly separate source presence from deployed/real-device verification.
+- GitHub Actions did not start automatically for these connector-created commits (no workflow run is associated with the latest commit). Therefore no new test or APK build is claimed for this checkpoint. The latest verified CI result remains the earlier run recorded above, for an earlier source state.
+- Next required action is to run the branch validation workflow through GitHub Actions, then inspect test logs and artifacts. Real cross-network QR, deployed Worker version, playback, and signed update compatibility remain open release gates.
