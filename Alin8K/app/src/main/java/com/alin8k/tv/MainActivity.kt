@@ -107,6 +107,9 @@ internal fun isAdultContent(channel: TvChannel): Boolean {
     return latin.containsMatchIn(searchable) || arabicTerms.any { raw.contains(it) }
 }
 
+internal fun filterAdultChannels(channels: List<TvChannel>, hideAdultChannels: Boolean): List<TvChannel> =
+    if (hideAdultChannels) channels.filterNot(::isAdultContent) else channels
+
 internal fun channelCountry(channel: TvChannel): String {
     // Xtream providers usually put the country in category_name; M3U providers
     // often put it in group-title. Include the group name as a further clue.
@@ -616,7 +619,11 @@ fun Alin8KApp() {
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
     var parentalPinHash by rememberSaveable { mutableStateOf(parentalPrefs.getString("pin_hash", null)) }
-    var protectedSections by remember { mutableStateOf(parentalPrefs.getStringSet("locked_sections", emptySet()).orEmpty().toSet()) }
+    // Migrate legacy whole-section locks away: parental protection is adult-channel-only.
+    var protectedSections by remember {
+        mutableStateOf(parentalPrefs.getStringSet("locked_sections", emptySet()).orEmpty()
+            .filter { it == "ADULT_CHANNELS" }.toSet())
+    }
     var pendingProtectedSection by rememberSaveable { mutableStateOf<String?>(null) }
     var pinInput by rememberSaveable { mutableStateOf("") }
     var pinError by rememberSaveable { mutableStateOf<String?>(null) }
@@ -657,8 +664,9 @@ fun Alin8KApp() {
     }
     // Each family profile owns a separate encrypted subscription store.
     val subscriptionStore = remember(appContext, activeProfile) { SubscriptionStore(appContext, activeProfile) }
+    // Whole-section profile locks are retired: parental protection is adult-channel-only.
     var profileLockedSections by remember(activeProfile) {
-        mutableStateOf(profileAccessStore.loadLockedSections(activeProfile))
+        mutableStateOf(emptySet<String>())
     }
     var kidsModeEnabled by remember(activeProfile) {
         mutableStateOf(profilePrefs.getBoolean("kids_mode:$activeProfile", false))
@@ -759,10 +767,12 @@ fun Alin8KApp() {
     }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
-    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, kidsModeEnabled), emptyList()) {
+    val adultChannelsLocked = "ADULT_CHANNELS" in protectedSections
+    val hideAdultChannels = kidsModeEnabled || adultChannelsLocked
+    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, hideAdultChannels), emptyList()) {
         val selectedSource = if (selectedSubscriptionId == 0) channels
             else channels.filter { it.sourceId == selectedSubscriptionId }
-        if (kidsModeEnabled) selectedSource.filterNot(::isAdultContent) else selectedSource
+        filterAdultChannels(selectedSource, hideAdultChannels)
     }
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
@@ -1204,15 +1214,15 @@ fun Alin8KApp() {
                     "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = recentChannels.filter { !kidsModeEnabled || !isAdultContent(it) }.take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = filterAdultChannels(recentChannels, hideAdultChannels).take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "AI CINEMA" -> AiCinemaPage(
                         channels = activeChannels.filter { it.mediaKind == "movie" || it.mediaKind == "series_episode" },
-                        recentChannels = recentChannels,
-                        favoriteChannels = favoriteChannels,
+                        recentChannels = filterAdultChannels(recentChannels, hideAdultChannels),
+                        favoriteChannels = filterAdultChannels(favoriteChannels, hideAdultChannels),
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
@@ -1220,8 +1230,8 @@ fun Alin8KApp() {
                         onOpenSearch = { openSection("Recherche") }
                     )
                     "Ma Bibliothèque" -> LibraryHubPage(
-                        favoritesCount = favoriteChannels.count { !kidsModeEnabled || !isAdultContent(it) },
-                        recentCount = recentChannels.count { !kidsModeEnabled || !isAdultContent(it) },
+                        favoritesCount = filterAdultChannels(favoriteChannels, hideAdultChannels).size,
+                        recentCount = filterAdultChannels(recentChannels, hideAdultChannels).size,
                         onOpenFavorites = { openSection("Favoris") },
                         onOpenRecent = { openSection("Récemment vus") },
                         onOpenSettings = { openSection("Paramètres") }
@@ -1229,7 +1239,7 @@ fun Alin8KApp() {
                     "Jeux & Divertissement" -> GamesCenterPage()
                     "Recherche" -> GlobalSearchPage(
                         channels = activeChannels,
-                        favorites = favoriteChannels.map { it.url }.toSet(),
+                        favorites = filterAdultChannels(favoriteChannels, hideAdultChannels).map { it.url }.toSet(),
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
                                 else listOf(channel) + favoriteChannels
@@ -1239,14 +1249,14 @@ fun Alin8KApp() {
                             playChannel(appContext, channel, activeChannels, activeProfile)
                         }
                     )
-                    "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.Favorite,
+                    "Favoris" -> ChannelLibraryPage("Favoris", filterAdultChannels(favoriteChannels, hideAdultChannels), Icons.Default.Favorite,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
                         onBrowse = { openSection("TV en direct") })
-                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.History,
+                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", filterAdultChannels(recentChannels, hideAdultChannels), Icons.Default.History,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
@@ -2703,27 +2713,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                             })
                     }
                 }
-                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة تبقى محمية برمز الوالدين.",
+                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. حماية قنوات البالغين تبقى مستقلة عن الملفات.",
                     color = Muted, fontSize = 11.sp)
-                Text("قفل محتوى هذا الملف • " + activeProfile,
-                    color = Color.White, fontWeight = FontWeight.SemiBold)
-                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(section, color = Color.White, fontSize = 12.sp)
-                            Text(if (section in profileLockedSections) "مقفل برمز الوالدين" else "مسموح",
-                                color = Muted, fontSize = 10.sp)
-                        }
-                        Switch(
-                            checked = section in profileLockedSections,
-                            onCheckedChange = { enabled ->
-                                profilePinTarget = ("PROFILE:" + section) to enabled
-                                profilePinInput = ""
-                                profilePinError = null
-                            }
-                        )
-                    }
-                }
+                Text("الحماية الأبوية مستقلة عن الملف الشخصي وتقتصر على قنوات البالغين فقط.",
+                    color = Muted, fontSize = 11.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profiles) { profile ->
                         FilterChip(selected = activeProfile == profile, onClick = { onSwitchProfile(profile) },
@@ -2936,15 +2929,15 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         if (expanded == "security") {
             Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
-                Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour verrouiller les rubriques choisies.", color = Muted, fontSize = 11.sp)
+                Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour protéger les chaînes adultes.", color = Muted, fontSize = 11.sp)
                 Button(onClick = { pinCurrent = ""; pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
                     Icon(Icons.Default.Lock, contentDescription = null); Spacer(Modifier.width(7.dp))
                     Text(if (pinConfigured) "Changer le code PIN" else "Configurer le code PIN")
                 }
                 Text("Rubriques à protéger", color = Color.White, fontWeight = FontWeight.SemiBold)
-                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
+                listOf("ADULT_CHANNELS" to "Bloquer les chaînes adultes uniquement").forEach { (section, label) ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(section, color = Color.White, modifier = Modifier.weight(1f))
+                        Text(label, color = Color.White, modifier = Modifier.weight(1f))
                         Switch(
                             checked = section in lockedSections,
                             onCheckedChange = { enabled ->

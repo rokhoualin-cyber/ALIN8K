@@ -4,7 +4,9 @@ name: Build ROKHOU Release APK
 
 on:
   push:
-    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations ]
+    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit ]
+    paths-ignore:
+      - 'ROKHOU_MASTER_TRACKER.md'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,7 @@ concurrency:
 
 jobs:
   validate-feature-branch:
-    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations'
+    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,6 +29,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Cloudflare pairing regression tests
+        run: node --test cloudflare/rokhou-cinema-pairing/test/*.test.js
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -43,6 +53,33 @@ jobs:
           path: Alin8K/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Assemble one complete source project package
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/rokhou-project-package/ROKHOU-CINEMA"
+          mkdir -p "$stage/legacy-reference"
+          cp -a .github Alin8K cloudflare docs README.md ROKHOU_PROJECT.md ROKHOU_UPDATE_PLAN.md ROKHOU_MASTER_TRACKER.md "$stage/"
+          # Exclude machine-local Gradle/Kotlin caches and generated build outputs.
+          find "$stage/Alin8K" -type d \( -name .gradle -o -name .kotlin -o -name build \) -prune -exec rm -rf {} +
+          cp -a app "$stage/legacy-reference/root-app"
+          cat > "$stage/legacy-reference/README.md" <<'EOF'
+          # Legacy source reference
+          
+          The root-level app/ directory is an older, incomplete source snapshot. It is preserved here for reference only and is not part of the Android build.
+          The only active Android Gradle project is ../Alin8K/.
+          Do not copy these legacy files over the active app.
+          EOF
+          cd "$RUNNER_TEMP/rokhou-project-package"
+          zip -qr "$GITHUB_WORKSPACE/ROKHOU-CINEMA-FULL-PROJECT.zip" ROKHOU-CINEMA
+
+      - name: Upload complete source project package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROKHOU-CINEMA-FULL-PROJECT
+          path: ROKHOU-CINEMA-FULL-PROJECT.zip
+          if-no-files-found: error
+          retention-days: 30
 
   build:
     if: github.ref == 'refs/heads/main'
