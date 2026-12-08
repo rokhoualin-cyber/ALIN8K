@@ -616,7 +616,11 @@ fun Alin8KApp() {
     var showThemePicker by rememberSaveable { mutableStateOf(!appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getBoolean("theme_selected", false)) }
     val parentalPrefs = remember(appContext) { appContext.getSharedPreferences("alin8k_parental", android.content.Context.MODE_PRIVATE) }
     var parentalPinHash by rememberSaveable { mutableStateOf(parentalPrefs.getString("pin_hash", null)) }
-    var protectedSections by remember { mutableStateOf(parentalPrefs.getStringSet("locked_sections", emptySet()).orEmpty().toSet()) }
+    // Migrate legacy whole-section locks away: parental protection is adult-channel-only.
+    var protectedSections by remember {
+        mutableStateOf(parentalPrefs.getStringSet("locked_sections", emptySet()).orEmpty()
+            .filter { it == "ADULT_CHANNELS" }.toSet())
+    }
     var pendingProtectedSection by rememberSaveable { mutableStateOf<String?>(null) }
     var pinInput by rememberSaveable { mutableStateOf("") }
     var pinError by rememberSaveable { mutableStateOf<String?>(null) }
