@@ -51,7 +51,7 @@ class SplashActivity : Activity() {
             }
             val emblem = ImageView(this).apply {
                 // A missing or unreadable logo must never prevent the app from opening.
-                runCatching { setImageResource(R.drawable.ic_launcher_foreground) }
+                runCatching { setImageResource(R.drawable.rokhou_royal_logo) }
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Emblème ROKHOU CINEMA"
                 alpha = 0f
