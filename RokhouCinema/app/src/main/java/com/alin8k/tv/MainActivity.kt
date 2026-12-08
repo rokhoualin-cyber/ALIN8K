@@ -1852,6 +1852,22 @@ fun HomePage(
                             maxLines = 1)
                     }
                 }
+                var settingsFocused by remember { mutableStateOf(false) }
+                Box(
+                    Modifier.padding(top = 6.dp)
+                        .size(if (compact) 38.dp else 44.dp)
+                        .onFocusChanged { settingsFocused = it.isFocused }
+                        .clip(CircleShape)
+                        .background(if (settingsFocused) Color(0x332FC4FF) else Color(0x44101218))
+                        .border(1.dp, if (settingsFocused) Color(0xFF42C8FF) else Color.White.copy(alpha = .42f), CircleShape)
+                        .clickable { onSelect("Paramètres") }
+                        .focusable(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Settings, contentDescription = "Paramètres",
+                        tint = if (settingsFocused) Color(0xFF55CCFF) else Color.White,
+                        modifier = Modifier.size(if (compact) 19.dp else 22.dp))
+                }
             }
         }
     }
