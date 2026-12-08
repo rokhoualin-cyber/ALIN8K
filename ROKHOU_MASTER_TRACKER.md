@@ -33,13 +33,13 @@
 
 ## Repair queue (single ordered list)
 - [ ] R1 — Inspect current main + branding diffs and select the correct approved branding source without changing the agreed home layout.
-- [x] R2 — New profiles start with no whole-section locks; legacy whole-section lock values are ignored on load. Parental settings expose one PIN-protected switch for adult channels only, and adult filtering applies to the active catalogue, Home recent items, favorites, and history. Kids Mode continues to filter adult channels too.
+- [x] R2 — New profiles start with no whole-section locks; legacy whole-section lock values are ignored on load. Parental settings expose one PIN-protected switch for adult channels only. The shared filterAdultChannels helper now applies to the active catalogue, Home recent items, AI Cinema suggestions, favorites, counts, and history. Kids Mode continues to filter adult channels too.
 - [x] R3 (baseline regression tests) — Added English/French adult-label and ordinary “18e édition” false-positive tests; lint, unit tests, and debug assembly passed in CI. Broader provider-label coverage remains.
 - [ ] R4 — Complete internet QR transfer integration using the deployed Worker/Durable Object endpoint; keep local Wi-Fi only as an explicitly labelled fallback until cloud transfer is verified.
 - [ ] R5 — Add tests for subscription parsing/validation, encrypted persistence/migration, PIN/profile isolation, and failure recovery.
 - [ ] R6 — Review playback/catalog loading and TV remote navigation for lifecycle, cancellation, empty/error states, and stream handoff.
 - [ ] R7 — Verify release workflow, versionCode monotonicity, signing configuration, certificate compatibility, and release artifact contents.
-- [ ] R8 — Run lint, unit tests, release build, APK metadata/signature checks, then device/provider testing before declaring ready.
+- [ ] R8 — Feature-branch lint, unit tests, and debug assembly passed on baseline commit 38c58e7; rerun after the latest adult-filter and source-package workflow commits. Signed release build, APK metadata/signature checks, and device/provider testing remain.
 
 ## Repair log
 - First source repair committed on this branch: `77e402bd066f2158c061ac85c58098175f2f12ab` (new profiles default to no locked sections).
@@ -80,3 +80,12 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - Confirmed CI run `48118924259` passed `lintDebug`, `testDebugUnitTest`, and `assembleDebug`, and uploaded the validation APK artifact. This is not a signed release build and does not prove install-over-existing compatibility.
 - Confirmed Cloudflare Worker backend is present but Android internet pairing remains unintegrated; LAN pairing remains the only connected Android flow.
 - Remaining release/device gates: verify key-password configuration and installed-app signing certificate match, run signed release build, and test playback, QR transfer, and remote navigation on actual devices/providers.
+
+
+## Latest repair and packaging work — 2026-12-08
+
+- Fixed adult-only protection leakage from Favorites, Recently Viewed, Library counts, and AI Cinema recommendations. Root cause: these views checked kidsModeEnabled only, even though the separate adult-channel lock was also active in the catalogue.
+- Added shared filterAdultChannels logic and a regression unit test covering adult and family entries when the adult-only protection flag is enabled independently of Kids Mode.
+- Source commits: MainActivity repair bdb6ed4c4b3bdc1dc9d3c1fd797d0c874ba3b0a9; regression test 26aa75705e9e2e044fede8d3e4d161e5c966a967.
+- Added a single ZIP source-package step to the feature-branch validation workflow. It stages the active Android project, Cloudflare Worker, docs, workflow files, and the old root app snapshot in a clearly labelled legacy-reference/root-app/ folder. It uploads one artifact named ROKHOU-CINEMA-FULL-PROJECT. This packaging change is awaiting a successful CI run and artifact inspection.
+- The successful run 48118924259 validated the previous code state. The latest run must pass after the above commits before these new changes can be called verified.
