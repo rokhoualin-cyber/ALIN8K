@@ -2789,7 +2789,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     }
                 }
             }
-            Text("20 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("5 FONDS D’ÉCRAN • ACCUEIL", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(homeBackgrounds.indices.toList()) { index ->
                     val background = homeBackgrounds[index]
