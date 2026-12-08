@@ -739,6 +739,7 @@ fun Alin8KApp() {
         val pairing = remotePairingSession
         if (showPhonePairing && pairing != null) {
             var receivedSubscription: Subscription? = null
+            var saveWarningShown = false
             while (showPhonePairing && System.currentTimeMillis() < pairing.expiresAt) {
                 try {
                     if (receivedSubscription == null) {
@@ -757,7 +758,10 @@ fun Alin8KApp() {
                             android.widget.Toast.makeText(appContext, "تم استقبال الاشتراك وحفظه بنجاح.", android.widget.Toast.LENGTH_LONG).show()
                             break
                         } else {
-                            android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك في التخزين المشفّر. سيُعاد الحفظ تلقائياً.", android.widget.Toast.LENGTH_LONG).show()
+                            if (!saveWarningShown) {
+                                saveWarningShown = true
+                                android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك في التخزين المشفّر. سيُعاد الحفظ تلقائياً.", android.widget.Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
