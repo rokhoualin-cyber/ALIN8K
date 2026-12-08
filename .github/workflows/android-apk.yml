@@ -46,6 +46,31 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Assemble one complete source project package
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/rokhou-project-package/ROKHOU-CINEMA"
+          mkdir -p "$stage/legacy-reference"
+          cp -a .github Alin8K cloudflare docs README.md ROKHOU_PROJECT.md ROKHOU_UPDATE_PLAN.md ROKHOU_MASTER_TRACKER.md "$stage/"
+          cp -a app "$stage/legacy-reference/root-app"
+          cat > "$stage/legacy-reference/README.md" <<'EOF'
+          # Legacy source reference
+          
+          The root-level app/ directory is an older, incomplete source snapshot. It is preserved here for reference only and is not part of the Android build.
+          The only active Android Gradle project is ../Alin8K/.
+          Do not copy these legacy files over the active app.
+          EOF
+          cd "$RUNNER_TEMP/rokhou-project-package"
+          zip -qr "$GITHUB_WORKSPACE/ROKHOU-CINEMA-FULL-PROJECT.zip" ROKHOU-CINEMA
+
+      - name: Upload complete source project package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROKHOU-CINEMA-FULL-PROJECT
+          path: ROKHOU-CINEMA-FULL-PROJECT.zip
+          if-no-files-found: error
+          retention-days: 30
+
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
