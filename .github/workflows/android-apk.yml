@@ -5,6 +5,8 @@ name: Build ROKHOU Release APK
 on:
   push:
     branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit ]
+    paths-ignore:
+      - 'ROKHOU_MASTER_TRACKER.md'
   workflow_dispatch:
 
 permissions:
