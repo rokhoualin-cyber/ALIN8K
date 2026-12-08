@@ -1655,17 +1655,17 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ربط الهاتف بالتلفاز • ROKHOU") },
+        title = { Text("إرسال اشتراك إلى التلفاز • ROKHOU CINEMA") },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("1. خلي الهاتف والتلفاز على نفس شبكة Wi-Fi.", color = Muted)
+                Text("1. امسح الرمز بالهاتف من أي شبكة إنترنت؛ لا يلزم نفس Wi-Fi.", color = Muted)
                 Text("2. صوّر هذا الرمز بكاميرا الهاتف.", color = Color.White)
                 if (qrBitmap != null) {
                     Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR لربط الهاتف بالتلفاز",
                         modifier = Modifier.size(230.dp))
                 } else {
-                    Text("تعذر تحديد عنوان التلفاز على الشبكة. تأكد من اتصال التلفاز بالـ Wi-Fi ثم أعد فتح النافذة.", color = Pink)
+                    Text("تعذر إنشاء صورة QR. أغلق النافذة وأنشئ رمزاً جديداً.", color = Pink)
                 }
                 Text("3. افتح الصفحة وابعث بيانات اشتراكك؛ ستصل تلقائياً إلى التلفاز.", color = Muted)
                 Text("لا تشارك رمز QR مع أشخاص آخرين.", color = Color(0xFFE7C66A), fontSize = 11.sp)
