@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="ROKHOUTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#E9BE68</item>
-        <item name="android:statusBarColor">#070817</item>
-        <item name="android:navigationBarColor">#070817</item>
+        <item name="android:colorAccent">#A8F06A</item>
+        <item name="android:statusBarColor">#170A2D</item>
+        <item name="android:navigationBarColor">#170A2D</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
