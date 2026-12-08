@@ -32,8 +32,8 @@
 
 ## Repair queue (single ordered list)
 - [ ] R1 — Inspect current main + branding diffs and select the correct approved branding source without changing the agreed home layout.
-- [ ] R2 — Correct parental controls to adult-channel-only, PIN-protected behavior; remove default whole-section locks for new profiles while preserving explicit user settings.
-- [ ] R3 — Expand adult-label detection and add regression tests for Arabic/French/English provider labels and false positives.
+- [x] R2 (partial) — New profiles no longer start with whole-section locks; existing saved profile choices are preserved. Adult-channel PIN protection still needs implementation.
+- [ ] R3 (tests added, CI pending) — Added English/French adult-label and ordinary “18e édition” false-positive regression tests. Broader provider-label coverage and CI verification remain.
 - [ ] R4 — Complete internet QR transfer integration using the deployed Worker/Durable Object endpoint; keep local Wi-Fi only as an explicitly labelled fallback until cloud transfer is verified.
 - [ ] R5 — Add tests for subscription parsing/validation, encrypted persistence/migration, PIN/profile isolation, and failure recovery.
 - [ ] R6 — Review playback/catalog loading and TV remote navigation for lifecycle, cancellation, empty/error states, and stream handoff.
@@ -41,8 +41,10 @@
 - [ ] R8 — Run lint, unit tests, release build, APK metadata/signature checks, then device/provider testing before declaring ready.
 
 ## Repair log
-- No application-source repair has been committed from this audit yet.
-- This tracker file is the first consolidated audit artifact.
+- First source repair committed on this branch: `77e402bd066f2158c061ac85c58098175f2f12ab` (new profiles default to no locked sections).
+- Regression tests committed: `f8f5bf6dcf5f779c8659328027a41fe91e069328`.
+- Updated CI workflow to validate this repair branch on push; CI result is pending.
+- This tracker file is the single consolidated audit artifact.
 - Record each repair here with commit SHA, files changed, test commands/results, and remaining limitations.
 
 ## Release gate
