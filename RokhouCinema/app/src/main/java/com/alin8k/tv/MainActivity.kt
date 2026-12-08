@@ -1758,16 +1758,10 @@ fun HomePage(
                         Text(digitalTime, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                // Keep the cinematic hero area visually clean: the background remains unobstructed,
+                // with branding confined to the top bar as requested.
                 item {
-                    Column(Modifier.fillMaxWidth().height(if (compact) 205.dp else 285.dp),
-                        verticalArrangement = Arrangement.Bottom) {
-                        Text("ROKHOU CINEMA", color = Color.White.copy(alpha = .9f),
-                            fontSize = if (compact) 22.sp else 34.sp, fontWeight = FontWeight.Black,
-                            letterSpacing = 2.sp)
-                        Text("VOTRE UNIVERS DE DIVERTISSEMENT",
-                            color = Color.White.copy(alpha = .78f), fontSize = if (compact) 9.sp else 12.sp,
-                            letterSpacing = 1.6.sp)
-                    }
+                    Spacer(Modifier.fillMaxWidth().height(if (compact) 205.dp else 285.dp))
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
