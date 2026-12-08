@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="rectangle"><gradient android:angle="0" android:startColor="#170A2D" android:centerColor="#32164F" android:endColor="#10091D" android:type="linear"/></shape></item>
-    <item android:width="170dp" android:height="170dp" android:gravity="center"><bitmap android:src="@drawable/rokhou_royal_logo" android:gravity="center" android:filter="true"/></item>
+    <item><shape android:shape="rectangle"><gradient android:angle="0" android:startColor="#18052A" android:centerColor="#481270" android:endColor="#0F041D" android:type="linear"/></shape></item>
+    <item android:width="190dp" android:height="190dp" android:gravity="center"><bitmap android:src="@drawable/rokhou_royal_logo" android:gravity="center" android:filter="true"/></item>
 </layer-list>

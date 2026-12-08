@@ -35,14 +35,14 @@ class SplashActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installStartupCrashDiagnostics()
-        window.statusBarColor = Color.rgb(23, 10, 45)
-        window.navigationBarColor = Color.rgb(11, 23, 32)
+        window.statusBarColor = Color.rgb(24, 5, 42)
+        window.navigationBarColor = Color.rgb(15, 4, 29)
 
         try {
             val root = FrameLayout(this).apply {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.rgb(23, 10, 45), Color.rgb(50, 22, 79), Color.rgb(11, 23, 32))
+                    intArrayOf(Color.rgb(24, 5, 42), Color.rgb(72, 18, 112), Color.rgb(15, 4, 29))
                 )
             }
             val content = LinearLayout(this).apply {
@@ -60,7 +60,7 @@ class SplashActivity : Activity() {
 
             val brand = TextView(this).apply {
                 text = "ROKHOU"
-                setTextColor(Color.rgb(168, 240, 106))
+                setTextColor(Color.rgb(255, 205, 112))
                 textSize = 30f
                 letterSpacing = 0.17f
                 gravity = Gravity.CENTER
@@ -69,7 +69,7 @@ class SplashActivity : Activity() {
             }
             val cinema = TextView(this).apply {
                 text = "C I N E M A"
-                setTextColor(Color.rgb(197, 164, 255))
+                setTextColor(Color.rgb(255, 224, 166))
                 textSize = 11f
                 letterSpacing = 0.18f
                 gravity = Gravity.CENTER
@@ -118,7 +118,7 @@ class SplashActivity : Activity() {
                 textSize = 25f
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
-                setBackgroundColor(Color.rgb(23, 10, 45))
+                setBackgroundColor(Color.rgb(24, 5, 42))
             })
         }
 

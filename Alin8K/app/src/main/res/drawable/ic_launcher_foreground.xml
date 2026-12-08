@@ -1,14 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:fillColor="#170A2D" android:pathData="M54,4 A50,50 0,1 0,54 104 A50,50 0,1 0,54 4"/>
-    <path android:fillColor="#24103D" android:strokeColor="#A8F06A" android:strokeWidth="2.2"
-        android:pathData="M54,12 A42,42 0,1 0,54 96 A42,42 0,1 0,54 12"/>
-    <path android:fillColor="#A8F06A"
-        android:pathData="M34,27 L48,27 L48,39 C53,33 60,30 67,30 C81,30 89,40 89,55 C89,72 77,83 59,83 L34,83 Z M48,49 L48,70 L59,70 C68,70 75,64 75,55 C75,47 70,42 62,42 C56,42 51,45 48,49 Z"/>
-    <path android:fillColor="#C5A4FF" android:pathData="M63,45 L79,55 L63,65 Z"/>
-    <path android:fillColor="#A8F06A" android:pathData="M21,91 C31,99 43,103 54,103 C68,103 81,97 89,88 L85,83 C77,91 67,96 54,96 C43,96 33,92 25,85 Z"/>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/rokhou_royal_logo" android:gravity="center" />
