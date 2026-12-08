@@ -13,7 +13,7 @@ npx wrangler deploy
 
 The Worker uses a Durable Object binding named `PAIRING_SESSIONS`, configured in `wrangler.jsonc`.
 
-After deployment, copy the exact `workers.dev` URL printed by Wrangler. The Android application is **not yet integrated** with these endpoints; the local Wi-Fi pairing implementation remains active until the app-side HTTPS client, session creation, polling, and secure token handling are implemented and tested.
+After deployment, copy the exact `workers.dev` URL printed by Wrangler. The Android application creates sessions and polls the receiver endpoint over HTTPS using its configured Worker URL. The phone token is embedded only in the QR phone URL; the receiver token stays in TV memory.
 
 ## Worker endpoints
 
@@ -30,5 +30,5 @@ Before using real subscription credentials:
 1. Deploy the Worker and confirm the Durable Object migration succeeds.
 2. Test creation, expiry, invalid token, duplicate submission, and one-time polling.
 3. Verify credentials are not written to logs or URLs.
-4. Integrate the Android client over HTTPS and keep the receiver token only on the TV.
-5. Test a transfer with a disposable subscription from a different network.
+4. Confirm the Android release uses the same permanent signing key so it updates the installed app.
+5. Test a transfer with a disposable subscription from a different network before treating the feature as production-verified.

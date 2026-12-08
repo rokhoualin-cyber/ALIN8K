@@ -4,7 +4,7 @@ name: Build ROKHOU Release APK
 
 on:
   push:
-    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit ]
+    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit, fix/qr-internet-pairing ]
     paths-ignore:
       - 'ROKHOU_MASTER_TRACKER.md'
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   validate-feature-branch:
-    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit'
+    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit' || github.ref == 'refs/heads/fix/qr-internet-pairing'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -82,7 +82,7 @@ jobs:
           retention-days: 30
 
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/qr-internet-pairing'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -146,6 +146,7 @@ jobs:
           retention-days: 30
 
       - name: Publish direct APK download
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
