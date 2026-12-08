@@ -347,16 +347,18 @@ private suspend fun checkForRemoteAppUpdate(context: android.content.Context): R
             if (connection.responseCode !in 200..299) return@withContext null
             val payload = connection.inputStream.bufferedReader().use { it.readText() }
             val release = JSONObject(payload)
+            if (release.optBoolean("draft", false) || release.optBoolean("prerelease", false)) return@withContext null
             val body = release.optString("body", "")
             val remoteCode = Regex("ROKHOU_VERSION_CODE\\s*=\\s*(\\d+)").find(body)?.groupValues?.getOrNull(1)?.toLongOrNull()
                 ?: return@withContext null
             if (remoteCode <= installedCode) return@withContext null
             val assets = release.optJSONArray("assets") ?: return@withContext null
             val apk = (0 until assets.length()).map { assets.optJSONObject(it) }
-                .firstOrNull { it?.optString("name") == "app-release.apk" }
+                .firstOrNull { it?.optString("name") == "app-release.apk" && (it.optLong("size", 0L) > 0L) }
                 ?: return@withContext null
-            val downloadUrl = apk.optString("browser_download_url").takeIf { it.startsWith("https://") }
-                ?: return@withContext null
+            val downloadUrl = apk.optString("browser_download_url").takeIf {
+                it.startsWith("https://github.com/") || it.startsWith("https://objects.githubusercontent.com/")
+            } ?: return@withContext null
             val remoteName = Regex("ROKHOU_VERSION_NAME\\s*=\\s*([^\\r\\n]+)").find(body)?.groupValues?.getOrNull(1)?.trim()
                 ?: release.optString("name", "نسخة جديدة")
             RemoteAppUpdate(remoteCode, remoteName, downloadUrl)
@@ -495,9 +497,18 @@ fun Alin8KApp() {
     val appContext = LocalContext.current.applicationContext
     var availableUpdate by remember { mutableStateOf<RemoteAppUpdate?>(null) }
     var updatePromptDismissed by rememberSaveable { mutableStateOf(false) }
+    val updatePreferences = remember(appContext) {
+        appContext.getSharedPreferences("rokhou_update_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    val updateScope = rememberCoroutineScope()
     LaunchedEffect(appContext) {
         delay(1200)
-        availableUpdate = checkForRemoteAppUpdate(appContext)
+        while (true) {
+            if (availableUpdate == null) availableUpdate = checkForRemoteAppUpdate(appContext)
+            if (availableUpdate != null) break
+            // A failed/offline check stays silent and retries while the app remains open.
+            delay(30L * 60L * 1000L)
+        }
     }
     var selectedTheme by rememberSaveable { mutableStateOf(appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).getString("theme", "GOLDEN CINEMA")?.takeIf { it in themeNames } ?: "GOLDEN CINEMA") }
     val uiPreferences = remember(appContext) { appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
@@ -1052,6 +1063,16 @@ fun Alin8KApp() {
                 when (selected) {
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, backgroundIndex = selectedBackgroundIndex,
                         selectedLanguage = selectedLanguage,
+                        onCheckUpdates = {
+                            updateScope.launch {
+                                updatePreferences.edit().remove("dismissed_update_code").remove("dismissed_update_at").apply()
+                                updatePromptDismissed = false
+                                availableUpdate = checkForRemoteAppUpdate(appContext)
+                                if (availableUpdate == null) {
+                                    android.widget.Toast.makeText(appContext, "Vous utilisez déjà la dernière version disponible.", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
                         onLanguageChange = { language ->
                             if (language != selectedLanguage) {
                                 selectedLanguage = language
@@ -1572,9 +1593,18 @@ fun Alin8KApp() {
             dismissButton = { TextButton(onClick = { pendingProfileSwitch = null; profileSwitchPin = "" }) { Text("إلغاء") } }
         )
     }
-    availableUpdate?.takeIf { !updatePromptDismissed }?.let { update ->
+    availableUpdate?.takeIf {
+        !updatePromptDismissed && !(
+            updatePreferences.getLong("dismissed_update_code", -1L) == it.versionCode &&
+            System.currentTimeMillis() - updatePreferences.getLong("dismissed_update_at", 0L) < 24L * 60L * 60L * 1000L
+        )
+    }?.let { update ->
         AlertDialog(
-            onDismissRequest = { updatePromptDismissed = true },
+            onDismissRequest = {
+                updatePromptDismissed = true
+                updatePreferences.edit().putLong("dismissed_update_code", update.versionCode)
+                    .putLong("dismissed_update_at", System.currentTimeMillis()).apply()
+            },
             title = { Text("تحديث جديد متوفر", color = Color(0xFFE9BE68), fontWeight = FontWeight.Black) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1591,7 +1621,11 @@ fun Alin8KApp() {
                 }) { Text("تحديث الآن", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { updatePromptDismissed = true }) { Text("لاحقاً", color = Color.White) }
+                TextButton(onClick = {
+                    updatePromptDismissed = true
+                    updatePreferences.edit().putLong("dismissed_update_code", update.versionCode)
+                        .putLong("dismissed_update_at", System.currentTimeMillis()).apply()
+                }) { Text("لاحقاً", color = Color.White) }
             },
             containerColor = Color(0xFF111A27),
             titleContentColor = Color.White,
@@ -2453,6 +2487,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     onScreensaverEnabledChange: (Boolean) -> Unit, onScreensaverTimeoutChange: (Int) -> Unit,
     notificationsEnabled: Boolean, onNotificationsEnabledChange: (Boolean) -> Unit,
     selectedLanguage: String, onLanguageChange: (String) -> Unit,
+    onCheckUpdates: () -> Unit,
     backupData: RokhouBackupData, onRestoreBackup: (RokhouBackupData) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
@@ -2515,10 +2550,13 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
     var profilePinTarget by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var profilePinInput by rememberSaveable { mutableStateOf("") }
     var profilePinError by remember { mutableStateOf<String?>(null) }
-    val installedVersion = remember(context) {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "غير معروف" }
-            .getOrDefault("غير معروف")
+    val installedVersionInfo = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
     }
+    val installedVersion = installedVersionInfo?.versionName ?: "غير معروف"
+    val installedVersionCode = installedVersionInfo?.let {
+        if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong()
+    } ?: 0L
     val settingsScrollState = rememberScrollState()
     val settingsScope = rememberCoroutineScope()
     val settingsTitles = mapOf(
@@ -3144,10 +3182,9 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .10f)))
                 Text("ROKHOU IPTV PREMIUM", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("Version installée : $installedVersion", color = Muted, fontSize = 12.sp)
-                Text("Les versions et notes de publication officielles sont disponibles dans le dépôt du projet.", color = Muted, fontSize = 11.sp)
-                Button(onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rokhoualin-cyber/ALIN8K/releases"))) }
-                }) {
+                Text("Code de version : $installedVersionCode", color = Muted, fontSize = 11.sp)
+                Text("La vérification automatique reste silencieuse sans connexion et réessaie plus tard.", color = Muted, fontSize = 11.sp)
+                Button(onClick = onCheckUpdates) {
                     Icon(Icons.Default.SystemUpdate, contentDescription = null)
                     Spacer(Modifier.width(7.dp)); Text("Vérifier les versions")
                 }
