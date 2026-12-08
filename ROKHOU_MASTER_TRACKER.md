@@ -89,3 +89,12 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - Source commits: MainActivity repair bdb6ed4c4b3bdc1dc9d3c1fd797d0c874ba3b0a9; regression test 26aa75705e9e2e044fede8d3e4d161e5c966a967.
 - Added a single ZIP source-package step to the feature-branch validation workflow. It stages the active Android project, Cloudflare Worker, docs, workflow files, and the old root app snapshot in a clearly labelled legacy-reference/root-app/ folder. It uploads one artifact named ROKHOU-CINEMA-FULL-PROJECT. This packaging change is awaiting a successful CI run and artifact inspection.
 - The successful run 48118924259 validated the previous code state. The latest run must pass after the above commits before these new changes can be called verified.
+
+## Latest verification — 2026-12-08 (run 541)
+
+- Branch head: `1241b38f9e763045826fcece5b5c1e0765845905`.
+- GitHub Actions run `48121989902` completed successfully. Android lint, unit tests, debug APK assembly/validation, source ZIP assembly, and both artifact uploads passed.
+- The complete source archive was downloaded and inspected after extracting the outer Actions wrapper: the inner ZIP passed integrity verification (`testzip=None`) and contains 79 entries. SHA-256: `1ea4a600cfcd0ac626f18e52752dff7e5244613e0547fb5278fbbbe3199c907a`.
+- Validation APK artifact is a debug APK, not a signed release. Its signing certificate has not been compared with the installed app; do not promise in-place update compatibility.
+- The Android pairing screen still uses the local NanoHTTPD server at port 8765. The Cloudflare Worker backend is not integrated into Android. Internet QR transfer remains blocked pending a deployed HTTPS Worker URL, Android session creation/receiver-token storage/polling, and end-to-end testing from a different network.
+- The current run proves CI checks only. Playback against real provider credentials, TV remote navigation, phone/tablet behavior, signed release build, and installed-app signature compatibility remain unverified.
