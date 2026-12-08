@@ -1734,9 +1734,7 @@ fun HomePage(
         "Films" to "Films",
         "Series" to "Séries",
         "Kids" to "Jeunesse",
-        "Sport" to "Sport",
-        "Documentaires" to "Documentaires",
-        "Musique" to "Musique"
+        "Sport" to "Sport"
     )
     Box(Modifier.fillMaxSize().background(Color(0xFF050608))) {
         AsyncImage(model = backgroundUrl, contentDescription = null,
