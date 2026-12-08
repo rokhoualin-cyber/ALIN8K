@@ -2713,7 +2713,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                             })
                     }
                 }
-                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة تبقى محمية برمز الوالدين.",
+                Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. حماية قنوات البالغين تبقى مستقلة عن الملفات.",
                     color = Muted, fontSize = 11.sp)
                 Text("الحماية الأبوية مستقلة عن الملف الشخصي وتقتصر على قنوات البالغين فقط.",
                     color = Muted, fontSize = 11.sp)
@@ -2929,7 +2929,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         if (expanded == "security") {
             Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Protection du contenu", color = Color.White, fontWeight = FontWeight.Bold)
-                Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour verrouiller les rubriques choisies.", color = Muted, fontSize = 11.sp)
+                Text(if (pinConfigured) "Code PIN configuré • verrouillage local actif" else "Configurez un code PIN à quatre chiffres pour protéger les chaînes adultes.", color = Muted, fontSize = 11.sp)
                 Button(onClick = { pinCurrent = ""; pinDraft = ""; pinConfirm = ""; pinSetupError = null; pinDialogOpen = true }) {
                     Icon(Icons.Default.Lock, contentDescription = null); Spacer(Modifier.width(7.dp))
                     Text(if (pinConfigured) "Changer le code PIN" else "Configurer le code PIN")
