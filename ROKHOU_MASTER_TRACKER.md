@@ -98,3 +98,18 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - Validation APK artifact is a debug APK, not a signed release. Its signing certificate has not been compared with the installed app; do not promise in-place update compatibility.
 - The Android pairing screen still uses the local NanoHTTPD server at port 8765. The Cloudflare Worker backend is not integrated into Android. Internet QR transfer remains blocked pending a deployed HTTPS Worker URL, Android session creation/receiver-token storage/polling, and end-to-end testing from a different network.
 - The current run proves CI checks only. Playback against real provider credentials, TV remote navigation, phone/tablet behavior, signed release build, and installed-app signature compatibility remain unverified.
+
+
+## Corrective source inspection — 2026-12-08 (repair branch)
+
+This section supersedes earlier tracker statements that described the QR implementation as LAN-only or not integrated. Those statements were stale relative to the inspected branch head.
+
+- Created preservation branch `backup/rokhou-before-repair-20261208` from `fix/rokhou-master-audit`. No existing branch or source files were deleted.
+- Created active repair branch `repair/rokhou-cinema-cleanup-20261208` from the same inspected source baseline.
+- Confirmed the active Android Gradle project remains `Alin8K/`, applicationId remains `com.alin8k.tv`, and the app label remains `ROKHOU CINEMA`. The legacy root `app/` remains outside the build.
+- Inspected `RemotePairingClient.kt`: Android code calls the HTTPS Worker `/api/session`, validates the returned HTTPS phone URL/receiver token/expiry, and polls `/api/poll` using the receiver Bearer token.
+- Inspected `MainActivity.kt`: the add-from-phone action creates a remote session, displays the returned phone URL as the QR payload, polls while the dialog is active, and saves the received subscription through `SubscriptionStore`. The old local `PhoneSubscriptionServer` is not referenced in the active MainActivity flow.
+- Inspected Worker routes: the Worker implements session creation, one-time phone submission, and receiver polling; it maps incoming `M3U8` submissions to the app's internal `M3U` type.
+- Added a Cloudflare Durable Object regression test confirming that an `M3U8` submission is returned to the TV as `M3U`. Commit: `9c5e7076a8228222405b9b27a8364f6eaf11c8ae`.
+- Not yet verified: whether the currently deployed Worker is running this exact source, successful real phone-to-TV transfer over two different networks, real subscription playback, and release signing compatibility with the APK installed on the user's device. Do not claim these tests passed until evidence is collected.
+- Next checks: run the branch workflow (Node pairing tests, Android lint/unit tests/debug assembly, source ZIP packaging), inspect the resulting logs/artifacts, then test the deployed Worker and real cross-network QR flow.
