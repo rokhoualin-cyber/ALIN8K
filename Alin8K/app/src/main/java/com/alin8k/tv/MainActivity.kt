@@ -107,6 +107,9 @@ internal fun isAdultContent(channel: TvChannel): Boolean {
     return latin.containsMatchIn(searchable) || arabicTerms.any { raw.contains(it) }
 }
 
+internal fun filterAdultChannels(channels: List<TvChannel>, hideAdultChannels: Boolean): List<TvChannel> =
+    if (hideAdultChannels) channels.filterNot(::isAdultContent) else channels
+
 internal fun channelCountry(channel: TvChannel): String {
     // Xtream providers usually put the country in category_name; M3U providers
     // often put it in group-title. Include the group name as a further clue.
@@ -764,10 +767,11 @@ fun Alin8KApp() {
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val adultChannelsLocked = "ADULT_CHANNELS" in protectedSections
-    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, kidsModeEnabled, adultChannelsLocked), emptyList()) {
+    val hideAdultChannels = kidsModeEnabled || adultChannelsLocked
+    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, hideAdultChannels), emptyList()) {
         val selectedSource = if (selectedSubscriptionId == 0) channels
             else channels.filter { it.sourceId == selectedSubscriptionId }
-        if (kidsModeEnabled || adultChannelsLocked) selectedSource.filterNot(::isAdultContent) else selectedSource
+        filterAdultChannels(selectedSource, hideAdultChannels)
     }
     var loadingChannels by remember { mutableStateOf(false) }
     var channelError by remember { mutableStateOf<String?>(null) }
@@ -1209,15 +1213,15 @@ fun Alin8KApp() {
                     "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
                     "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
-                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = recentChannels.filter { !(kidsModeEnabled || adultChannelsLocked) || !isAdultContent(it) }.take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
+                    "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = filterAdultChannels(recentChannels, hideAdultChannels).take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, profileName = activeProfile)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "AI CINEMA" -> AiCinemaPage(
                         channels = activeChannels.filter { it.mediaKind == "movie" || it.mediaKind == "series_episode" },
-                        recentChannels = recentChannels,
-                        favoriteChannels = favoriteChannels,
+                        recentChannels = filterAdultChannels(recentChannels, hideAdultChannels),
+                        favoriteChannels = filterAdultChannels(favoriteChannels, hideAdultChannels),
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, activeChannels, activeProfile)
@@ -1225,8 +1229,8 @@ fun Alin8KApp() {
                         onOpenSearch = { openSection("Recherche") }
                     )
                     "Ma Bibliothèque" -> LibraryHubPage(
-                        favoritesCount = favoriteChannels.count { !kidsModeEnabled || !isAdultContent(it) },
-                        recentCount = recentChannels.count { !kidsModeEnabled || !isAdultContent(it) },
+                        favoritesCount = filterAdultChannels(favoriteChannels, hideAdultChannels).size,
+                        recentCount = filterAdultChannels(recentChannels, hideAdultChannels).size,
                         onOpenFavorites = { openSection("Favoris") },
                         onOpenRecent = { openSection("Récemment vus") },
                         onOpenSettings = { openSection("Paramètres") }
@@ -1234,7 +1238,7 @@ fun Alin8KApp() {
                     "Jeux & Divertissement" -> GamesCenterPage()
                     "Recherche" -> GlobalSearchPage(
                         channels = activeChannels,
-                        favorites = favoriteChannels.map { it.url }.toSet(),
+                        favorites = filterAdultChannels(favoriteChannels, hideAdultChannels).map { it.url }.toSet(),
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url }
                                 else listOf(channel) + favoriteChannels
@@ -1244,14 +1248,14 @@ fun Alin8KApp() {
                             playChannel(appContext, channel, activeChannels, activeProfile)
                         }
                     )
-                    "Favoris" -> ChannelLibraryPage("Favoris", favoriteChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.Favorite,
+                    "Favoris" -> ChannelLibraryPage("Favoris", filterAdultChannels(favoriteChannels, hideAdultChannels), Icons.Default.Favorite,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
                         },
                         onRemove = { channel -> favoriteChannels = favoriteChannels.filterNot { it.url == channel.url } },
                         onBrowse = { openSection("TV en direct") })
-                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", recentChannels.filter { !kidsModeEnabled || !isAdultContent(it) }, Icons.Default.History,
+                    "Récemment vus" -> ChannelLibraryPage("Récemment vus", filterAdultChannels(recentChannels, hideAdultChannels), Icons.Default.History,
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, profileName = activeProfile)
