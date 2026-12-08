@@ -105,3 +105,14 @@ test("rejects malformed JSON without storing subscription data", async () => {
   assert.equal((await response.json()).error, "invalid_json");
   assert.equal((await storage.get("s")).used, false);
 });
+
+
+test("serves the phone pairing form without leaking QR tokens through referrers", async () => {
+  const { session } = makeSession();
+  await initialize(session);
+  const response = await session.fetch(new Request("https://do/form?token=phone-secret"));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.match(await response.text(), /Envoyez uniquement un abonnement/);
+});
