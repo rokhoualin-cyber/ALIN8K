@@ -116,3 +116,41 @@ test("serves the phone pairing form without leaking QR tokens through referrers"
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.match(await response.text(), /Envoyez uniquement un abonnement/);
 });
+
+test("TV session endpoint creates a Durable Object session and returns a phone QR URL", async () => {
+  const { default: worker } = await import("../src/index.js");
+  let initialized = null;
+  const env = {
+    PAIRING_SESSIONS: {
+      idFromName(name) { return name; },
+      get(id) {
+        return {
+          async fetch(url, init) {
+            initialized = { id, url, init };
+            return new Response("OK", { status: 200 });
+          }
+        };
+      }
+    }
+  };
+
+  const response = await worker.fetch(new Request("https://rokhou-cinema-pairing.rokhoualin.workers.dev/api/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}"
+  }), env);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.match(result.session, /^[0-9a-f-]{36}$/i);
+  assert.equal(typeof result.receiver, "string");
+  assert.ok(result.receiver.length >= 40);
+  assert.ok(result.expires > Date.now());
+  const phoneUrl = new URL(result.phoneUrl);
+  assert.equal(phoneUrl.origin, "https://rokhou-cinema-pairing.rokhoualin.workers.dev");
+  assert.equal(phoneUrl.searchParams.get("session"), result.session);
+  assert.ok(phoneUrl.searchParams.get("token"));
+  assert.equal(initialized.id, result.session);
+  assert.equal(initialized.url, "https://do/init");
+  assert.equal(initialized.init.method, "POST");
+  assert.equal(JSON.parse(initialized.init.body).receiver, result.receiver);
+});
