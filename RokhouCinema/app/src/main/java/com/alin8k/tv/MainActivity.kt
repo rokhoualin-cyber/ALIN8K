@@ -196,6 +196,20 @@ private val cinemaBackgrounds = listOf(
     CinemaBackground("COSMIC NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("FANTASY CASTLE", "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp")
 )
+// Dedicated visual collections: each major destination has its own imagery and never
+// borrows the Home hero images. These are rotated independently every 60 seconds.
+private val filmBackgrounds = listOf(
+    CinemaBackground("FILM PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("MOVIE REEL", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("CINEMA HALL", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SCREENING ROOM", "https://images.unsplash.com/photo-1440404653325-ab127d49 이?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
+private val liveTvBackgrounds = listOf(
+    CinemaBackground("LIVE BROADCAST", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("STADIUM NIGHT", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("LIVE ARENA", "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("BROADCAST LIGHTS", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
@@ -506,7 +520,7 @@ fun Alin8KApp() {
     val uiPreferences = remember(appContext) { appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
     var selectedLanguage by rememberSaveable { mutableStateOf(uiPreferences.getString("app_language", "fr")?.takeIf { it in setOf("fr", "ar", "en") } ?: "fr") }
     var selectedBackgroundIndex by rememberSaveable {
-        mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(cinemaBackgrounds.indices))
+        mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(0, cinemaBackgrounds.lastIndex))
     }
     var backgroundAutoRotate by rememberSaveable {
         mutableStateOf(uiPreferences.getBoolean("cinema_background_auto_rotate", true))
@@ -552,19 +566,12 @@ fun Alin8KApp() {
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
-    val sectionBackgroundIndices = when (selected) {
-        "Films" -> listOf(0, 1, 4, 5, 12)
-        "Séries" -> listOf(2, 3, 11, 18)
-        "TV en direct" -> listOf(0, 4, 15, 16)
-        "Sport" -> listOf(6, 14)
-        "Jeunesse" -> listOf(7, 10)
-        "Ramadan" -> listOf(8, 9, 10)
-        "Coran" -> listOf(8, 9)
-        "Paramètres" -> listOf(12, 15, 17)
-        "Historique" -> listOf(0, 2, 5)
-        else -> listOf(0, 1, 2, 3, 4, 5, 11, 12, 16, 17, 18, 19)
-    }
     val sectionBackgroundPositions = remember { mutableStateMapOf<String, Int>() }
+    val activeSectionBackgrounds = when (selected) {
+        "Films" -> filmBackgrounds
+        "TV en direct" -> liveTvBackgrounds
+        else -> cinemaBackgrounds
+    }
     LaunchedEffect(selected, appInForeground, backgroundAutoRotate) {
         if (backgroundAutoRotate && appInForeground) {
             while (true) {
@@ -578,15 +585,15 @@ fun Alin8KApp() {
                         .apply()
                 } else {
                     val current = sectionBackgroundPositions[selected] ?: 0
-                    sectionBackgroundPositions[selected] = (current + 1) % sectionBackgroundIndices.size
+                    sectionBackgroundPositions[selected] = (current + 1) % activeSectionBackgrounds.size
                 }
             }
         }
     }
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
     // Every section rotates through its own image group; the Home layout stays unchanged.
-    val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % sectionBackgroundIndices.size
-    val sectionBackgroundUrl = cinemaBackgrounds[sectionBackgroundIndices[sectionPosition]].url
+    val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % activeSectionBackgrounds.size
+    val sectionBackgroundUrl = activeSectionBackgrounds[sectionPosition].url
     LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
         if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
@@ -1410,7 +1417,7 @@ fun Alin8KApp() {
     }
     if (showSectionDirectory) {
         val navigationGroups = listOf(
-            "1 • TV & CINÉMA" to listOf("TV en direct", "Films", "Séries"),
+            "1 • TV & CINÉMA" to listOf("TV en direct", "Films", "Séries", "Documentaires"),
             "2 • SPORT" to listOf("Sport", "Alertes sportives"),
             "3 • EXPLORER & RECHERCHE" to listOf("Explorer", "Recherche", "AI CINEMA"),
             "4 • DIVERTISSEMENT" to listOf("Jeux & Divertissement", "Watch Party"),
@@ -1720,7 +1727,9 @@ fun HomePage(
         "Films" to "Films",
         "Series" to "Séries",
         "Kids" to "Jeunesse",
-        "Sport" to "Sport"
+        "Sport" to "Sport",
+        "Documentaires" to "Documentaires",
+        "Musique" to "Musique"
     )
     Box(Modifier.fillMaxSize().background(Color(0xFF050608))) {
         AsyncImage(model = backgroundUrl, contentDescription = null,
