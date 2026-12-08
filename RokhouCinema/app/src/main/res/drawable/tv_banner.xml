@@ -1,12 +1,28 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="320dp"
-    android:height="180dp"
-    android:viewportWidth="320"
-    android:viewportHeight="180">
-    <path android:fillColor="#080D19" android:pathData="M0,0h320v180h-320z" />
-    <path android:fillColor="#17243D" android:pathData="M0,135L320,35v145h-320z" />
-    <path android:fillColor="#D9B85F" android:pathData="M24,24h4v132h-4z" />
-    <path android:fillColor="#E7C66A" android:pathData="M42,55h236v3h-236z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M42,64h236v1h-236z" />
-    <path android:fillColor="#E7C66A" android:pathData="M42,72h236v3h-236z" />
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="#080D19"
+                android:centerColor="#1C2536"
+                android:endColor="#080A12"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item android:left="18dp" android:top="18dp" android:right="18dp" android:bottom="18dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <stroke android:width="1dp" android:color="#66E9BE68" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+    <item android:width="82dp" android:height="82dp" android:gravity="center_vertical|left" android:left="42dp">
+        <shape android:shape="oval">
+            <solid android:color="#22101827" />
+            <stroke android:width="2dp" android:color="#F0C879" />
+        </shape>
+    </item>
+    <item android:width="32dp" android:height="32dp" android:gravity="center_vertical|left" android:left="67dp"
+        android:drawable="@drawable/tv_banner_play" />
+</layer-list>
