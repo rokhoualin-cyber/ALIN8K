@@ -82,7 +82,7 @@ jobs:
           retention-days: 30
 
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/qr-internet-pairing'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -146,6 +146,7 @@ jobs:
           retention-days: 30
 
       - name: Publish direct APK download
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
