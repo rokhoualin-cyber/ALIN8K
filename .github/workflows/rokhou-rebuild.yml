@@ -49,3 +49,39 @@ jobs:
           path: RokhouCinema/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare permanent ROKHOU signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          for secret_name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $secret_name"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rokhou-release.jks"
+          test -s "$RUNNER_TEMP/rokhou-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/rokhou-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+      - name: Build signed upgrade APK
+        if: github.event_name != 'pull_request'
+        env:
+          ROKHOU_KEYSTORE_PATH: ${{ runner.temp }}/rokhou-release.jks
+          ROKHOU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ROKHOU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ROKHOU_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle -p RokhouCinema lintRelease testReleaseUnitTest assembleRelease
+
+      - name: Upload signed upgrade APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROKHOU-CINEMA-signed-upgrade-APK
+          path: RokhouCinema/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
