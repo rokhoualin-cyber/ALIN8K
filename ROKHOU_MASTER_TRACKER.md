@@ -53,3 +53,21 @@
 
 ## Release gate
 A build is **not ready for delivery** until all applicable automated checks pass, the APK is signed with the same certificate as the installed version, versionCode is higher, and the user has a real APK artifact to test. Device/provider checks must be labelled separately from CI checks. Never state “no errors remain” unless every defined check has actually been completed.
+
+
+## Additional audit findings — 2026-12-08
+
+- The repository currently contains two divergent Android source roots: the active Gradle project is `Alin8K/` (its settings file includes `:app`), while root-level `app/` contains a second, older `MainActivity.kt` and `SubscriptionStore.kt` but no root Gradle settings/build entry point. They must not be merged or copied over the active app. The full-project ZIP should identify `Alin8K/` as the only Android build root and preserve the root-level legacy tree only as clearly labelled reference material until a dedicated comparison/removal decision is made.
+- Cloudflare Worker/Durable Object routes are present (`/api/session`, phone form/submit, and receiver poll), but source inspection confirms the Android client does not call `/api/session`, does not receive the `receiver` token, and does not poll `/api/poll`. The currently wired Android pairing UI starts `PhoneSubscriptionServer` on port 8765 and produces a local HTTP/LAN URL only. Therefore internet QR transfer is not implemented end-to-end.
+- The local pairing server uses plain HTTP and requires the phone to be on the same Wi-Fi/LAN. It has a 10-minute token and a bounded 20-item queue, but credentials are not protected by TLS in transit. Keep this explicitly labelled as LAN-only; do not describe it as secure internet transfer.
+- The active Android project keeps the package identity `com.alin8k.tv` and has a release signing configuration populated from environment variables. The release workflow currently maps the store password to the key password; this is only safe if the keystore was created with identical passwords. Verify against the actual keystore metadata/configuration before relying on that assumption.
+- Adult-channel detection is a keyword heuristic over channel name/category/group. It now covers the tested Arabic, English and French labels, but cannot guarantee classification of opaque provider labels or every language. Maintain a visible limitation and expand regression tests with real, sanitized provider labels.
+- Latest branch validation run `48118924259` was still in progress at the time of this audit; the Android validation step had started, but no pass/fail result or validation APK upload was yet confirmed. No release APK was produced by this feature-branch run (the release job is main-only).
+
+## Current blockers before one-file project delivery
+
+1. Complete and pass the active branch Android lint + unit tests + debug assembly.
+2. Finish the subscription/security and playback error-path audit; add tests where safe before changing behavior.
+3. Decide how to package the duplicate root-level `app/` reference tree without mixing it into the active Android module.
+4. Integrate the Android client with the deployed Cloudflare Worker endpoint and verify one-time submission/polling end-to-end; this requires a real deployed HTTPS Worker URL and a successful device test.
+5. Run a signed release build on the approved source, verify APK signature certificate and versionCode against the installed app, and package the complete project tree as one ZIP only after validation.
