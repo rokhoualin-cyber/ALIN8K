@@ -16,8 +16,8 @@ internal data class RemotePairingSession(
 
 internal object RemotePairingClient {
     private const val BASE_URL = "https://rokhou-cinema-pairing.rokhoualin.workers.dev"
-    private const val CONNECT_TIMEOUT_MS = 12_000
-    private const val READ_TIMEOUT_MS = 12_000
+    private const val CONNECT_TIMEOUT_MS = 20_000
+    private const val READ_TIMEOUT_MS = 20_000
 
     suspend fun createSession(): RemotePairingSession = withContext(Dispatchers.IO) {
         val response = request("/api/session", "POST")
@@ -72,7 +72,8 @@ internal object RemotePairingClient {
             if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
             if (method == "POST") {
                 doOutput = true
-                outputStream.use { /* Empty POST body creates one pairing session. */ }
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
             }
         }
         try {
@@ -81,7 +82,8 @@ internal object RemotePairingClient {
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
                 val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
-                throw IOException(message?.takeIf { it.isNotBlank() } ?: "Service indisponible (HTTP $status).")
+                val detail = message?.takeIf { it.isNotBlank() }
+                throw IOException(if (detail != null) "Service indisponible (HTTP $status) : $detail" else "Service indisponible (HTTP $status).")
             }
             return JSONObject(body)
         } finally {
