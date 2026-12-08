@@ -1,0 +1,49 @@
+# ROKHOU CINEMA — MASTER AUDIT & REPAIR TRACKER
+
+> Single source of truth for the audit, confirmed defects, repairs, validation, and release readiness. Update this file after every verified change. Do not create parallel status/checklist files.
+
+## Current baseline
+- Active Android Gradle project: `Alin8K/`.
+- Legacy root `app/` is separate and must remain untouched until a safe migration is proven.
+- Application ID / namespace: `com.alin8k.tv` (preserve for in-place updates).
+- Baseline main commit at audit start: `c65ca186b3ce52429cc4a7852cde7ef28bdb13f3`.
+- UI/navigation PR #3 is merged into main.
+- Latest branding branch validation run: `48067623328` on `branding/rokhou-cinema-purple-green`; Debug validation passed. Its Release job was **skipped**, so it did not publish a Release APK containing that branch's branding.
+- Published Release `v1.0.0` currently points at the main release line; do not assume it contains unmerged branding or the newest branch-only changes.
+
+## Verified findings
+
+### Blockers / release safety
+1. **Branch workflow does not build Release for the branding branch.** The run above executed `validate-feature-branch` successfully and skipped `build`. Its uploaded APK is Debug, not a safe update for an installed Release build.
+2. **Signing identity still needs a certificate comparison.** The workflow uses permanent signing secrets on main, but no comparison against the certificate of the user's installed APK has been completed. Never generate a replacement key or claim update compatibility without that comparison.
+3. **Key password assumption:** workflow sets `ROKHOU_KEY_PASSWORD` equal to `KEYSTORE_PASSWORD`. This is valid only if the keystore's key password is actually identical. Verify against the keystore without exposing secrets.
+
+### Confirmed functional gaps / defects
+4. **Phone QR transfer is local-network only.** `PhoneSubscriptionServer` advertises a local Wi-Fi IP and the page explicitly requires the phone to be on the same Wi-Fi. It does not use the planned Cloudflare Worker/Durable Object API. This fails the required internet-based QR transfer.
+5. **Default profile restrictions conflict with adult-only parental protection.** New non-owner profiles default to locking whole sections: Films, Séries, Sport, Jeunesse, Ramadan. User requirement is to restrict adult channels only, not lock entire sections by default.
+6. **Adult filtering is tied to Kids Mode.** In `MainActivity`, channel filtering calls `filterNot(::isAdultContent)` only when `kidsModeEnabled` is true. Confirm and implement the agreed PIN-protected adult-channel-only behavior separately from whole-section locks.
+7. **Adult classification is keyword-based.** `isAdultContent` currently uses a limited set of Latin and Arabic words. It can miss provider-specific labels and may misclassify ambiguous names. Improve coverage and add unit tests; do not claim perfect detection because provider metadata is inconsistent.
+
+### Test coverage / unverified behavior
+8. Only one unit-test class is present in the active project tree (`CatalogSearchTest`), with eight tests. No Android instrumented/E2E suite was found in the inspected tree.
+9. Real Xtream, M3U/M3U8 and Stalker provider behavior, playback, Android TV remote focus, phone/tablet layouts, and install-over-old-version have not been device-tested in this audit.
+10. Encrypted subscription storage, migration, backup/restore, PIN verification, profile isolation, and error recovery need dedicated regression tests. Never overwrite unreadable user data.
+11. Full UI branding assets must be checked on the actual main/release source and visually inspected; a successful Debug CI run alone does not prove launcher, TV banner, splash, or home appearance.
+
+## Repair queue (single ordered list)
+- [ ] R1 — Inspect current main + branding diffs and select the correct approved branding source without changing the agreed home layout.
+- [ ] R2 — Correct parental controls to adult-channel-only, PIN-protected behavior; remove default whole-section locks for new profiles while preserving explicit user settings.
+- [ ] R3 — Expand adult-label detection and add regression tests for Arabic/French/English provider labels and false positives.
+- [ ] R4 — Complete internet QR transfer integration using the deployed Worker/Durable Object endpoint; keep local Wi-Fi only as an explicitly labelled fallback until cloud transfer is verified.
+- [ ] R5 — Add tests for subscription parsing/validation, encrypted persistence/migration, PIN/profile isolation, and failure recovery.
+- [ ] R6 — Review playback/catalog loading and TV remote navigation for lifecycle, cancellation, empty/error states, and stream handoff.
+- [ ] R7 — Verify release workflow, versionCode monotonicity, signing configuration, certificate compatibility, and release artifact contents.
+- [ ] R8 — Run lint, unit tests, release build, APK metadata/signature checks, then device/provider testing before declaring ready.
+
+## Repair log
+- No application-source repair has been committed from this audit yet.
+- This tracker file is the first consolidated audit artifact.
+- Record each repair here with commit SHA, files changed, test commands/results, and remaining limitations.
+
+## Release gate
+A build is **not ready for delivery** until all applicable automated checks pass, the APK is signed with the same certificate as the installed version, versionCode is higher, and the user has a real APK artifact to test. Device/provider checks must be labelled separately from CI checks. Never state “no errors remain” unless every defined check has actually been completed.
