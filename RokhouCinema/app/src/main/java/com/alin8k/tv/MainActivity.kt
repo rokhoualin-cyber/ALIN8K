@@ -210,6 +210,13 @@ private val liveTvBackgrounds = listOf(
     CinemaBackground("LIVE ARENA", "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("BROADCAST LIGHTS", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
 )
+private val homeBackgrounds = listOf(
+    CinemaBackground("HOME • COSMIC HORIZON", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("HOME • DEEP UNIVERSE", "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("HOME • NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("HOME • STARLIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("HOME • DESERT LIGHT", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
@@ -520,7 +527,7 @@ fun Alin8KApp() {
     val uiPreferences = remember(appContext) { appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE) }
     var selectedLanguage by rememberSaveable { mutableStateOf(uiPreferences.getString("app_language", "fr")?.takeIf { it in setOf("fr", "ar", "en") } ?: "fr") }
     var selectedBackgroundIndex by rememberSaveable {
-        mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(0, cinemaBackgrounds.lastIndex))
+        mutableIntStateOf(uiPreferences.getInt("cinema_background_index", 0).coerceIn(0, homeBackgrounds.lastIndex))
     }
     var backgroundAutoRotate by rememberSaveable {
         mutableStateOf(uiPreferences.getBoolean("cinema_background_auto_rotate", true))
@@ -577,7 +584,7 @@ fun Alin8KApp() {
             while (true) {
                 delay(60_000L)
                 if (selected == "Accueil") {
-                    selectedBackgroundIndex = (selectedBackgroundIndex + 1) % cinemaBackgrounds.size
+                    selectedBackgroundIndex = (selectedBackgroundIndex + 1) % homeBackgrounds.size
                     uiPreferences.edit()
                         .putInt("cinema_background_index", selectedBackgroundIndex)
                         .putBoolean("cinema_background_auto_rotate", backgroundAutoRotate)
@@ -590,7 +597,7 @@ fun Alin8KApp() {
             }
         }
     }
-    val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
+    val selectedBackgroundUrl = homeBackgrounds[selectedBackgroundIndex].url
     // Every section rotates through its own image group; the Home layout stays unchanged.
     val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % activeSectionBackgrounds.size
     val sectionBackgroundUrl = activeSectionBackgrounds[sectionPosition].url
@@ -619,7 +626,7 @@ fun Alin8KApp() {
             screensaverBackgroundIndex = selectedBackgroundIndex
             while (showScreensaver) {
                 delay(30_000L)
-                screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % cinemaBackgrounds.size
+                screensaverBackgroundIndex = (screensaverBackgroundIndex + 1) % homeBackgrounds.size
             }
         }
     }
@@ -1109,7 +1116,7 @@ fun Alin8KApp() {
                             recentChannels = backup.recent
                             customChannelLists = backup.customLists
                             selectedTheme = backup.selectedTheme.takeIf { it in themeNames } ?: "GOLDEN CINEMA"
-                            selectedBackgroundIndex = backup.backgroundIndex.coerceIn(cinemaBackgrounds.indices)
+                            selectedBackgroundIndex = backup.backgroundIndex.coerceIn(homeBackgrounds.indices)
                             backgroundAutoRotate = backup.backgroundAutoRotate
                             backgroundRotationSeconds = 60
                             screensaverEnabled = backup.screensaverEnabled
@@ -1396,7 +1403,7 @@ fun Alin8KApp() {
                     } else false
                 }.clickable { showScreensaver = false; lastUserInteractionAt = System.currentTimeMillis() }
             ) {
-                AsyncImage(model = cinemaBackgrounds[screensaverBackgroundIndex].url, contentDescription = null,
+                AsyncImage(model = homeBackgrounds[screensaverBackgroundIndex.coerceIn(homeBackgrounds.indices)].url, contentDescription = null,
                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                     listOf(Color(0xAA020611), Color(0x33020611), Color(0xCC020611))
@@ -2784,8 +2791,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             }
             Text("20 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-                items(cinemaBackgrounds.indices.toList()) { index ->
-                    val background = cinemaBackgrounds[index]
+                items(homeBackgrounds.indices.toList()) { index ->
+                    val background = homeBackgrounds[index]
                     Column(Modifier.width(150.dp).clickable { onBackgroundChange(index) }) {
                         Box(Modifier.fillMaxWidth().height(82.dp)
                             .background(Brush.linearGradient(themeBackground(selectedTheme)))) {
