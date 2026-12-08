@@ -664,8 +664,9 @@ fun Alin8KApp() {
     }
     // Each family profile owns a separate encrypted subscription store.
     val subscriptionStore = remember(appContext, activeProfile) { SubscriptionStore(appContext, activeProfile) }
+    // Whole-section profile locks are retired: parental protection is adult-channel-only.
     var profileLockedSections by remember(activeProfile) {
-        mutableStateOf(profileAccessStore.loadLockedSections(activeProfile))
+        mutableStateOf(emptySet<String>())
     }
     var kidsModeEnabled by remember(activeProfile) {
         mutableStateOf(profilePrefs.getBoolean("kids_mode:$activeProfile", false))
@@ -2714,25 +2715,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 }
                 Text("أنشئوا حتى 5 ملفات مستقلة. لكل فرد صورته ولونه ومفضلاته وسجله وتقدّم المشاهدة الخاص به. الأقسام المقفولة تبقى محمية برمز الوالدين.",
                     color = Muted, fontSize = 11.sp)
-                Text("قفل محتوى هذا الملف • " + activeProfile,
-                    color = Color.White, fontWeight = FontWeight.SemiBold)
-                listOf("Films", "Séries", "Sport", "Jeunesse", "Ramadan").forEach { section ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(section, color = Color.White, fontSize = 12.sp)
-                            Text(if (section in profileLockedSections) "مقفل برمز الوالدين" else "مسموح",
-                                color = Muted, fontSize = 10.sp)
-                        }
-                        Switch(
-                            checked = section in profileLockedSections,
-                            onCheckedChange = { enabled ->
-                                profilePinTarget = ("PROFILE:" + section) to enabled
-                                profilePinInput = ""
-                                profilePinError = null
-                            }
-                        )
-                    }
-                }
+                Text("الحماية الأبوية مستقلة عن الملف الشخصي وتقتصر على قنوات البالغين فقط.",
+                    color = Muted, fontSize = 11.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profiles) { profile ->
                         FilterChip(selected = activeProfile == profile, onClick = { onSwitchProfile(profile) },
