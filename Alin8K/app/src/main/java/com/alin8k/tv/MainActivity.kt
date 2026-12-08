@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import fi.iki.elonen.NanoHTTPD
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
@@ -737,7 +736,7 @@ fun Alin8KApp() {
     var phonePairingSessionId by remember { mutableStateOf<String?>(null) }
     var phonePairingReceiverToken by remember { mutableStateOf<String?>(null) }
     var phonePairingCreating by remember { mutableStateOf(false) }
-    LaunchedEffect(phonePairingSessionId, phonePairingReceiverToken, activeProfile) {
+    LaunchedEffect(phonePairingSessionId, phonePairingReceiverToken, activeProfile, subscriptions) {
         val sessionId = phonePairingSessionId ?: return@LaunchedEffect
         val receiverToken = phonePairingReceiverToken ?: return@LaunchedEffect
         while (true) {
