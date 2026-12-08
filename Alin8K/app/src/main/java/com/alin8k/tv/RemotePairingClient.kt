@@ -72,7 +72,7 @@ internal object RemotePairingClient {
             if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
             if (method == "POST") {
                 doOutput = true
-                setRequestProperty("Content-Length", "0")
+                outputStream.use { /* Empty POST body creates one pairing session. */ }
             }
         }
         try {
