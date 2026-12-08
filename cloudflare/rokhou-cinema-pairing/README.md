@@ -13,7 +13,7 @@ npx wrangler deploy
 
 The Worker uses a Durable Object binding named `PAIRING_SESSIONS`, configured in `wrangler.jsonc`.
 
-After deployment, copy the exact `workers.dev` URL printed by Wrangler. The Android application is **not yet integrated** with these endpoints; the local Wi-Fi pairing implementation remains active until the app-side HTTPS client, session creation, polling, and secure token handling are implemented and tested.
+After deployment, copy the exact `workers.dev` URL printed by Wrangler. The Android application now contains an HTTPS client for these endpoints (`RemotePairingClient`): the TV creates a session, displays the returned phone URL as a QR code, and polls the session using a receiver token held on the TV. The phone submits one subscription over HTTPS; it has no settings, edit, delete, or remote-control endpoints. Cross-network use still depends on deploying this Worker and its Durable Object successfully, then testing the live service from a separate internet connection.
 
 ## Worker endpoints
 
