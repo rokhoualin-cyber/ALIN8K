@@ -5185,6 +5185,13 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 // Provider series and episode records may expose different grouping fields.
                 // Compare every available identifier after normalizing accents and punctuation.
                 val episodes = activeSeries?.let { seriesEpisodesFor(matching, it) }.orEmpty()
+                val seasonEpisodes = episodes.groupBy { it.seasonNumber?.toString() ?: "1" }
+                    .toSortedMap(compareBy { it.toIntOrNull() ?: 9999 })
+                val seasonKeys = seasonEpisodes.keys.toList()
+                var selectedSeason by remember(activeSeries?.url, seasonKeys) {
+                    mutableStateOf(seasonKeys.firstOrNull() ?: "1")
+                }
+                val visibleSeasonEpisodes = seasonEpisodes[selectedSeason].orEmpty()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!activeSeries?.logo.isNullOrBlank()) {
                         AsyncImage(model = activeSeries?.logo, contentDescription = null,
@@ -5247,14 +5254,44 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     }
                                 }
                             }
+                            if (seasonKeys.isNotEmpty()) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("SAISONS", color = accent, fontSize = 10.sp,
+                                        letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("${visibleSeasonEpisodes.size} épisodes", color = Muted, fontSize = 9.sp)
+                                }
+                                LazyRow(Modifier.fillMaxWidth().height(36.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    items(seasonKeys, key = { "season:$it" }) { season ->
+                                        var seasonFocused by remember(season, activeSeries?.url) {
+                                            mutableStateOf(false)
+                                        }
+                                        Box(Modifier.clip(RoundedCornerShape(18.dp))
+                                            .background(if (selectedSeason == season) accent.copy(alpha = .24f)
+                                                else Color(0x66101827))
+                                            .border(if (selectedSeason == season || seasonFocused) 1.5.dp else 1.dp,
+                                                if (seasonFocused) Color(0xFF65D2FF)
+                                                else if (selectedSeason == season) accent
+                                                else Color(0x553A91B8), RoundedCornerShape(18.dp))
+                                            .onFocusChanged { seasonFocused = it.isFocused }
+                                            .clickable { selectedSeason = season }.focusable()
+                                            .padding(horizontal = 13.dp, vertical = 7.dp)) {
+                                            Text("SAISON $season", color = if (selectedSeason == season)
+                                                Color.White else Color(0xFFD4D7E0), fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
+                                Text("ÉPISODES • ${visibleSeasonEpisodes.size}", color = accent, fontSize = 10.sp,
                                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
                                 Text("Lire", color = Muted, fontSize = 10.sp)
                             }
                             LazyRow(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
+                                items(visibleSeasonEpisodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
                                     var episodeFocused by remember(episode.url) { mutableStateOf(false) }
                                     Row(Modifier.width(220.dp).fillMaxHeight()
                                         .onFocusChanged { episodeFocused = it.isFocused }
