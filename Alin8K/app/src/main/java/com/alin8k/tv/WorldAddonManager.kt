@@ -33,6 +33,7 @@ fun WorldAddonManager(
     val savedUrls = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("urls", emptySet()).orEmpty().sorted()) } }
     var inputUrl by remember { mutableStateOf("") }
     var manifest by remember { mutableStateOf<WorldAddonManifest?>(null) }
+    var selectedContentAddon by remember { mutableStateOf<WorldAddonManifest?>(null) }
     var selectedCatalog by remember { mutableStateOf<WorldAddonCatalog?>(null) }
     var metas by remember { mutableStateOf<List<WorldAddonMeta>>(emptyList()) }
     var selectedMeta by remember { mutableStateOf<WorldAddonMeta?>(null) }
@@ -58,6 +59,7 @@ fun WorldAddonManager(
             try {
                 manifest = WorldAddonRepository.loadManifest(url)
                 inputUrl = url
+                selectedContentAddon = manifest
                 selectedCatalog = null
                 metas = emptyList()
                 selectedMeta = null
@@ -74,17 +76,22 @@ fun WorldAddonManager(
     }
 
     LaunchedEffect(searchQuery, manifest) {
-        val addon = manifest ?: return@LaunchedEffect
+        val activeAddon = manifest ?: return@LaunchedEffect
         if (searchQuery.isBlank()) return@LaunchedEffect
         delay(350)
         loading = true
         error = null
         try {
             val matches = mutableListOf<WorldAddonMeta>()
-            addon.catalogs.forEach { catalog ->
-                matches += WorldAddonRepository.loadCatalog(addon, catalog)
+            val sourceUrls = (savedUrls.toList() + activeAddon.baseUrl).distinct()
+            sourceUrls.forEach { sourceUrl ->
+                val sourceAddon = if (sourceUrl == activeAddon.baseUrl) activeAddon
+                    else WorldAddonRepository.loadManifest(sourceUrl)
+                sourceAddon.catalogs.forEach { catalog ->
+                    matches += WorldAddonRepository.loadCatalog(sourceAddon, catalog)
+                }
             }
-            metas = matches.distinctBy { it.type + ":" + it.id }
+            metas = matches.distinctBy { (it.sourceBaseUrl.orEmpty()) + ":" + it.type + ":" + it.id }
                 .filter { meta -> meta.name.contains(searchQuery, true) ||
                     meta.description.orEmpty().contains(searchQuery, true) ||
                     meta.type.contains(searchQuery, true) }
@@ -135,6 +142,7 @@ fun WorldAddonManager(
                 addon.catalogs.forEach { catalog ->
                     FilterChip(selected = selectedCatalog == catalog, onClick = {
                         selectedCatalog = catalog
+                        selectedContentAddon = addon
                         selectedMeta = null
                         streams = emptyList()
                         detail = null
@@ -175,8 +183,8 @@ fun WorldAddonManager(
                                 loading = true
                                 error = null
                                 try {
-                                    streams = WorldAddonRepository.loadStreams(addon, episodeMeta)
-                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(addon, episodeMeta) }.getOrDefault(emptyList())
+                                    streams = WorldAddonRepository.loadStreams(selectedContentAddon ?: addon, episodeMeta)
+                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(selectedContentAddon ?: addon, episodeMeta) }.getOrDefault(emptyList())
                                     selectedSubtitle = null
                                 } catch (failure: Exception) {
                                     error = failure.message ?: "Flux de l'épisode indisponibles."
@@ -215,10 +223,14 @@ fun WorldAddonManager(
                             loading = true
                             error = null
                             try {
-                                detail = runCatching { WorldAddonRepository.loadMeta(addon, meta) }.getOrNull()
+                                val contentAddon = meta.sourceBaseUrl?.let { sourceUrl ->
+                                    if (sourceUrl == addon.baseUrl) addon else WorldAddonRepository.loadManifest(sourceUrl)
+                                } ?: addon
+                                selectedContentAddon = contentAddon
+                                detail = runCatching { WorldAddonRepository.loadMeta(contentAddon, meta) }.getOrNull()
                                 if (detail?.episodes.isNullOrEmpty()) {
-                                    streams = WorldAddonRepository.loadStreams(addon, meta)
-                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(addon, meta) }.getOrDefault(emptyList())
+                                    streams = WorldAddonRepository.loadStreams(contentAddon, meta)
+                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(contentAddon, meta) }.getOrDefault(emptyList())
                                 } else {
                                     streams = emptyList()
                                     availableSubtitles = emptyList()
