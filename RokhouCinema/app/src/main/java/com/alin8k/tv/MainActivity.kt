@@ -1257,7 +1257,29 @@ fun Alin8KApp() {
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = filterAdultChannels(recentChannels, hideAdultChannels).take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                        playChannel(appContext, channel, profileName = activeProfile)
+                        val queue = when (channel.mediaKind) {
+                            "live" -> activeChannels.filter { it.mediaKind == "live" }
+                            "movie" -> activeChannels.filter { it.mediaKind == "movie" }
+                            "series_episode" -> {
+                                val seriesKeys = listOfNotNull(channel.groupId, channel.groupName,
+                                    channel.name.substringBefore(" • ").takeIf { it != channel.name })
+                                    .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+                                activeChannels.filter { candidate ->
+                                    if (candidate.mediaKind != "series_episode" || candidate.sourceId != channel.sourceId) false
+                                    else {
+                                        val candidateKeys = listOfNotNull(candidate.groupId, candidate.groupName,
+                                            candidate.name.substringBefore(" • ").takeIf { it != candidate.name })
+                                            .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+                                        seriesKeys.any { it in candidateKeys } ||
+                                            (seriesKeys.isEmpty() && normalizeCountryText(candidate.name.substringBefore(" • ")) ==
+                                                normalizeCountryText(channel.name.substringBefore(" • ")))
+                                    }
+                                }.distinctBy { it.url }.sortedWith(
+                                    compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+                            }
+                            else -> listOf(channel)
+                        }.ifEmpty { listOf(channel) }
+                        playChannel(appContext, channel, queue, activeProfile)
                     })
                     "Explorer" -> BrowsePage(onSelect = navigateToSection)
                     "AI CINEMA" -> AiCinemaPage(
