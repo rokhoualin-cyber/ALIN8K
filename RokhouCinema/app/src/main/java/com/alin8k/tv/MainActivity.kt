@@ -1671,8 +1671,10 @@ fun Alin8KApp() {
         if (subscriptionStore.save(updated)) {
             subscriptions = updated
             showAdd = false
+            android.widget.Toast.makeText(appContext, "تم حفظ الاشتراك بنجاح.", android.widget.Toast.LENGTH_SHORT).show()
         } else {
-            android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك في ذاكرة الجهاز. لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+            val reason = subscriptionStore.lastError?.let { " • " + it }.orEmpty()
+            android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك." + reason, android.widget.Toast.LENGTH_LONG).show()
         }
     }
     editing?.let { current ->
@@ -1681,8 +1683,10 @@ fun Alin8KApp() {
             if (subscriptionStore.save(updated)) {
                 subscriptions = updated
                 editing = null
+                android.widget.Toast.makeText(appContext, "تم حفظ التعديلات بنجاح.", android.widget.Toast.LENGTH_SHORT).show()
             } else {
-                android.widget.Toast.makeText(appContext, "تعذر حفظ التعديلات في ذاكرة الجهاز. لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+                val reason = subscriptionStore.lastError?.let { " • " + it }.orEmpty()
+                android.widget.Toast.makeText(appContext, "تعذر حفظ التعديلات." + reason, android.widget.Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -3416,6 +3420,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                validationError?.let { Text(it, color = Pink, fontSize = 12.sp) }
                 OutlinedTextField(
                     value = name, onValueChange = { name = it; validationError = null },
                     label = { Text("Nom de la source") }, singleLine = true, modifier = Modifier.fillMaxWidth()
@@ -3427,7 +3432,11 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 }
                 OutlinedTextField(
                     value = address, onValueChange = { address = it; validationError = null },
-                    label = { Text(if (type == "M3U") "URL M3U / M3U8" else "URL du portail Stalker") },
+                    label = { Text(when (type) {
+                        "M3U" -> "URL M3U / M3U8"
+                        "Stalker" -> "URL du portail Stalker"
+                        else -> "Serveur Xtream (URL)"
+                    }) },
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 TextButton(onClick = {
@@ -3517,7 +3526,6 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     Checkbox(checked = loadSeries, onCheckedChange = { loadSeries = it })
                     Text("Séries", color = Color.White, modifier = Modifier.weight(1f))
                 }
-                validationError?.let { Text(it, color = Pink, fontSize = 12.sp) }
                 Text(
                     when (type) { "M3U" -> "Collez l’URL complète de votre playlist M3U/M3U8."; "Stalker" -> "Saisissez l’URL du portail et l’adresse MAC de votre appareil."; else -> "Saisissez le serveur et vos identifiants Xtream." },
                     color = Muted, fontSize = 11.sp
