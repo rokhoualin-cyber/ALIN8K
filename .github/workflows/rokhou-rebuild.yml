@@ -23,6 +23,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  cloudflare-worker-deploy:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: cloudflare-production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Deploy ROKHOU CINEMA pairing Worker and Durable Object migration
+        working-directory: cloudflare/rokhou-cinema-pairing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_API_TOKEN to the cloudflare-production GitHub environment."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID to the cloudflare-production GitHub environment."; exit 1; }
+          npm install --no-save wrangler@4
+          npx wrangler deploy --config wrangler.jsonc
+          response="$(curl --fail-with-body --silent --show-error --max-time 20 -X POST "https://rokhou-cinema-pairing.rokhoualin.workers.dev/api/session" -H "content-type: application/json" --data '{}')"
+          node --input-type=module -e 'const x=JSON.parse(process.argv[1]); if(!x.session || !x.receiver || !x.phoneUrl || !x.expires) process.exit(1); console.log("Pairing Worker live smoke test: session endpoint OK");' "$response"
+
   android-clean-build:
     runs-on: ubuntu-latest
     steps:
