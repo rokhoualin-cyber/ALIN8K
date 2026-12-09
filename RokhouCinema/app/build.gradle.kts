@@ -12,8 +12,8 @@ android {
         applicationId = "com.alin8k.tv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 557
-        versionName = "1.2.557"
+        versionCode = 558
+        versionName = "1.2.558"
     }
 
     signingConfigs {
