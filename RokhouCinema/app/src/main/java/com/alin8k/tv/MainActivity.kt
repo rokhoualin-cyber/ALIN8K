@@ -1849,8 +1849,14 @@ fun HomePage(
                             color = Color.White.copy(alpha = .7f), fontSize = 11.sp)
                         else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(live.take(18), key = { "home-live:${it.sourceId}:${it.url}" }) { channel ->
+                                var homeLiveFocused by remember(channel.url) { mutableStateOf(false) }
                                 Column(Modifier.width(if (compact) 78.dp else 104.dp).height(if (compact) 72.dp else 86.dp)
-                                    .clip(RoundedCornerShape(10.dp)).background(Color(0xCC101216))
+                                    .onFocusChanged { homeLiveFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (homeLiveFocused) Color(0x663A91B8) else Color(0xCC101216))
+                                    .border(if (homeLiveFocused) 2.dp else 1.dp,
+                                        if (homeLiveFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                        RoundedCornerShape(10.dp))
                                     .clickable { onPlay(channel) }.focusable().padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                     if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
@@ -1869,8 +1875,14 @@ fun HomePage(
                         Text("SPORT EN DIRECT", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(sports.take(24), key = { "sport:${it.sourceId}:${it.url}" }) { channel ->
-                                Row(Modifier.width(190.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xAA101216)).clickable { onPlay(channel) }.focusable().padding(10.dp),
+                                var homeSportFocused by remember(channel.url) { mutableStateOf(false) }
+                                Row(Modifier.width(190.dp).onFocusChanged { homeSportFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (homeSportFocused) Color(0x663A91B8) else Color(0xAA101216))
+                                    .border(if (homeSportFocused) 2.dp else 1.dp,
+                                        if (homeSportFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                        RoundedCornerShape(10.dp))
+                                    .clickable { onPlay(channel) }.focusable().padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                                         modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
@@ -1954,11 +1966,20 @@ private fun HomePosterRail(
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp)) {
                 items(items.take(30), key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
-                    Column(Modifier.width(if (compact) 94.dp else 122.dp).clickable { onPlay(item) }.focusable(),
+                    var posterFocused by remember(item.url) { mutableStateOf(false) }
+                    Column(Modifier.width(if (compact) 94.dp else 122.dp)
+                        .onFocusChanged { posterFocused = it.isFocused }
+                        .clip(RoundedCornerShape(10.dp))
+                        .border(if (posterFocused) 2.dp else 1.dp,
+                            if (posterFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                            RoundedCornerShape(10.dp))
+                        .clickable { onPlay(item) }.focusable().padding(3.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         AsyncImage(model = item.logo, contentDescription = item.name,
-                            modifier = Modifier.fillMaxWidth().height(if (compact) 126.dp else 166.dp), contentScale = ContentScale.Crop)
-                        Text(item.groupName ?: item.name.substringBefore(" • "), color = Color.White,
+                            modifier = Modifier.fillMaxWidth().height(if (compact) 126.dp else 166.dp)
+                                .clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+                        Text(item.groupName ?: item.name.substringBefore(" • "),
+                            color = if (posterFocused) Color(0xFF65D2FF) else Color.White,
                             fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 2)
                     }
                 }
@@ -1971,7 +1992,14 @@ private fun HomePosterRail(
 fun PlatformBrandCard(name: String, onClick: () -> Unit) {
     val tint = platformAccent(name)
     val logoUrl = platformLogoUrl(name)
-    Column(Modifier.width(112.dp).height(66.dp).clickable { onClick() }.focusable().padding(5.dp),
+    var focused by remember(name) { mutableStateOf(false) }
+    Column(Modifier.width(112.dp).height(66.dp)
+        .onFocusChanged { focused = it.isFocused }
+        .clip(RoundedCornerShape(8.dp))
+        .background(if (focused) Color(0x443A91B8) else Color.Transparent)
+        .border(if (focused) 2.dp else 0.dp,
+            if (focused) Color(0xFF65D2FF) else Color.Transparent, RoundedCornerShape(8.dp))
+        .clickable { onClick() }.focusable().padding(5.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         AsyncImage(model = logoUrl, contentDescription = "$name logo", modifier = Modifier.size(width = 92.dp, height = 37.dp), contentScale = ContentScale.Fit)
         Text(name, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
