@@ -5147,43 +5147,76 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Sport" -> {
-                Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp,
-                    letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 10.dp)) {
-                    items(visible, key = { "sport:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        var sportFocused by remember(channel.url) { mutableStateOf(false) }
-                        Row(Modifier.fillMaxWidth().heightIn(min = 70.dp)
-                            .onFocusChanged { sportFocused = it.isFocused }
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (sportFocused) Color(0x442B7594) else Color(0x77101827))
-                            .border(if (sportFocused) 2.dp else 1.dp,
-                                if (sportFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
-                                RoundedCornerShape(12.dp))
-                            .clickable { onPlay(channel, visible) }.focusable()
-                            .padding(horizontal = 11.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                            Box(Modifier.size(52.dp).clip(RoundedCornerShape(9.dp))
-                                .background(Color(0xFF20243A)), contentAlignment = Alignment.Center) {
-                                if (!channel.logo.isNullOrBlank()) {
-                                    AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                                } else Icon(Icons.Default.SportsSoccer, contentDescription = null,
-                                    tint = accent, modifier = Modifier.size(29.dp))
+                LaunchedEffect(visible) {
+                    if (selectedItem == null || visible.none { it.url == selectedItem?.url }) selectedItem = visible.firstOrNull()
+                }
+                val sportChannel = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } } ?: visible.firstOrNull()
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp,
+                        letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(13.dp))) {
+                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                            listOf(Color(0xFF192C40), Color(0xFF101827), Color(0xFF30203E)))))
+                        if (!sportChannel?.logo.isNullOrBlank()) {
+                            AsyncImage(model = sportChannel?.logo, contentDescription = sportChannel?.name,
+                                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.38f),
+                                contentScale = ContentScale.Fit)
+                        }
+                        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
+                            Color(0xEE0B1220), Color(0xAA0B1220), Color(0x220B1220)))))
+                        Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.75f).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("SÉLECTION SPORTIVE • LIVE", color = accent, fontSize = 9.sp,
+                                letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                            Text(sportChannel?.name ?: "Choisissez une chaîne",
+                                color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(sportChannel?.category ?: "${visible.size} chaînes disponibles",
+                                color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
+                            Button(onClick = { sportChannel?.let { onPlay(it, visible) } }, enabled = sportChannel != null,
+                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 2.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF111522))) {
+                                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Regarder", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
-                            }
-                            Column(horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text("● LIVE", color = Color(0xFFFF6578), fontSize = 9.sp,
-                                    fontWeight = FontWeight.Black, letterSpacing = .6.sp)
-                                Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
-                                    tint = accent, modifier = Modifier.size(23.dp))
+                        }
+                    }
+                    Text("CHAÎNES • ${visible.size}", color = Color.White, fontSize = 10.sp,
+                        letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                        contentPadding = PaddingValues(bottom = 10.dp)) {
+                        items(visible, key = { "sport:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                            val active = sportChannel?.url == channel.url
+                            var sportFocused by remember(channel.url) { mutableStateOf(false) }
+                            Row(Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                                .onFocusChanged {
+                                    sportFocused = it.isFocused
+                                    if (it.isFocused) selectedItem = channel
+                                }
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active || sportFocused) Color(0x442B7594) else Color(0x77101827))
+                                .border(if (sportFocused) 2.dp else if (active) 1.dp else 0.dp,
+                                    if (sportFocused) Color(0xFF65D2FF) else accent.copy(alpha = .55f),
+                                    RoundedCornerShape(10.dp))
+                                .clickable { selectedItem = channel }.focusable()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF20243A)), contentAlignment = Alignment.Center) {
+                                    if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
+                                        contentDescription = channel.name, modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit)
+                                    else Icon(Icons.Default.SportsSoccer, null, tint = accent, modifier = Modifier.size(25.dp))
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(channel.name, color = Color.White, fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(channel.category, color = Muted, fontSize = 9.sp, maxLines = 1)
+                                }
+                                Text("LIVE", color = Color(0xFFFF6578), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Icon(Icons.Default.ChevronRight, null, tint = accent, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
