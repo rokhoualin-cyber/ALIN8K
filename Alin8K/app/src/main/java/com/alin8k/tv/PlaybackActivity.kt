@@ -308,6 +308,48 @@ class PlaybackActivity : ComponentActivity() {
                                 .padding(top = 62.dp, end = 10.dp)
                                 .background(Color(0x99000000), RoundedCornerShape(22.dp))
                         ) { Text("Mini Player", color = Color.White) }
+                        if (queueUrls.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                    .padding(14.dp)
+                                    .background(Color(0xCC10131D), RoundedCornerShape(24.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TextButton(onClick = {
+                                    if (queueIndex > 0) {
+                                        queueIndex--
+                                        retryAttempts[players.first()] = 0
+                                        playbackError = null
+                                        httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                                            mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                                                queueHeaders.getOrNull(queueIndex).orEmpty()
+                                        )
+                                        players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                        players.first().prepare()
+                                        players.first().playWhenReady = true
+                                        playingTitle = queueTitles.getOrNull(queueIndex) ?: "Contenu précédent"
+                                    }
+                                }, enabled = queueIndex > 0) { Text("⏮ Précédent", color = Color.White) }
+                                Text(playingTitle, color = Color(0xFFE9BE68), fontSize = 10.sp, maxLines = 1)
+                                TextButton(onClick = {
+                                    if (queueIndex < queueUrls.lastIndex) {
+                                        queueIndex++
+                                        retryAttempts[players.first()] = 0
+                                        playbackError = null
+                                        httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                                            mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                                                queueHeaders.getOrNull(queueIndex).orEmpty()
+                                        )
+                                        players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                        players.first().prepare()
+                                        players.first().playWhenReady = true
+                                        playingTitle = queueTitles.getOrNull(queueIndex) ?: "Contenu suivant"
+                                    }
+                                }, enabled = queueIndex < queueUrls.lastIndex) { Text("Suivant ⏭", color = Color.White) }
+                            }
+                        }
                         PlaybackSpeedControl(
                             player = players.first(),
                             playbackSpeed = playbackSpeed,
