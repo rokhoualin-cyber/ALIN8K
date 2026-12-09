@@ -1073,9 +1073,8 @@ fun Alin8KApp() {
                     Brush.verticalGradient(listOf(Color(0x55050A16), Color(0x22050A16), Color(0x66050A16)))
                 )).then(when (selected) {
                     "Accueil" -> Modifier
-                    "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    // Same usable width as Live TV: avoid a narrow centered catalogue panel.
-                    else -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    // Keep inner-page content separate from the independent right navigation rail.
+                    else -> Modifier.padding(start = 18.dp, end = 110.dp, top = 9.dp, bottom = 9.dp)
                 })) {
                 if (selected != "Accueil" && selected != "TV en direct" &&
                     selected != "Films" && selected != "Séries") {
@@ -1359,7 +1358,8 @@ fun Alin8KApp() {
                 }
             }
         }
-            if (sele                Column(
+            if (selected != "Accueil") {
+                Column(
                     Modifier.align(Alignment.CenterEnd).width(96.dp).fillMaxHeight()
                         .verticalScroll(rememberScrollState()).padding(vertical = 5.dp, horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -4657,6 +4657,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     onLoad: () -> Unit, onPlay: (TvChannel, List<TvChannel>) -> Unit,
     subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
+    var favoritesOnly by rememberSaveable(title) { mutableStateOf(false) }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
     var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
     var details by remember { mutableStateOf<MediaMetadata?>(null) }
@@ -4672,9 +4673,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         if (isSeries) matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
             .values.mapNotNull { it.firstOrNull() } else matching
     }
-    val visible = rememberOffMain(listOf(displayItems, query), emptyList()) {
-        if (query.isBlank()) displayItems else displayItems.filter {
-            it.name.contains(query, true) || (it.groupName ?: "").contains(query, true) || it.category.contains(query, true)
+    val visible = rememberOffMain(listOf(displayItems, query, favoritesOnly, favorites), emptyList()) {
+        displayItems.filter { item ->
+            (query.isBlank() || item.name.contains(query, true) ||
+                (item.groupName ?: "").contains(query, true) || item.category.contains(query, true)) &&
+                (!favoritesOnly || item.url in favorites)
         }
     }
     val accent = sectionAccent(title)
@@ -4719,24 +4722,39 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
         }
-        OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().height(if (title == "Films" || title == "Séries") 36.dp else 40.dp),
-            singleLine = true, shape = RoundedCornerShape(10.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
-                focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
-            ),
-            placeholder = { Text(when (title) {
-                "Films" -> "Rechercher un film…"
-                "Séries" -> "Rechercher une série…"
-                "Sport" -> "Rechercher une chaîne ou un sport…"
-                "Jeunesse" -> "Rechercher un programme jeunesse…"
-                "Ramadan" -> "Rechercher dans les programmes…"
-                else -> "Rechercher…"
-            }, color = Muted, fontSize = 11.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp)) })
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            OutlinedTextField(value = query, onValueChange = { query = it },
+                modifier = Modifier.weight(1f).height(42.dp),
+                singleLine = true, shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
+                    focusedContainerColor = Color(0x55101827), unfocusedContainerColor = Color(0x33101827),
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
+                ),
+                placeholder = { Text(when (title) {
+                    "Films" -> "Rechercher un film…"
+                    "Séries" -> "Rechercher une série…"
+                    "Sport" -> "Rechercher une chaîne ou un sport…"
+                    "Jeunesse" -> "Rechercher un programme jeunesse…"
+                    "Ramadan" -> "Rechercher dans les programmes…"
+                    else -> "Rechercher…"
+                }, color = Muted, fontSize = 11.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp)) })
+            IconButton(onClick = onLoad, enabled = !loading, modifier = Modifier.size(40.dp)
+                .clip(RoundedCornerShape(10.dp)).background(Color(0x44101827))) {
+                if (loading) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp, color = accent)
+                else Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = accent, modifier = Modifier.size(19.dp))
+            }
+            IconButton(onClick = { favoritesOnly = !favoritesOnly }, modifier = Modifier.size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (favoritesOnly) accent.copy(alpha = .22f) else Color(0x44101827))) {
+                Icon(if (favoritesOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    contentDescription = "Afficher les favoris",
+                    tint = if (favoritesOnly) Pink else accent, modifier = Modifier.size(18.dp))
+            }
+        }
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
