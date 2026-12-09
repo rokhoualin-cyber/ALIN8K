@@ -2097,7 +2097,6 @@ private fun sectionEyebrow(section: String): String = when (section) {
     "Explorer" -> "DISCOVER • ALL YOUR UNIVERSES"
     else -> if (section.startsWith("Plateforme:")) "STREAMING • COLLECTION" else section
 }
-
 private fun sectionTagline(section: String): String = when (section) {
     "TV en direct" -> "EN DIRECT • VOS CHAÎNES"
     "Films" -> "LE GRAND ÉCRAN CHEZ VOUS"
@@ -2668,9 +2667,11 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                         "remote" -> Icons.Default.Keyboard
                                         else -> Icons.Default.Info
                                     }
+                                    var tileFocused by remember(key) { mutableStateOf(false) }
                                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                        .background(Brush.linearGradient(listOf(Color(0x99576A80), Color(0x77414F63), Color(0x66505A70))))
-                                        .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(14.dp))
+                                        .onFocusChanged { tileFocused = it.isFocused }.focusable()
+                                        .background(if (tileFocused) Brush.linearGradient(listOf(Color(0xFF17618A), Color(0xFF153D5A))) else Brush.linearGradient(listOf(Color(0x99576A80), Color(0x77414F63), Color(0x66505A70))))
+                                        .border(if (tileFocused) 2.dp else 1.dp, if (tileFocused) Color(0xFF65D2FF) else Color(0x66E9BE68), RoundedCornerShape(14.dp))
                                         .clickable { expanded = key; settingsScope.launch { settingsScrollState.animateScrollTo(0) } }
                                         .padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -3668,9 +3669,8 @@ private fun LiveCountryPanel(
         }
     }
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101D29))
-            .border(1.dp, Color(0xFF263D50), RoundedCornerShape(18.dp))
-            .padding(if (compact) 8.dp else 11.dp),
+        // Keep the country selector light and unobtrusive: no large boxed panel.
+        modifier.padding(if (compact) 0.dp else 2.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (!compact) {
@@ -3703,10 +3703,12 @@ private fun LiveCountryPanel(
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(entries, key = { "$browseMode:$it" }) { entry ->
                     val selected = activeEntry == entry
+                    var focused by remember(browseMode, entry) { mutableStateOf(false) }
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) Color(0xFF19445F) else Color.Transparent)
-                            .then(if (selected) Modifier.border(1.dp, Color(0xFF367FA7), RoundedCornerShape(9.dp)) else Modifier)
+                            .onFocusChanged { focused = it.isFocused }.focusable()
+                            .background(if (selected || focused) Color(0xFF19445F) else Color.Transparent)
+                            .then(if (selected || focused) Modifier.border(1.dp, Color(0xFF4BA9D7), RoundedCornerShape(9.dp)) else Modifier)
                             .clickable { choose(entry) }.padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -3715,8 +3717,8 @@ private fun LiveCountryPanel(
                         } else if (browseMode == "BOUQUETS") "▤" else "•",
                             color = Color(0xFF86CFF2), fontSize = 13.sp)
                         Spacer(Modifier.width(7.dp))
-                        Text(entry.substringBefore(" •"), color = if (selected) Color.White else Color(0xFFC1CFD9),
-                            fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        Text(entry.substringBefore(" •"), color = if (selected || focused) Color.White else Color(0xFFC1CFD9),
+                            fontSize = 10.sp, fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1, modifier = Modifier.weight(1f))
                         if (browseMode != "SPÉCIALITÉS") Text(countFor(entry).toString(), color = Color(0xFF7897AA), fontSize = 8.sp)
                     }
@@ -3774,10 +3776,12 @@ private fun LiveChannelBrowserPanel(
                 val channel = channels[index]
                 val selected = selectedPreview?.url == channel.url
                 val quad = quadSelection.any { it.url == channel.url }
+                var focused by remember(channel.url) { mutableStateOf(false) }
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(11.dp))
-                        .background(if (selected) Color(0xFF19445F) else Color(0xFF172735))
-                        .then(if (selected) Modifier.border(1.dp, Color(0xFF4BA9D7), RoundedCornerShape(11.dp)) else Modifier)
+                        .onFocusChanged { focused = it.isFocused }.focusable()
+                        .background(if (selected || focused) Color(0xFF19445F) else Color(0xFF172735))
+                        .then(if (selected || focused) Modifier.border(2.dp, Color(0xFF62C9F5), RoundedCornerShape(11.dp)) else Modifier)
                         .clickable { onSelect(channel) }.padding(horizontal = 7.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -3791,10 +3795,10 @@ private fun LiveChannelBrowserPanel(
                     }
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(channel.name, color = Color.White, fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        Text(channel.name, color = if (selected || focused) Color(0xFF8EDBFF) else Color.White, fontSize = 10.sp,
+                            fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                         Text(if (selected) "APERÇU SÉLECTIONNÉ" else channel.category,
-                            color = if (selected) Color(0xFF76D0F5) else Color(0xFF849AAA),
+                            color = if (selected || focused) Color(0xFF76D0F5) else Color(0xFF849AAA),
                             fontSize = 8.sp, maxLines = 1)
                     }
                     IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(29.dp)) {
@@ -4798,8 +4802,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     LazyRow(Modifier.fillMaxWidth().height(if (title == "Films") 154.dp else 174.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(groupFilms, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                             val activeFilm = film?.url == item.url
+                            var posterFocused by remember(item.url) { mutableStateOf(false) }
                             Column(Modifier.width(if (title == "Films") 108.dp else 118.dp).fillMaxHeight()
-                                .onFocusChanged { focused -> if (focused.isFocused) selectedItem = item }
+                                .onFocusChanged { focused -> posterFocused = focused.isFocused; if (focused.isFocused) selectedItem = item }
                                 .clickable { selectedItem = item }.focusable(),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Box(Modifier.weight(1f).fillMaxWidth(),
@@ -4807,9 +4812,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name,
                                         modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                     else Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(30.dp))
-                                    if (activeFilm) Box(Modifier.fillMaxSize().border(2.dp, accent))
+                                    if (activeFilm || posterFocused) Box(Modifier.fillMaxSize().border(if (posterFocused) 3.dp else 2.dp, if (posterFocused) Color(0xFF65D2FF) else accent))
                                 }
-                                Text(item.name, color = if (activeFilm) accent else Color.White,
+                                Text(item.name, color = if (activeFilm || posterFocused) Color(0xFF65D2FF) else Color.White,
                                     fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                             }
                         }
@@ -4885,8 +4890,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             LazyRow(Modifier.fillMaxWidth().height(138.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(visible, key = { "series-poster:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
                                     val selected = activeSeries.url == serie.url
+                                    var posterFocused by remember(serie.url) { mutableStateOf(false) }
                                     Column(Modifier.width(108.dp).fillMaxHeight()
-                                        .onFocusChanged { focused -> if (focused.isFocused) selectedItem = serie }
+                                        .onFocusChanged { focused -> posterFocused = focused.isFocused; if (focused.isFocused) selectedItem = serie }
                                         .clickable { selectedItem = serie }.focusable(),
                                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Box(Modifier.weight(1f).fillMaxWidth(),
@@ -4895,10 +4901,10 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                                 contentDescription = serie.groupName ?: serie.name,
                                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                             else Icon(Icons.Default.Theaters, null, tint = accent)
-                                            if (selected) Box(Modifier.fillMaxSize().border(2.dp, accent))
+                                            if (selected || posterFocused) Box(Modifier.fillMaxSize().border(if (posterFocused) 3.dp else 2.dp, if (posterFocused) Color(0xFF65D2FF) else accent))
                                         }
                                         Text(serie.groupName ?: serie.name.substringBefore(" • "),
-                                            color = if (selected) accent else Color.White,
+                                            color = if (selected || posterFocused) Color(0xFF65D2FF) else Color.White,
                                             fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                                     }
                                 }
