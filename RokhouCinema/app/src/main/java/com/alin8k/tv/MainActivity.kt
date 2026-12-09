@@ -1997,9 +1997,18 @@ private fun HomePosterRail(
                             RoundedCornerShape(10.dp))
                         .clickable { onPlay(item) }.focusable().padding(3.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AsyncImage(model = item.logo, contentDescription = item.name,
-                            modifier = Modifier.fillMaxWidth().height(if (compact) 126.dp else 166.dp)
-                                .clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxWidth().height(if (compact) 126.dp else 166.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF292044), Color(0xFF101827)))),
+                            contentAlignment = Alignment.Center) {
+                            if (!item.logo.isNullOrBlank()) {
+                                AsyncImage(model = item.logo, contentDescription = item.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            } else {
+                                Icon(if (item.mediaKind == "series_episode") Icons.Default.Theaters else Icons.Default.Movie,
+                                    contentDescription = null, tint = Color(0xFFE9BE68), modifier = Modifier.size(30.dp))
+                            }
+                        }
                         Text(item.groupName ?: item.name.substringBefore(" • "),
                             color = if (posterFocused) Color(0xFF65D2FF) else Color.White,
                             fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 2)
