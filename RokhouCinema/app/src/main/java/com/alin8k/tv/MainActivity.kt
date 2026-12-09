@@ -4980,16 +4980,16 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xF5070B16), Color(0xA8070B16), Color(0x25070B16)))))
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x18070B16), Color(0xE8070B16)))))
                         Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.78f).padding(start = 16.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("ROKHOU CINEMA  •  SÉLECTION DU MOMENT", color = accent, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Text("CINÉMA", color = accent, fontSize = 9.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                             Text(film?.name ?: "Découvrez votre cinéma", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
-                            Text(listOfNotNull(film?.releaseYear, film?.rating?.let { "★ $it" }, "${visible.size} films disponibles").joinToString("  •  "), color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
+                            Text(listOfNotNull(film?.releaseYear, film?.rating?.let { "★ $it" }).joinToString("  •  "), color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Button(onClick = { film?.let { onPlay(it, matching) } }, enabled = film != null,
                                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 4.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF111522))) {
                                     Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Regarder", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("Lire", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(onClick = { film?.let { onToggleFavorite(it) } }, enabled = film != null,
                                     contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
@@ -5006,9 +5006,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 .background(Color(0x99070B16)).padding(horizontal = 8.dp, vertical = 5.dp))
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("FILMS À DÉCOUVRIR", color = Color.White, fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                        Text("FILMS", color = Color.White, fontSize = 12.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
-                        Text("Sélectionnez une affiche", color = Muted, fontSize = 9.sp)
+                        Text("${visible.size} titres", color = Muted, fontSize = 9.sp)
                     }
                     LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 100.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(start = 2.dp, end = 4.dp, top = 2.dp, bottom = 12.dp),
@@ -5079,7 +5079,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     ))))
                     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("ROKHOU SERIES  •  ${visible.size} SÉRIES À DÉCOUVRIR", color = accent, fontSize = 10.sp,
+                        Text("SÉRIES  •  ${visible.size}", color = accent, fontSize = 10.sp,
                             letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                         if (activeSeries != null) {
                             Box(Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(15.dp))) {
@@ -5095,11 +5095,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.82f)
                                     .padding(start = 14.dp, top = 10.dp, bottom = 10.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text("ROKHOU SERIES • À DÉCOUVRIR", color = accent,
+                                    Text("SÉRIE", color = accent,
                                         fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                                     Text(activeSeries.groupName ?: activeSeries.name.substringBefore(" • "),
                                         color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                                    Text("${episodes.size} épisodes  •  ${visible.size} séries au catalogue",
+                                    Text("${episodes.size} épisodes",
                                         color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
                                     Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
                                         enabled = episodes.isNotEmpty(),
@@ -5107,7 +5107,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                         colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF111522))) {
                                         Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(15.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Voir les épisodes", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Épisodes", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -5132,10 +5132,10 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("CONTINUER AVEC LES ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
+                                Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
                                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
-                                Text("Lecture directe", color = Muted, fontSize = 10.sp)
+                                Text("Lire", color = Muted, fontSize = 10.sp)
                             }
                             LazyRow(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
