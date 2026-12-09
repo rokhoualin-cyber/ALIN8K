@@ -86,4 +86,19 @@ class WorldAddonRepositoryTest {
         assertTrue(!UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json"))
     }
 
+    @Test fun exposesDeclaredCapabilitiesAndKeepsLegacyManifestCompatibility() {
+        val declared = WorldAddonRepository.parseManifest(
+            "https://addons.example/manifest.json",
+            JSONObject("""{"id":"org.example","name":"Example","resources":["catalog","meta"]}""")
+        )
+        assertTrue(declared.supportsResource("catalog"))
+        assertTrue(declared.supportsResource("meta"))
+        assertTrue(!declared.supportsResource("stream"))
+        val legacy = WorldAddonRepository.parseManifest(
+            "https://legacy.example/manifest.json",
+            JSONObject("""{"id":"org.legacy","name":"Legacy"}""")
+        )
+        assertTrue(legacy.supportsResource("stream"))
+    }
+
 }
