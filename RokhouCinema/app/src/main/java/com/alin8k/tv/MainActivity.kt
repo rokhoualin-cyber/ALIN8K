@@ -515,6 +515,7 @@ private fun localizedSectionName(name: String, language: String): String {
         "Ramadan" to ("رمضان" to "Ramadan"),
         "Coran" to ("القرآن الكريم" to "Quran"),
         "Explorer" to ("استكشف" to "Explore"),
+        "ROKHOU WORLD" to ("روخو وورلد" to "ROKHOU WORLD"),
         "AI CINEMA" to ("سينما الذكاء الاصطناعي" to "AI CINEMA"),
         "Jeux & Divertissement" to ("الألعاب والترفيه" to "Games & Fun"),
         "Ma Bibliothèque" to ("مكتبتي" to "My Library"),
@@ -533,7 +534,7 @@ private val sections = listOf(
     "Sport" to Icons.Default.SportsSoccer, "Musique" to Icons.Default.Headphones, "Documentaires" to Icons.Default.Article,
     "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
-    "Explorer" to Icons.Default.Explore, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
+    "Explorer" to Icons.Default.Explore, "ROKHOU WORLD" to Icons.Default.Public, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
     "Ma Bibliothèque" to Icons.Default.VideoLibrary, "Recherche" to Icons.Default.Search,
     "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
@@ -1124,6 +1125,7 @@ fun Alin8KApp() {
                 Spacer(Modifier.height(18.dp))
                 }
                 when (selected) {
+                    "ROKHOU WORLD" -> RokhouWorldPage()
                     "Paramètres" -> SettingsPage(subscriptions, selectedTheme = selectedTheme, backgroundIndex = selectedBackgroundIndex,
                         selectedLanguage = selectedLanguage,
                         onLanguageChange = { language ->
@@ -1817,6 +1819,7 @@ fun HomePage(
         "Ramadan" to "Ramadan",
         "Coran" to "Coran",
         "Explorer" to "Explorer",
+        "ROKHOU WORLD" to "ROKHOU WORLD",
         "AI CINEMA" to "AI CINEMA",
         "Jeux & Divertissement" to "Jeux & Divertissement",
         "Ma Bibliothèque" to "Ma Bibliothèque",
