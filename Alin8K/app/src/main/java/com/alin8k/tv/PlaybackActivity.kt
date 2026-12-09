@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -136,6 +137,25 @@ class PlaybackActivity : ComponentActivity() {
             return (0 until array.length()).map { array.optString(it) }
         }
         val mediaKind = payloadString("media_kind", intent.getStringExtra("media_kind")).orEmpty()
+        val subtitleUrl = payloadString("subtitle_url")?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
+        val subtitleLanguage = payloadString("subtitle_language", "und") ?: "und"
+        fun buildMediaItem(url: String, includeSubtitle: Boolean = false): MediaItem {
+            val builder = MediaItem.Builder().setUri(url)
+            if (includeSubtitle && subtitleUrl != null) {
+                val mimeType = when {
+                    subtitleUrl.substringBefore('?').endsWith(".vtt", true) -> MimeTypes.TEXT_VTT
+                    subtitleUrl.substringBefore('?').endsWith(".ttml", true) -> MimeTypes.APPLICATION_TTML
+                    else -> MimeTypes.APPLICATION_SUBRIP
+                }
+                val subtitle = MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitleUrl))
+                    .setMimeType(mimeType)
+                    .setLanguage(subtitleLanguage)
+                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    .build()
+                builder.setSubtitleConfigurations(listOf(subtitle))
+            }
+            return builder.build()
+        }
         fun readHeaders(headerJson: org.json.JSONObject?): Map<String, String> = buildMap {
             if (headerJson != null) {
                 val keys = headerJson.keys()
@@ -239,7 +259,7 @@ class PlaybackActivity : ComponentActivity() {
                         }
                     }
                 })
-                player.setMediaItem(MediaItem.fromUri(url))
+                player.setMediaItem(buildMediaItem(url, includeSubtitle = true))
                 player.prepare()
                 player.playWhenReady = autoStart
             })
