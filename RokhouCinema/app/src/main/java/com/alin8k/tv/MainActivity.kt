@@ -1073,7 +1073,7 @@ fun Alin8KApp() {
                     Brush.verticalGradient(listOf(Color(0x55050A16), Color(0x22050A16), Color(0x66050A16)))
                 )).then(when (selected) {
                     "Accueil" -> Modifier
-                    "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    "TV en direct" -> Modifier.padding(start = 14.dp, end = 118.dp, top = 10.dp, bottom = 10.dp)
                     // Same usable width as Live TV: avoid a narrow centered catalogue panel.
                     else -> Modifier.padding(start = 14.dp, end = 118.dp, top = 10.dp, bottom = 10.dp)
                 })) {
