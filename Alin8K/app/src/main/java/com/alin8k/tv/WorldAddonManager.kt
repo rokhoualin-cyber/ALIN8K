@@ -75,20 +75,43 @@ fun WorldAddonManager(
         }
     }
 
-    LaunchedEffect(searchQuery, manifest) {
-        val activeAddon = manifest ?: return@LaunchedEffect
+    LaunchedEffect(savedUrls.toList()) {
+        if (manifest == null && savedUrls.isNotEmpty() && !loading) {
+            loadAddon(savedUrls.first())
+        }
+    }
+
+    LaunchedEffect(searchQuery, manifest, savedUrls.toList()) {
         if (searchQuery.isBlank()) return@LaunchedEffect
+        val activeAddon = manifest
+        val sourceUrls = (savedUrls.toList() + listOfNotNull(activeAddon?.baseUrl)).distinct()
+        if (sourceUrls.isEmpty()) {
+            metas = emptyList()
+            return@LaunchedEffect
+        }
         delay(350)
         loading = true
         error = null
         try {
             val matches = mutableListOf<WorldAddonMeta>()
-            val sourceUrls = (savedUrls.toList() + activeAddon.baseUrl).distinct()
+            var sourceFailures = 0
             sourceUrls.forEach { sourceUrl ->
-                val sourceAddon = if (sourceUrl == activeAddon.baseUrl) activeAddon
-                    else WorldAddonRepository.loadManifest(sourceUrl)
+                val normalizedBase = runCatching {
+                    WorldAddonRepository.manifestUrl(sourceUrl).removeSuffix("/manifest.json")
+                }.getOrNull()
+                val sourceAddon = activeAddon?.takeIf { it.baseUrl == normalizedBase }
+                    ?: runCatching { WorldAddonRepository.loadManifest(sourceUrl) }.getOrElse {
+                        sourceFailures++
+                        return@forEach
+                    }
                 sourceAddon.catalogs.forEach { catalog ->
-                    matches += WorldAddonRepository.loadCatalog(sourceAddon, catalog)
+                    val catalogItems = runCatching {
+                        WorldAddonRepository.loadCatalog(sourceAddon, catalog)
+                    }.getOrElse {
+                        sourceFailures++
+                        emptyList()
+                    }
+                    matches += catalogItems
                 }
             }
             metas = matches.distinctBy { (it.sourceBaseUrl.orEmpty()) + ":" + it.type + ":" + it.id }
@@ -100,8 +123,11 @@ fun WorldAddonManager(
             streams = emptyList()
             detail = null
             availableSubtitles = emptyList()
-        } catch (failure: Exception) {
-            error = failure.message ?: "Recherche dans les catalogues impossible."
+            if (metas.isEmpty() && sourceFailures > 0) {
+                error = "Aucun résultat chargé : $sourceFailures source(s) ou catalogue(s) indisponible(s)."
+            } else if (metas.isEmpty()) {
+                error = "Aucun résultat pour cette recherche dans les sources enregistrées."
+            }
         } finally { loading = false }
     }
 
