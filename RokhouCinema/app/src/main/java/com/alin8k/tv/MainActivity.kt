@@ -5026,28 +5026,43 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Mosque, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
+                    Icon(Icons.Default.Mosque, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
                     Spacer(Modifier.width(9.dp))
                     Text("PROGRAMMES DU RAMADAN", color = accent, fontSize = 10.sp,
                         letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text("☾  ۞  ✦", color = Color(0xFFE7C66A), fontSize = 17.sp)
+                    Text("☾  ۞  ✦", color = Color(0xFFE7C66A), fontSize = 16.sp)
                 }
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xAA123B31), Color(0x66513C20))))
-                            .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 10.dp)) {
+                    items(visible, key = { "ramadan:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                        var ramadanFocused by remember(channel.url) { mutableStateOf(false) }
+                        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                            .onFocusChanged { ramadanFocused = it.isFocused }
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (ramadanFocused) Color(0x663D674D) else Color(0x77112320))
+                            .border(if (ramadanFocused) 2.dp else 1.dp,
+                                if (ramadanFocused) Color(0xFFE7C66A) else Color(0x55D9B86C),
+                                RoundedCornerShape(12.dp))
                             .clickable { onPlay(channel, visible) }.focusable()
-                            .padding(horizontal = 14.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text("۞", color = Color(0xFFE7C66A), fontSize = 25.sp, modifier = Modifier.width(42.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(channel.category, color = Color(0xFFB9D0C1), fontSize = 10.sp)
+                            .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            Box(Modifier.size(50.dp).clip(RoundedCornerShape(9.dp))
+                                .background(Color(0x442D493B)), contentAlignment = Alignment.Center) {
+                                if (!channel.logo.isNullOrBlank()) {
+                                    AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                                } else Text("۞", color = Color(0xFFE7C66A), fontSize = 25.sp)
                             }
-                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Color(0xFFE7C66A))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(channel.name, color = Color.White, fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(channel.category, color = Color(0xFFB9D0C1), fontSize = 10.sp, maxLines = 1)
+                            }
+                            Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
+                                tint = Color(0xFFE7C66A), modifier = Modifier.size(23.dp))
                         }
                     }
                 }
