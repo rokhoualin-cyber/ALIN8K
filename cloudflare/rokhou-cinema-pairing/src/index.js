@@ -1,3 +1,4 @@
+// ROKHOU CINEMA phone pairing Worker: QR sessions are short-lived and single-use.
 
 const TTL = 10 * 60 * 1000;
 const MAX_SUBMISSION_BYTES = 16 * 1024;
