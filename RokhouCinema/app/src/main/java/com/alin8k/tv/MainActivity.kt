@@ -4889,7 +4889,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             OutlinedTextField(value = query, onValueChange = { query = it },
-                modifier = Modifier.weight(1f).height(38.dp),
+                modifier = Modifier.weight(1f).height(44.dp),
                 singleLine = true, shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
@@ -4926,8 +4926,6 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(title.uppercase(Locale.ROOT), color = accent, fontSize = 9.sp,
                             letterSpacing = 1.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                            else "${matching.size} films", color = Muted, fontSize = 9.sp, maxLines = 1)
                     }
                 } else {
                     Text(when (title) {
