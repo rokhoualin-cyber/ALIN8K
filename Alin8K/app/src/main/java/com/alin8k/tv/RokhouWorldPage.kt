@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val worldTabs = listOf("Découvrir", "Films", "Séries", "TV en direct", "FREE IPTV", "Sources & Add-ons", "Ma bibliothèque")
 
@@ -31,6 +32,12 @@ fun RokhouWorldPage(
 ) {
     var tab by rememberSaveable { mutableStateOf("Découvrir") }
     var query by rememberSaveable { mutableStateOf("") }
+    var freePlaylistUrl by rememberSaveable { mutableStateOf("") }
+    var freeRightsAccepted by rememberSaveable { mutableStateOf(false) }
+    var freePlaylistChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var freePlaylistLoading by remember { mutableStateOf(false) }
+    var freePlaylistError by remember { mutableStateOf<String?>(null) }
+    val freePlaylistScope = rememberCoroutineScope()
     val accent = Color(0xFF55C9F4)
     val filtered = remember(channels, tab, query, subscriptions) {
         val section = when (tab) {
@@ -82,22 +89,56 @@ fun RokhouWorldPage(
         when (tab) {
             "Sources & Add-ons" -> WorldAddonManager(subscriptions, onPlay, onOpenSettings)
             "FREE IPTV" -> {
-                Text("FREE IPTV • SOURCES M3U IDENTIFIÉES COMME GRATUITES",
+                Text("FREE IPTV • SOURCES PUBLIQUES AUTORISÉES",
                     color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Cette liste ne présente que les chaînes issues de sources M3U dont le nom ou les métadonnées indiquent explicitement Free / Gratuit / Libre / Public. Aucun abonnement payant n'est contourné.",
-                    color = Color(0xFFB9C1D3), fontSize = 10.sp)
-                if (filtered.isEmpty()) {
-                    Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center) {
-                        Icon(Icons.Default.LiveTv, null, tint = accent, modifier = Modifier.size(36.dp))
-                        Text("Aucune source IPTV gratuite identifiée", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Ajoutez une liste M3U/M3U8 publique et autorisée dans les paramètres. Elle apparaîtra ici si ses métadonnées l'identifient comme gratuite.",
-                            color = Color(0xFF9DA6C8), fontSize = 10.sp)
-                        OutlinedButton(onClick = onOpenSettings) { Text("Ajouter une source") }
+                Text("Collez un lien M3U/M3U8 public dont vous avez le droit d'utilisation. La vérification confirme seulement que le lien répond et contient une playlist lisible; elle ne certifie pas les droits du fournisseur.",
+                    color = Color(0xFFB9C1D3), fontSize = 9.sp)
+                OutlinedTextField(
+                    value = freePlaylistUrl,
+                    onValueChange = { freePlaylistUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("https://exemple.org/playlist.m3u", fontSize = 10.sp) }
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = freeRightsAccepted, onCheckedChange = { freeRightsAccepted = it })
+                    Text("Je confirme que cette source est publique et autorisée.",
+                        color = Color.White, fontSize = 9.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            freePlaylistScope.launch {
+                                freePlaylistLoading = true
+                                freePlaylistError = null
+                                try {
+                                    freePlaylistChannels = IptvRepository.loadAuthorizedPublicPlaylist(freePlaylistUrl)
+                                } catch (failure: Exception) {
+                                    freePlaylistError = failure.message ?: "Impossible de charger cette playlist."
+                                    freePlaylistChannels = emptyList()
+                                } finally {
+                                    freePlaylistLoading = false
+                                }
+                            }
+                        },
+                        enabled = freeRightsAccepted && freePlaylistUrl.isNotBlank() && !freePlaylistLoading
+                    ) {
+                        if (freePlaylistLoading) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
+                        else Text("Vérifier et charger")
                     }
+                    OutlinedButton(onClick = onOpenSettings) { Text("Mes sources") }
+                }
+                freePlaylistError?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 9.sp) }
+                val visibleFreeChannels = (freePlaylistChannels + filtered).distinctBy { it.url }
+                Text("${visibleFreeChannels.size} chaînes disponibles", color = accent, fontSize = 10.sp)
+                if (visibleFreeChannels.isEmpty()) {
+                    Text("Aucune chaîne gratuite chargée. Ajoutez une playlist publique M3U/M3U8 autorisée.",
+                        color = Color(0xFF9DA6C8), fontSize = 10.sp)
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(filtered, key = { it.url }) { channel -> WorldChannelRow(channel, accent) { onPlay(channel, filtered) } }
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(visibleFreeChannels, key = { it.url }) { channel ->
+                            WorldChannelRow(channel, accent) { onPlay(channel, visibleFreeChannels) }
+                        }
                     }
                 }
             }
