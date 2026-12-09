@@ -25,4 +25,4 @@ The repository path is currently `rokhoualin-cyber/ALIN8K`. The repository name 
 - Commit each verified change to the active development branch.
 - A build is complete only after lint and unit tests pass and the APK artifact is present for the exact commit being released.
 - A signed upgrade APK must use the established permanent signing key; never replace it with a newly generated key.
-- The QR internet-pairing integration remains a separate final-stage task. The current Android receiver is local-network only.
+- The Android QR flow is integrated through `RemotePairingClient` over HTTPS. Final acceptance still requires a successful Cloudflare Worker deployment, its smoke test, and a real phone-to-TV transfer from a separate internet connection.
