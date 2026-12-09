@@ -5022,7 +5022,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 posterFocused = focused.isFocused
                                 if (focused.isFocused) selectedItem = item
                             }.clip(RoundedCornerShape(10.dp)).background(Color(0xAA111827))
-                                .clickable { selectedItem = item }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                .clickable { selectedItem = item; detailsChannel = item }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                     if (!item.logo.isNullOrBlank()) {
                                         AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
