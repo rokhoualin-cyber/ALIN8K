@@ -2225,7 +2225,7 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
 
 // Keep large channel queues in the app cache; Android Intents carry only a short token.
 @androidx.media3.common.util.UnstableApi
-fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal") {
+fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal", subtitleUrl: String? = null, subtitleLanguage: String = "und") {
     runCatching {
         PlaybackActivity.stopExistingPlayback()
         val queue = playlist.ifEmpty { listOf(channel) }
@@ -2234,6 +2234,8 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
             .put("stream_url", channel.url)
             .put("stream_title", channel.name)
             .put("media_kind", channel.mediaKind)
+            .put("subtitle_url", subtitleUrl.orEmpty())
+            .put("subtitle_language", subtitleLanguage)
             .put("request_headers", JSONObject(channel.requestHeaders))
             .put("queue_urls", org.json.JSONArray(queue.map { it.url }))
             .put("queue_titles", org.json.JSONArray(queue.map { it.name }))
