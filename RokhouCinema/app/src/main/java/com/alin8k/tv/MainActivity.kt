@@ -5141,15 +5141,25 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             }
                             LazyRow(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
+                                    var episodeFocused by remember(episode.url) { mutableStateOf(false) }
                                     Row(Modifier.width(220.dp).fillMaxHeight()
+                                        .onFocusChanged { episodeFocused = it.isFocused }
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (episodeFocused) Color(0x663A91B8) else Color(0x66101827))
+                                        .border(if (episodeFocused) 2.dp else 1.dp,
+                                            if (episodeFocused) Color(0xFF65D2FF) else Color(0x553A91B8),
+                                            RoundedCornerShape(9.dp))
                                         .clickable { onPlay(episode, matching) }.focusable()
                                         .padding(horizontal = 10.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Icon(Icons.Default.PlayCircle, null, tint = accent, modifier = Modifier.size(24.dp))
+                                        Icon(Icons.Default.PlayCircle, null,
+                                            tint = if (episodeFocused) Color(0xFF65D2FF) else accent,
+                                            modifier = Modifier.size(24.dp))
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(episode.name, color = Color.White, fontSize = 10.sp,
+                                            Text(episode.episodeTitle ?: episode.name.substringAfter(" • ", episode.name),
+                                                color = Color.White, fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold, maxLines = 2)
-                                            Text(episode.category, color = Muted, fontSize = 9.sp, maxLines = 1)
+                                            Text("S${episode.seasonNumber ?: "1"} • ${episode.category}", color = Muted, fontSize = 9.sp, maxLines = 1)
                                         }
                                     }
                                 }
@@ -5537,10 +5547,21 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         }
 
         seriesDetailsItem?.let { item ->
-            val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
-            val episodes = if (isSeries) matching.filter {
-                "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" == groupKey
-            }.sortedWith(compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name })) else listOf(item)
+            val seriesKeys = listOfNotNull(item.groupId, item.groupName,
+                item.name.substringBefore(" • ").takeIf { it != item.name })
+                .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+            val episodes = if (isSeries) matching.filter { episode ->
+                if (episode.sourceId != item.sourceId) false else {
+                    val episodeKeys = listOfNotNull(episode.groupId, episode.groupName,
+                        episode.name.substringBefore(" • ").takeIf { it != episode.name })
+                        .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+                    seriesKeys.any { it in episodeKeys } ||
+                        (seriesKeys.isEmpty() && normalizeCountryText(episode.name.substringBefore(" • ")) ==
+                            normalizeCountryText(item.name.substringBefore(" • ")))
+                }
+            }.distinctBy { it.url }.sortedWith(
+                compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+            else listOf(item)
             AlertDialog(
                 onDismissRequest = { seriesDetailsItem = null },
                 title = { Text(if (isSeries) item.groupName ?: item.name.substringBefore(" • ") else item.name) },
