@@ -45,7 +45,7 @@ fun RokhouWorldPage(
     var freePlaylistError by remember { mutableStateOf<String?>(null) }
     val freePlaylistScope = rememberCoroutineScope()
     val accent = Color(0xFF55C9F4)
-    val filtered = remember(channels, tab, query, subscriptions, favorites, recent) {
+    val filtered = remember(channels, tab, query, subscriptions, favorites, recent, libraryView) {
         val section = when (tab) {
             "Films" -> channels.filter { it.mediaKind == "movie" }
             "Séries" -> channels.filter { it.mediaKind == "series_episode" }
