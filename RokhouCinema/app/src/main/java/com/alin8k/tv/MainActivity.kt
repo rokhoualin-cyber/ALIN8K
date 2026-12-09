@@ -1242,8 +1242,8 @@ fun Alin8KApp() {
                             protectedSections = updated
                             parentalPrefs.edit().putStringSet("locked_sections", updated).apply()
                         })
-                    "Alertes sportives" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
-                    "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
+                    "Alertes sportives", "Alerte" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
+                    "Watch Party", "Watch Player" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = filterAdultChannels(recentChannels, hideAdultChannels).take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
@@ -1260,7 +1260,7 @@ fun Alin8KApp() {
                         },
                         onOpenSearch = { openSection("Recherche") }
                     )
-                    "Ma Bibliothèque" -> LibraryHubPage(
+                    "Ma Bibliothèque", "My Bibliothèque" -> LibraryHubPage(
                         favoritesCount = filterAdultChannels(favoriteChannels, hideAdultChannels).size,
                         recentCount = filterAdultChannels(recentChannels, hideAdultChannels).size,
                         onOpenFavorites = { openSection("Favoris") },
@@ -1328,11 +1328,11 @@ fun Alin8KApp() {
                             playChannel(appContext, channel, queue, activeProfile)
                         }
                     )
-                    "Sport" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
+                    "Sport", "Sportif" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                         playChannel(appContext, channel, activeChannels, activeProfile)
                     })
-                    "Films", "Séries", "Jeunesse", "Ramadan" -> MediaCategoryPage(
+                    "Films", "Cinéma", "Séries", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
                         channels = activeChannels,
                         loading = loadingChannels,
