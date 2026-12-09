@@ -28,6 +28,7 @@ fun RokhouWorldPage(
     channels: List<TvChannel>,
     subscriptions: List<Subscription>,
     onPlay: (TvChannel, List<TvChannel>) -> Unit,
+    onPlayWithSubtitle: (TvChannel, List<TvChannel>, WorldAddonSubtitle?) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     var tab by rememberSaveable { mutableStateOf("Découvrir") }
@@ -87,7 +88,7 @@ fun RokhouWorldPage(
             placeholder = { Text("Rechercher dans ROKHOU WORLD…", fontSize = 11.sp) },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = accent) })
         when (tab) {
-            "Sources & Add-ons" -> WorldAddonManager(subscriptions, onPlay, onOpenSettings)
+            "Sources & Add-ons" -> WorldAddonManager(subscriptions, onPlay, onPlayWithSubtitle, onOpenSettings)
             "FREE IPTV" -> {
                 Text("FREE IPTV • SOURCES PUBLIQUES AUTORISÉES",
                     color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
