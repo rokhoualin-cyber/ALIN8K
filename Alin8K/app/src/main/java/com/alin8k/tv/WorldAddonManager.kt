@@ -187,8 +187,10 @@ fun WorldAddonManager(
                                 loading = true
                                 error = null
                                 try {
-                                    streams = WorldAddonRepository.loadStreams(selectedContentAddon ?: addon, episodeMeta)
-                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(selectedContentAddon ?: addon, episodeMeta) }.getOrDefault(emptyList())
+                                    val episodeAddon = selectedContentAddon ?: addon
+                                    streams = WorldAddonRepository.loadStreams(episodeAddon, episodeMeta)
+                                    val declaredSubtitles = runCatching { WorldAddonRepository.loadSubtitles(episodeAddon, episodeMeta) }.getOrDefault(emptyList())
+                                    availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                     selectedSubtitle = null
                                 } catch (failure: Exception) {
                                     error = failure.message ?: "Flux de l'épisode indisponibles."
@@ -234,7 +236,8 @@ fun WorldAddonManager(
                                 detail = runCatching { WorldAddonRepository.loadMeta(contentAddon, meta) }.getOrNull()
                                 if (detail?.episodes.isNullOrEmpty()) {
                                     streams = WorldAddonRepository.loadStreams(contentAddon, meta)
-                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(contentAddon, meta) }.getOrDefault(emptyList())
+                                    val declaredSubtitles = runCatching { WorldAddonRepository.loadSubtitles(contentAddon, meta) }.getOrDefault(emptyList())
+                                    availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                 } else {
                                     streams = emptyList()
                                     availableSubtitles = emptyList()
@@ -250,13 +253,21 @@ fun WorldAddonManager(
                 items(streams, key = { it.url }) { stream ->
                     TextButton(onClick = {
                         val meta = selectedMeta ?: return@TextButton
-                        val channel = TvChannel(
-                            name = stream.title,
-                            url = stream.url,
-                            category = "ROKHOU WORLD • " + addon.name,
-                            mediaKind = if (meta.type.equals("series", true)) "series_episode" else "movie"
+                        val contentAddon = selectedContentAddon ?: addon
+                        val mediaKind = if (meta.type.equals("series", true)) "series_episode" else "movie"
+                        val queue = streams.map { item ->
+                            TvChannel(
+                                name = item.title,
+                                url = item.url,
+                                category = "ROKHOU WORLD • " + contentAddon.name,
+                                mediaKind = mediaKind
+                            )
+                        }
+                        val channel = queue.firstOrNull { it.url == stream.url } ?: TvChannel(
+                            name = stream.title, url = stream.url,
+                            category = "ROKHOU WORLD • " + contentAddon.name, mediaKind = mediaKind
                         )
-                        onPlayWithSubtitle(channel, listOf(channel), selectedSubtitle)
+                        onPlayWithSubtitle(channel, queue.ifEmpty { listOf(channel) }, selectedSubtitle)
                     }) { Text("▶ " + stream.title + " • " + stream.name, color = accent, fontSize = 9.sp) }
                 }
             }
