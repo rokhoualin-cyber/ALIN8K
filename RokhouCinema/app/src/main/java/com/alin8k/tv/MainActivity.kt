@@ -1077,7 +1077,8 @@ fun Alin8KApp() {
                     // Same usable width as Live TV: avoid a narrow centered catalogue panel.
                     else -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 })) {
-                if (selected != "Accueil" && selected != "TV en direct") {
+                if (selected != "Accueil" && selected != "TV en direct" &&
+                    selected != "Films" && selected != "Séries") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ROKHOU  •  ${sectionEyebrow(visualSection)}", color = sectionAccent(visualSection), fontSize = 10.sp, letterSpacing = 1.7.sp)
@@ -4666,9 +4667,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         }
     }
     val accent = sectionAccent(title)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (title == "Films") 8.dp else 12.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(
+        if (title == "Films" || title == "Séries") 4.dp else if (title == "Films") 8.dp else 12.dp
+    )) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(when (title) {
                     "Films" -> "CINÉMA • COLLECTION"
                     "Séries" -> "SÉRIES • PARCOURS ET ÉPISODES"
@@ -4676,7 +4679,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     "Jeunesse" -> "FAMILLE • UNIVERS JEUNESSE"
                     "Ramadan" -> "RAMADAN • PROGRAMMES CHOISIS"
                     else -> "ROKHOU • MÉDIATHÈQUE"
-                }, color = accent, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                }, color = accent, fontSize = if (title == "Films" || title == "Séries") 8.sp else 9.sp,
+                    letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(when (title) {
                     "Films" -> "Le grand écran"
                     "Séries" -> "Vos séries"
@@ -4684,19 +4688,24 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     "Jeunesse" -> "Place à l’imagination"
                     "Ramadan" -> "Le rendez-vous du mois"
                     else -> title
-                }, color = Color.White, fontSize = if (title == "Films") 17.sp else 21.sp, fontWeight = FontWeight.Black)
+                }, color = Color.White,
+                    fontSize = if (title == "Films" || title == "Séries") 13.sp else if (title == "Films") 17.sp else 21.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                    else "${matching.size} programmes disponibles", color = Muted, fontSize = if (title == "Films") 9.sp else 10.sp)
+                    else "${matching.size} programmes disponibles", color = Muted,
+                    fontSize = if (title == "Films" || title == "Séries") 8.sp else if (title == "Films") 9.sp else 10.sp,
+                    maxLines = 1)
             }
-            TextButton(onClick = onLoad, enabled = !loading) {
-                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent)
-                Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 11.sp)
+            TextButton(onClick = onLoad, enabled = !loading,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 9.sp)
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            singleLine = true, shape = RoundedCornerShape(0.dp),
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+            singleLine = true, shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
                 focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
@@ -4710,8 +4719,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 "Jeunesse" -> "Rechercher un programme jeunesse…"
                 "Ramadan" -> "Rechercher dans les programmes…"
                 else -> "Rechercher…"
-            }, color = Muted, fontSize = 13.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp)) })
+            }, color = Muted, fontSize = 11.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp)) })
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
         if (channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
