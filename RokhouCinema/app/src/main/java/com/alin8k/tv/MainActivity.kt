@@ -5074,7 +5074,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 items(visible, key = { "series-grid:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
                                     val selected = activeSeries.url == serie.url
                                     var posterFocused by remember(serie.url) { mutableStateOf(false) }
-                                    Column(Modifier.fillMaxWidth().height(174.dp)
+                                    Column(Modifier.fillMaxWidth().height(194.dp)
                                         .onFocusChanged { focused -> posterFocused = focused.isFocused; if (focused.isFocused) selectedItem = serie }
                                         .clip(RoundedCornerShape(8.dp)).background(Color(0xAA0D1220))
                                         .clickable { selectedItem = serie }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -5168,7 +5168,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 ) {
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         var posterFocused by remember(channel.url) { mutableStateOf(false) }
-                        Column(Modifier.fillMaxWidth().height(174.dp)
+                        Column(Modifier.fillMaxWidth().height(194.dp)
                             .onFocusChanged { state ->
                                 posterFocused = state.isFocused
                             }
@@ -5263,7 +5263,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 ) {
                     items(visible, key = { "explore:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                         var exploreFocused by remember(item.url) { mutableStateOf(false) }
-                        Column(Modifier.fillMaxWidth().height(174.dp)
+                        Column(Modifier.fillMaxWidth().height(194.dp)
                             .onFocusChanged { exploreFocused = it.isFocused }
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (exploreFocused) Color(0x442B7594) else Color(0xAA0D1220))
