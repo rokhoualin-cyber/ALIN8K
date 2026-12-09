@@ -43,7 +43,7 @@ fun RokhouWorldPage(
     var freePlaylistError by remember { mutableStateOf<String?>(null) }
     val freePlaylistScope = rememberCoroutineScope()
     val accent = Color(0xFF55C9F4)
-    val filtered = remember(channels, tab, query, subscriptions) {
+    val filtered = remember(channels, tab, query, subscriptions, favorites, recent) {
         val section = when (tab) {
             "Films" -> channels.filter { it.mediaKind == "movie" }
             "Séries" -> channels.filter { it.mediaKind == "series_episode" }
@@ -168,7 +168,7 @@ fun RokhouWorldPage(
 }
 
 @Composable
-private fun WorldChannelRow(channel: TvChannel, accent: Color, isFavorite: Boolean, onFavorite: () -> Unit, onPlay: () -> Unit) {
+private fun WorldChannelRow(channel: TvChannel, accent: Color, isFavorite: Boolean = false, onFavorite: () -> Unit = {}, onPlay: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
         .background(Color(0x6613192A)).clickable(onClick = onPlay).focusable()
         .padding(horizontal = 10.dp, vertical = 8.dp),
