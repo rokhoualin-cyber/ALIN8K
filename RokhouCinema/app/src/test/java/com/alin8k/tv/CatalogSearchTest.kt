@@ -97,6 +97,45 @@ class CatalogSearchTest {
     }
 
     @Test
+    fun seriesEpisodesMatchAcrossGroupIdAndGroupNameAndStayInSource() {
+        val first = TvChannel(
+            name = "Galaxy • S01E01", url = "https://example.test/e1",
+            sourceId = 7, mediaKind = "series_episode", groupId = "series-42",
+            groupName = "Galaxy", seasonNumber = "1"
+        )
+        val second = TvChannel(
+            name = "Galaxy • S02E01", url = "https://example.test/e2",
+            sourceId = 7, mediaKind = "series_episode", groupName = " galaxy ",
+            seasonNumber = "2"
+        )
+        val duplicate = second.copy(name = "Galaxy • S02E01 duplicate")
+        val wrongSource = second.copy(url = "https://example.test/other-source", sourceId = 8)
+        val wrongKind = second.copy(url = "https://example.test/live", mediaKind = "live")
+
+        val result = seriesEpisodesFor(
+            listOf(second, first, duplicate, wrongSource, wrongKind),
+            first
+        )
+
+        assertEquals(listOf(first.url, second.url), result.map { it.url })
+    }
+
+    @Test
+    fun seriesEpisodesFallbackToNormalizedTitleWhenGroupFieldsAreMissing() {
+        val first = TvChannel(
+            name = "Voyage • S01E01", url = "https://example.test/v1",
+            sourceId = 3, mediaKind = "series_episode"
+        )
+        val second = first.copy(name = "Voyage • S01E02", url = "https://example.test/v2")
+        val unrelated = first.copy(name = "Autre • S01E01", url = "https://example.test/other")
+
+        assertEquals(
+            listOf(first.url, second.url),
+            seriesEpisodesFor(listOf(unrelated, second, first), first).map { it.url }
+        )
+    }
+
+    @Test
     fun m3uParserRejectsNonPlaylistResponses() {
         val failure = runCatching { IptvRepository.parseM3u("Not an IPTV playlist") }.exceptionOrNull()
         assertTrue(failure is IllegalStateException)
