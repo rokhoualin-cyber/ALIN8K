@@ -27,6 +27,9 @@ private val worldTabs = listOf("Découvrir", "Films", "Séries", "TV en direct",
 fun RokhouWorldPage(
     channels: List<TvChannel>,
     subscriptions: List<Subscription>,
+    favorites: List<TvChannel>,
+    recent: List<TvChannel>,
+    onToggleFavorite: (TvChannel) -> Unit,
     onPlay: (TvChannel, List<TvChannel>) -> Unit,
     onPlayWithSubtitle: (TvChannel, List<TvChannel>, WorldAddonSubtitle?) -> Unit,
     onOpenSettings: () -> Unit
@@ -52,7 +55,7 @@ fun RokhouWorldPage(
                         channel.category + " " + channel.groupName.orEmpty())
                         .contains(Regex("free|gratuit|libre|public", RegexOption.IGNORE_CASE))
             }
-            "Ma bibliothèque" -> channels.filter { it.mediaKind != "live" }
+            "Ma bibliothèque" -> favorites + recent.filterNot { item -> favorites.any { it.url == item.url } }
             else -> channels
         }
         if (query.isBlank()) section else section.filter {
