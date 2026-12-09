@@ -1354,7 +1354,7 @@ fun Alin8KApp() {
                         playChannel(appContext, channel, sportQueue.ifEmpty { listOf(channel) }, activeProfile)
                     })
                     "Films", "Cinéma", "Séries", "Jeunesse", "Ramadan" -> MediaCategoryPage(
-                        title = selected,
+                        title = if (selected == "Cinéma") "Films" else selected,
                         channels = activeChannels,
                         loading = loadingChannels,
                         error = channelError,
