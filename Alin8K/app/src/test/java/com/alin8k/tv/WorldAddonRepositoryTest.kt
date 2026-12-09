@@ -78,4 +78,12 @@ class WorldAddonRepositoryTest {
         assertEquals("s2e1", detail.episodes.first().id)
     }
 
+    @Test fun rejectsCredentialsInQueryStrings() {
+        assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?username=user"))
+        assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?pass=secret"))
+        assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?access_token=secret"))
+        assertTrue(!UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?category=movies"))
+        assertTrue(!UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json"))
+    }
+
 }
