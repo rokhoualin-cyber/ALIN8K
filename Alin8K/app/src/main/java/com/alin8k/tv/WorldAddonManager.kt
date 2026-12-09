@@ -23,7 +23,7 @@ import kotlinx.coroutines.CancellationException
 private suspend fun loadOptionalWorldSubtitles(
     addon: WorldAddonManifest,
     meta: WorldAddonMeta
-): List<WorldAddonSubtitle> = try {
+): List<WorldAddonSubtitle> = if (!addon.supportsResource("subtitles")) emptyList() else try {
     WorldAddonRepository.loadSubtitles(addon, meta)
 } catch (cancelled: CancellationException) {
     throw cancelled
@@ -118,6 +118,10 @@ fun WorldAddonManager(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    sourceFailures++
+                    return@forEach
+                }
+                if (!sourceAddon.supportsResource("catalog")) {
                     sourceFailures++
                     return@forEach
                 }
@@ -233,7 +237,12 @@ fun WorldAddonManager(
                                 error = null
                                 try {
                                     val episodeAddon = selectedContentAddon ?: addon
-                                    streams = WorldAddonRepository.loadStreams(episodeAddon, episodeMeta)
+                                    if (!episodeAddon.supportsResource("stream")) {
+                                        error = "Cette source ne déclare pas de flux vidéo pour les épisodes."
+                                        streams = emptyList()
+                                    } else {
+                                        streams = WorldAddonRepository.loadStreams(episodeAddon, episodeMeta)
+                                    }
                                     val declaredSubtitles = loadOptionalWorldSubtitles(episodeAddon, episodeMeta)
                                     availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                     selectedSubtitle = null
@@ -278,15 +287,22 @@ fun WorldAddonManager(
                                     if (sourceUrl == addon.baseUrl) addon else WorldAddonRepository.loadManifest(sourceUrl)
                                 } ?: addon
                                 selectedContentAddon = contentAddon
-                                detail = try {
+                                detail = if (!contentAddon.supportsResource("meta")) {
+                                    error = "Cette source ne déclare pas de fiches détaillées; tentative de lecture directe."
+                                    null
+                                } else try {
                                     WorldAddonRepository.loadMeta(contentAddon, meta)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
                                 } catch (metadataFailure: Exception) {
                                     error = metadataFailure.message ?: "Fiche détaillée indisponible; tentative de chargement des flux."
                                     null
                                 }
                                 selectedSeason = detail?.episodes?.firstOrNull()?.season ?: 1
                                 if (detail?.episodes.isNullOrEmpty()) {
-                                    streams = WorldAddonRepository.loadStreams(contentAddon, meta)
+                                    streams = if (contentAddon.supportsResource("stream")) {
+                                        WorldAddonRepository.loadStreams(contentAddon, meta)
+                                    } else emptyList()
                                     val declaredSubtitles = loadOptionalWorldSubtitles(contentAddon, meta)
                                     availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                 } else {
