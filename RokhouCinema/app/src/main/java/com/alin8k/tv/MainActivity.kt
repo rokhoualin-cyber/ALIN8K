@@ -4365,20 +4365,65 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
 
 @Composable
 fun LibraryHubPage(favoritesCount: Int, recentCount: Int, onOpenFavorites: () -> Unit, onOpenRecent: () -> Unit, onOpenSettings: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("MA BIBLIOTHÈQUE", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text("مساحتك الشخصية للمشاهدة", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text("المحتوى والمفضلة والسجل محفوظة حسب الملف الشخصي النشط.", color = Muted, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Card(Modifier.weight(1f).clickable(onClick = onOpenFavorites), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.Favorite, null, tint = Pink); Text("$favoritesCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("المفضلة", color = Muted) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("VOTRE ESPACE PERSONNEL", color = Color(0xFFE9BE68), fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+        Text("Ma Bibliothèque", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("Retrouvez vos favoris et reprenez votre lecture.",
+            color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            var favoritesFocused by remember { mutableStateOf(false) }
+            Card(Modifier.weight(1f).heightIn(min = 142.dp)
+                .onFocusChanged { favoritesFocused = it.isFocused }
+                .border(if (favoritesFocused) 2.dp else 1.dp,
+                    if (favoritesFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                    RoundedCornerShape(14.dp))
+                .clickable(onClick = onOpenFavorites).focusable(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = if (favoritesFocused) Color(0xFF202D42) else Panel)) {
+                Column(Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(Icons.Default.Favorite, null, tint = Pink, modifier = Modifier.size(25.dp))
+                    Text(favoritesCount.toString(), color = Color.White, fontSize = 27.sp,
+                        fontWeight = FontWeight.Black)
+                    Text("Favoris", color = Muted, fontSize = 12.sp)
+                }
             }
-            Card(Modifier.weight(1f).clickable(onClick = onOpenRecent), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.History, null, tint = Color(0xFFE9BE68)); Text("$recentCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("شاهدت مؤخراً", color = Muted) }
+            var recentFocused by remember { mutableStateOf(false) }
+            Card(Modifier.weight(1f).heightIn(min = 142.dp)
+                .onFocusChanged { recentFocused = it.isFocused }
+                .border(if (recentFocused) 2.dp else 1.dp,
+                    if (recentFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                    RoundedCornerShape(14.dp))
+                .clickable(onClick = onOpenRecent).focusable(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = if (recentFocused) Color(0xFF202D42) else Panel)) {
+                Column(Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(Icons.Default.History, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(25.dp))
+                    Text(recentCount.toString(), color = Color.White, fontSize = 27.sp,
+                        fontWeight = FontWeight.Black)
+                    Text("Récemment regardés", color = Muted, fontSize = 12.sp)
+                }
             }
         }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable(onClick = onOpenSettings).focusable().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.ManageAccounts, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("إدارة الملفات الشخصية من الإعدادات", color = Color.White, fontWeight = FontWeight.Bold)
+        var settingsFocused by remember { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
+            .onFocusChanged { settingsFocused = it.isFocused }
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (settingsFocused) Color(0x442B7594) else Panel)
+            .border(if (settingsFocused) 2.dp else 1.dp,
+                if (settingsFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpenSettings).focusable()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.ManageAccounts, null, tint = Color(0xFFE9BE68))
+            Spacer(Modifier.width(11.dp))
+            Text("Gérer les profils", color = Color.White, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f))
+            Icon(Icons.Default.ChevronRight, null, tint = Muted)
         }
     }
 }
