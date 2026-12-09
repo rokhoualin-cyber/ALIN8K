@@ -55,6 +55,28 @@ test("accepts one valid Xtream subscription and returns it once to the TV", asyn
   assert.equal(await storage.get("s"), undefined);
 });
 
+test("normalizes M3U8 phone submissions to the app's supported M3U type", async () => {
+  const { session } = makeSession();
+  await initialize(session);
+  const submit = await session.fetch(new Request("https://do/submit?token=phone-secret", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "M3U8 test",
+      type: "M3U8",
+      address: "https://provider.example/playlist.m3u8"
+    })
+  }));
+  assert.equal(submit.status, 200);
+  const poll = await session.fetch(new Request("https://do/poll", {
+    headers: { authorization: "Bearer receiver-secret" }
+  }));
+  const result = await poll.json();
+  assert.equal(result.pending, false);
+  assert.equal(result.subscription.type, "M3U");
+  assert.equal(result.subscription.address, "https://provider.example/playlist.m3u8");
+});
+
 test("rejects invalid schemes and embedded URL credentials", async () => {
   for (const address of ["ftp://provider.example/list.m3u", "https://user:pass@provider.example"]) {
     const { session } = makeSession();
