@@ -12,7 +12,13 @@ import java.net.URL
 data class WorldAddonCatalog(val type: String, val id: String, val name: String)
 data class WorldAddonManifest(val id: String, val name: String, val version: String, val description: String, val baseUrl: String, val catalogs: List<WorldAddonCatalog>)
 data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?)
-data class WorldAddonStream(val name: String, val title: String, val url: String)
+data class WorldAddonStream(val name: String, val title: String, val url: String, val subtitles: List<WorldAddonSubtitle> = emptyList())
+data class WorldAddonSubtitle(val id: String, val url: String, val language: String)
+data class WorldAddonDetail(
+    val id: String, val type: String, val name: String, val poster: String?,
+    val background: String?, val description: String?, val releaseInfo: String?,
+    val imdbRating: String?, val genres: List<String>, val runtime: String?
+)
 
 /** Minimal Stremio-compatible client for add-on URLs explicitly supplied by the user. */
 object WorldAddonRepository {
@@ -71,6 +77,40 @@ object WorldAddonRepository {
         }
     }
 
+    suspend fun loadMeta(addon: WorldAddonManifest, meta: WorldAddonMeta): WorldAddonDetail = withContext(Dispatchers.IO) {
+        val endpoint = addon.baseUrl + "/meta/" + Uri.encode(meta.type) + "/" + Uri.encode(meta.id) + ".json"
+        val item = getJson(endpoint).optJSONObject("meta")
+            ?: throw IllegalStateException("La fiche détaillée est absente de la réponse de l'add-on.")
+        val genresJson = item.optJSONArray("genres") ?: JSONArray()
+        val genres = buildList {
+            for (i in 0 until genresJson.length()) genresJson.optString(i).takeIf { it.isNotBlank() }?.let(::add)
+        }
+        WorldAddonDetail(
+            id = item.optString("id", meta.id),
+            type = item.optString("type", meta.type),
+            name = item.optString("name", meta.name),
+            poster = item.optString("poster").takeIf { it.startsWith("http", true) },
+            background = item.optString("background").takeIf { it.startsWith("http", true) },
+            description = item.optString("description").takeIf { it.isNotBlank() },
+            releaseInfo = item.optString("releaseInfo").takeIf { it.isNotBlank() },
+            imdbRating = item.optString("imdbRating").takeIf { it.isNotBlank() },
+            genres = genres,
+            runtime = item.optString("runtime").takeIf { it.isNotBlank() }
+        )
+    }
+
+    suspend fun loadSubtitles(addon: WorldAddonManifest, meta: WorldAddonMeta): List<WorldAddonSubtitle> = withContext(Dispatchers.IO) {
+        val endpoint = addon.baseUrl + "/subtitles/" + Uri.encode(meta.type) + "/" + Uri.encode(meta.id) + ".json"
+        val array = getJson(endpoint).optJSONArray("subtitles") ?: JSONArray()
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val url = item.optString("url").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) } ?: continue
+                add(WorldAddonSubtitle(item.optString("id"), url, item.optString("lang").ifBlank { "und" }))
+            }
+        }
+    }
+
     suspend fun loadStreams(addon: WorldAddonManifest, meta: WorldAddonMeta): List<WorldAddonStream> = withContext(Dispatchers.IO) {
         val endpoint = addon.baseUrl + "/stream/" + Uri.encode(meta.type) + "/" + Uri.encode(meta.id) + ".json"
         val array = getJson(endpoint).optJSONArray("streams") ?: JSONArray()
@@ -78,7 +118,19 @@ object WorldAddonRepository {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
                 val url = item.optString("url").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) } ?: continue
-                add(WorldAddonStream(item.optString("name").ifBlank { addon.name }, item.optString("title").ifBlank { meta.name }, url))
+                val subtitleArray = item.optJSONArray("subtitles") ?: JSONArray()
+                val subtitles = buildList {
+                    for (index in 0 until subtitleArray.length()) {
+                        val subtitle = subtitleArray.optJSONObject(index) ?: continue
+                        val subtitleUrl = subtitle.optString("url").takeIf {
+                            it.startsWith("http://", true) || it.startsWith("https://", true)
+                        } ?: continue
+                        add(WorldAddonSubtitle(subtitle.optString("id"), subtitleUrl,
+                            subtitle.optString("lang").ifBlank { "und" }))
+                    }
+                }
+                add(WorldAddonStream(item.optString("name").ifBlank { addon.name },
+                    item.optString("title").ifBlank { meta.name }, url, subtitles))
             }
         }
     }
