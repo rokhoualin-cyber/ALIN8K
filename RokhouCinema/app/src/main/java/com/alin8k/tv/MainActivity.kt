@@ -4572,9 +4572,9 @@ fun GlobalSearchPage(
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("ROKHOU AI • ASSISTANT DE DÉCOUVERTE", color = Color(0xFFE9BE68),
+                Text("RECHERCHE • VOTRE CATALOGUE", color = Color(0xFFE9BE68),
                     fontSize = 10.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                Text("Qu’avez-vous envie de regarder ?", color = Color.White,
+                Text("Que souhaitez-vous regarder ?", color = Color.White,
                     fontSize = 23.sp, fontWeight = FontWeight.Black)
             }
             Box(Modifier.size(46.dp),
@@ -4583,11 +4583,11 @@ fun GlobalSearchPage(
                     tint = Color(0xFFE9BE68), modifier = Modifier.size(25.dp))
             }
         }
-        Text("بحث ذكي داخل مكتبة اشتراكاتك • عربي • Français • English",
+        Text("Recherchez films, séries et chaînes dans vos abonnements.",
             color = Muted, fontSize = 11.sp)
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-            singleLine = true, placeholder = { Text("مثلاً: أكشن، رعب، كوميديا، كرة القدم…") },
+            singleLine = true, placeholder = { Text("Film, série, sport, acteur…") },
             leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFE9BE68)) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -4607,7 +4607,7 @@ fun GlobalSearchPage(
             }
         )
         if (normalized.isBlank()) {
-            Text("اكتشف حسب مزاجك", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("EXPLORER PAR GENRE", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 suggestions.take(3).forEach { suggestion ->
                     AssistChip(onClick = { query = suggestion }, label = { Text(suggestion, fontSize = 10.sp) })
@@ -4619,18 +4619,27 @@ fun GlobalSearchPage(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("اختيارات من مكتبتك", color = Color.White, fontWeight = FontWeight.Bold,
+                Text("SÉLECTION DE VOTRE BIBLIOTHÈQUE", color = Color.White, fontWeight = FontWeight.Bold,
                     fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text("${highlights.size} programmes", color = Muted, fontSize = 10.sp)
             }
             if (highlights.isEmpty()) {
-                Text("أضف اشتراكاً وحمّل المحتوى لتظهر لك اقتراحات من مكتبتك.",
+                Text("Ajoutez un abonnement pour afficher des suggestions de votre catalogue.",
                     color = Muted, fontSize = 12.sp)
             } else {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(highlights, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                        var highlightFocused by remember(channel.url) { mutableStateOf(false) }
                         Row(
-                            Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(vertical = 10.dp),
+                            Modifier.fillMaxWidth().heightIn(min = 70.dp)
+                                .onFocusChanged { highlightFocused = it.isFocused }
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(if (highlightFocused) Color(0x442B7594) else Color(0x77101827))
+                                .border(if (highlightFocused) 2.dp else 1.dp,
+                                    if (highlightFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                    RoundedCornerShape(11.dp))
+                                .clickable { onPlay(channel) }.focusable()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (!channel.logo.isNullOrBlank()) AsyncImage(
@@ -4654,13 +4663,22 @@ fun GlobalSearchPage(
             }
         } else {
             Text(when {
-                results.isEmpty() -> "ما لقينا حتى نتيجة. جرّب كلمة أخرى أو نوعاً مختلفاً."
+                results.isEmpty() -> "Aucun résultat. Essayez un autre terme ou un autre genre."
                 else -> "${results.size} نتيجة من مكتبتك"
             }, color = Muted, fontSize = 12.sp)
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(results, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                    var resultFocused by remember(channel.url) { mutableStateOf(false) }
                     Row(
-                        Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 68.dp)
+                            .onFocusChanged { resultFocused = it.isFocused }
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (resultFocused) Color(0x442B7594) else Color(0x77101827))
+                            .border(if (resultFocused) 2.dp else 1.dp,
+                                if (resultFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                RoundedCornerShape(11.dp))
+                            .clickable { onPlay(channel) }.focusable()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(
@@ -4696,7 +4714,7 @@ fun GlobalSearchPage(
                 }
             }
         }
-        Text("الاقتراحات والنتائج مبنية على بيانات اشتراكك المتاحة داخل التطبيق.",
+        Text("Résultats basés sur les contenus disponibles dans vos abonnements.",
             color = Muted, fontSize = 9.sp)
     }
 }
