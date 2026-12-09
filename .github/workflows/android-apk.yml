@@ -80,18 +80,9 @@ jobs:
         run: |
           set -euo pipefail
           stage="$RUNNER_TEMP/rokhou-project-package/ROKHOU-CINEMA"
-          mkdir -p "$stage/legacy-reference"
           cp -a .github Alin8K cloudflare docs README.md ROKHOU_PROJECT.md ROKHOU_UPDATE_PLAN.md ROKHOU_MASTER_TRACKER.md "$stage/"
           # Exclude machine-local Gradle/Kotlin caches and generated build outputs.
           find "$stage/Alin8K" -type d \( -name .gradle -o -name .kotlin -o -name build \) -prune -exec rm -rf {} +
-          cp -a app "$stage/legacy-reference/root-app"
-          cat > "$stage/legacy-reference/README.md" <<'EOF'
-          # Legacy source reference
-          
-          The root-level app/ directory is an older, incomplete source snapshot. It is preserved here for reference only and is not part of the Android build.
-          The only active Android Gradle project is ../Alin8K/.
-          Do not copy these legacy files over the active app.
-          EOF
           cd "$RUNNER_TEMP/rokhou-project-package"
           zip -qr "$GITHUB_WORKSPACE/ROKHOU-CINEMA-FULL-PROJECT.zip" ROKHOU-CINEMA
 
