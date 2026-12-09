@@ -22,6 +22,26 @@ class WorldAddonRepositoryTest {
         assertEquals(listOf("movie", "series"), manifest.types)
     }
 
+    @Test fun parsesSeriesEpisodesAndOrdersThemBySeasonAndEpisode() {
+        val meta = WorldAddonMeta("series-1", "series", "Example Series", null, null, null)
+        val detail = WorldAddonRepository.parseMetaDetail(meta, JSONObject("""{
+            "meta": {
+                "id": "series-1",
+                "type": "series",
+                "name": "Example Series",
+                "videos": [
+                    {"id":"s2e1","title":"Second season opener","season":2,"episode":1},
+                    {"id":"s1e2","title":"Episode two","season":1,"episode":2},
+                    {"id":"s1e1","title":"Episode one","season":1,"episode":1}
+                ]
+            }
+        }"""))
+        assertEquals(3, detail.episodes.size)
+        assertEquals(listOf(1, 1, 2), detail.episodes.map { it.season })
+        assertEquals(listOf(1, 2, 1), detail.episodes.map { it.episode })
+        assertEquals("s1e1", detail.episodes.first().id)
+    }
+
     @Test fun rejectsNonHttpAndEmbeddedCredentials() {
         assertTrue(runCatching { WorldAddonRepository.manifestUrl("file:///tmp/addon") }.isFailure)
         assertTrue(runCatching { WorldAddonRepository.manifestUrl("https://user:pass@addons.example") }.isFailure)
