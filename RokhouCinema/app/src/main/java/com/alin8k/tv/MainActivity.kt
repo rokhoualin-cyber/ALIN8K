@@ -4468,32 +4468,67 @@ fun GamesCenterPage() {
 
 @Composable
 fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("RAPPELS SPORTIFS", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-        Text("اختَر قناة رياضية واضبط تذكيراً محلياً بعد 15 دقيقة.", color = Muted, fontSize = 12.sp)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Text("ALERTES SPORTIVES", color = Color(0xFFE9BE68), fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("Programmez un rappel pour retrouver rapidement votre chaîne sportive.",
+            color = Muted, fontSize = 12.sp)
         if (channels.isEmpty()) {
-            Text("لم نعثر على قنوات رياضية في الاشتراك الحالي. حمّل قائمة القنوات أو جرّب اشتراكاً آخر.", color = Muted)
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(Panel).padding(18.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.SportsSoccer, null, tint = Color(0xFFE9BE68),
+                        modifier = Modifier.size(30.dp))
+                    Text("Aucune chaîne sportive disponible", color = Color.White,
+                        fontWeight = FontWeight.Bold)
+                    Text("Chargez votre liste de chaînes ou vérifiez votre abonnement.",
+                        color = Muted, fontSize = 11.sp)
+                }
+            }
         } else {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.SportsSoccer, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(channel.category, color = Muted, fontSize = 10.sp)
+            Text("${channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }.size} CHAÎNES DISPONIBLES",
+                color = Color(0xFFE9BE68), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 10.dp)) {
+                items(channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" },
+                    key = { "alert:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                    var alertFocused by remember(channel.url) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                        .onFocusChanged { alertFocused = it.isFocused }
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (alertFocused) Color(0x442B7594) else Panel)
+                        .border(if (alertFocused) 2.dp else 1.dp,
+                            if (alertFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                            RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(9.dp))
+                            .background(Color(0xFF20243A)), contentAlignment = Alignment.Center) {
+                            if (!channel.logo.isNullOrBlank()) {
+                                AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            } else Icon(Icons.Default.SportsSoccer, null,
+                                tint = Color(0xFFE9BE68), modifier = Modifier.size(27.dp))
                         }
-                        Button(onClick = { onSchedule(channel) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(channel.name, color = Color.White, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                        }
+                        Button(onClick = { onSchedule(channel) },
+                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 7.dp)) {
                             Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("تذكير 15 د", fontSize = 10.sp)
+                            Text("Rappel 15 min", fontSize = 9.sp)
                         }
                     }
                 }
             }
         }
-        Text("التذكير محلي على هذا الجهاز، وليس جدول مباريات مباشراً من المزوّد.", color = Muted, fontSize = 10.sp)
+        Text("Rappel local sur cet appareil • délai de 15 minutes.",
+            color = Muted, fontSize = 9.sp)
     }
 }
 
