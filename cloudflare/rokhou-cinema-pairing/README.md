@@ -30,5 +30,5 @@ Before using real subscription credentials:
 1. Deploy the Worker and confirm the Durable Object migration succeeds.
 2. Test creation, expiry, invalid token, duplicate submission, and one-time polling.
 3. Verify credentials are not written to logs or URLs.
-4. Integrate the Android client over HTTPS and keep the receiver token only on the TV.
+4. Verify the integrated Android HTTPS client creates a session, displays the returned phone URL as a QR code, and keeps the receiver token only on the TV.
 5. Test a transfer with a disposable subscription from a different network.
