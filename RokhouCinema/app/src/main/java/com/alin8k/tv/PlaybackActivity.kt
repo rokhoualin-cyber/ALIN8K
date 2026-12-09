@@ -306,7 +306,7 @@ class PlaybackActivity : ComponentActivity() {
                                 modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .padding(horizontal = 10.dp, vertical = 14.dp)
-                                    .background(Color(0xCC101722), RoundedCornerShape(18.dp))
+                                    .background(Color(0x66101722), RoundedCornerShape(18.dp))
                                     .padding(horizontal = 6.dp, vertical = 4.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
