@@ -10,7 +10,15 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 data class WorldAddonCatalog(val type: String, val id: String, val name: String)
-data class WorldAddonManifest(val id: String, val name: String, val version: String, val description: String, val baseUrl: String, val catalogs: List<WorldAddonCatalog>, val resources: List<String> = emptyList(), val types: List<String> = emptyList())
+data class WorldAddonManifest(
+    val id: String, val name: String, val version: String, val description: String,
+    val baseUrl: String, val catalogs: List<WorldAddonCatalog>,
+    val resources: List<String> = emptyList(), val types: List<String> = emptyList()
+) {
+    /** Older manifests may omit resources; keep their legacy endpoints usable. */
+    fun supportsResource(resource: String): Boolean =
+        resources.isEmpty() || resources.any { it.equals(resource, ignoreCase = true) }
+}
 data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?, val sourceBaseUrl: String? = null)
 data class WorldAddonStream(val name: String, val title: String, val url: String, val subtitles: List<WorldAddonSubtitle> = emptyList())
 data class WorldAddonSubtitle(val id: String, val url: String, val language: String)
