@@ -1,3 +1,4 @@
+# ROKHOU CINEMA branch validation trigger: clean Android rebuild and Worker tests.
 name: ROKHOU CINEMA clean rebuild validation
 
 on:
