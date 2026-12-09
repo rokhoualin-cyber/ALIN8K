@@ -113,3 +113,13 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - Do not publish run #569 as the all-features update. Continue the consolidated implementation on the original `Alin8K/` project, preserve the approved Home layout, application ID, encrypted data and permanent signing configuration. Re-run the full CI suite only after the agreed feature set is implemented.
 - Remaining release gates: implement and test the 50 nature backgrounds and section-specific libraries; implement ROKHOU WORLD and FREE IPTV; finish Films/Séries browsing and in-player navigation; verify settings/intro/branding; expand regression tests; deploy and test QR from separate networks; compare APK signing certificates; and run real device/provider tests.
 
+## Source-level continuation check — 2026-12-09 (main)
+
+- Re-read active Android source at commit `1d236c2efcb7aeac3b018c665816f8a9b2a1724a`; this commit is newer than the previous audit snapshot.
+- The active app already has a shared `MediaCategoryPage` with a distinct Films hero/details/poster-row presentation and a Séries grouping/episode path. This is a partial existing implementation, not proof of the full approved browsing design or season/episode metadata completeness. Preserve and improve it rather than replacing it wholesale.
+- The active player already contains queue URL/title/header data, playback speed, retry handling, and a Media3 track-selection dialog helper. However, visible in-player previous/next navigation for the queue is not yet confirmed from the inspected UI; subtitle/audio track selection is available through the helper but needs end-to-end UI verification.
+- The current background library is exactly 20 mixed cinematic/space/family/sport/spiritual images in one `cinemaBackgrounds` list. The 50 requested nature images and independent section libraries are not present in this source snapshot.
+- `HomePage` currently has navigation entries for Home, Live TV, Films, Séries, Sport, Library, Search, and Settings. Do not import a divergent UI branch wholesale; compare the approved Home requirements against exact changes before modifying layout.
+- The source tree has no dedicated ROKHOU WORLD or FREE IPTV Android module/source file, and the active `MainActivity.kt` has no such section marker. These remain implementation tasks.
+- The next safe code work must be split into reviewed commits within the single active `Alin8K/` project: (1) background catalogue/data and fallback tests without changing Home composition; (2) World/add-on catalog model and screens; (3) Films/Séries and player queue controls; (4) integration tests and release validation. Do not call any stage complete until its tests pass.
+
