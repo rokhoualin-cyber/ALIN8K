@@ -140,13 +140,19 @@ object WorldAddonRepository {
         )
     }
 
+    private fun isSupportedSubtitleUrl(value: String): Boolean {
+        if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) return false
+        val extension = value.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase()
+        return extension in setOf("vtt", "srt", "ttml", "xml")
+    }
+
     suspend fun loadSubtitles(addon: WorldAddonManifest, meta: WorldAddonMeta): List<WorldAddonSubtitle> = withContext(Dispatchers.IO) {
         val endpoint = addon.baseUrl + "/subtitles/" + Uri.encode(meta.type) + "/" + Uri.encode(meta.id) + ".json"
         val array = getJson(endpoint).optJSONArray("subtitles") ?: JSONArray()
         buildList {
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
-                val url = item.optString("url").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) } ?: continue
+                val url = item.optString("url").takeIf(::isSupportedSubtitleUrl) ?: continue
                 add(WorldAddonSubtitle(item.optString("id"), url, item.optString("lang").ifBlank { "und" }))
             }
         }
@@ -163,9 +169,7 @@ object WorldAddonRepository {
                 val subtitles = buildList {
                     for (index in 0 until subtitleArray.length()) {
                         val subtitle = subtitleArray.optJSONObject(index) ?: continue
-                        val subtitleUrl = subtitle.optString("url").takeIf {
-                            it.startsWith("http://", true) || it.startsWith("https://", true)
-                        } ?: continue
+                        val subtitleUrl = subtitle.optString("url").takeIf(::isSupportedSubtitleUrl) ?: continue
                         add(WorldAddonSubtitle(subtitle.optString("id"), subtitleUrl,
                             subtitle.optString("lang").ifBlank { "und" }))
                     }
