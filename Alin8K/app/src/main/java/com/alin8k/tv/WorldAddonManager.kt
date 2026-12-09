@@ -233,7 +233,13 @@ fun WorldAddonManager(
                                     if (sourceUrl == addon.baseUrl) addon else WorldAddonRepository.loadManifest(sourceUrl)
                                 } ?: addon
                                 selectedContentAddon = contentAddon
-                                detail = runCatching { WorldAddonRepository.loadMeta(contentAddon, meta) }.getOrNull()
+                                detail = try {
+                                    WorldAddonRepository.loadMeta(contentAddon, meta)
+                                } catch (metadataFailure: Exception) {
+                                    error = metadataFailure.message ?: "Fiche détaillée indisponible; tentative de chargement des flux."
+                                    null
+                                }
+                                selectedSeason = detail?.episodes?.firstOrNull()?.season ?: 1
                                 if (detail?.episodes.isNullOrEmpty()) {
                                     streams = WorldAddonRepository.loadStreams(contentAddon, meta)
                                     val declaredSubtitles = runCatching { WorldAddonRepository.loadSubtitles(contentAddon, meta) }.getOrDefault(emptyList())
