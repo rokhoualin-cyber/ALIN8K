@@ -5319,7 +5319,28 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Explorer" -> {
-                Text("EXPLORER • À DÉCOUVRIR", color = accent, fontSize = 10.sp,
+                val featuredExplore = visible.firstOrNull()
+                Box(Modifier.fillMaxWidth().height(126.dp).clip(RoundedCornerShape(13.dp))) {
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                        listOf(Color(0xFF1A3850), Color(0xFF17172D), Color(0xFF34203F)))))
+                    if (!featuredExplore?.logo.isNullOrBlank()) {
+                        AsyncImage(model = featuredExplore?.logo, contentDescription = featuredExplore?.name,
+                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.48f),
+                            contentScale = ContentScale.Crop)
+                    }
+                    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
+                        Color(0xF5070B16), Color(0xB8070B16), Color(0x18070B16)))))
+                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.78f).padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("ROKHOU • EXPLORER", color = accent, fontSize = 9.sp,
+                            letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                        Text("De nouvelles découvertes", color = Color.White, fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("${visible.size} contenus à découvrir", color = Color(0xFFD4D7E0),
+                            fontSize = 10.sp, maxLines = 1)
+                    }
+                }
+                Text("À DÉCOUVRIR", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 116.dp),
