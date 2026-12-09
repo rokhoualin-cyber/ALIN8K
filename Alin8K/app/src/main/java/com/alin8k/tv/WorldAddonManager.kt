@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 fun WorldAddonManager(
     subscriptions: List<Subscription>,
     onPlay: (TvChannel, List<TvChannel>) -> Unit,
+    onPlayWithSubtitle: (TvChannel, List<TvChannel>, WorldAddonSubtitle?) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
@@ -34,6 +35,9 @@ fun WorldAddonManager(
     var metas by remember { mutableStateOf<List<WorldAddonMeta>>(emptyList()) }
     var selectedMeta by remember { mutableStateOf<WorldAddonMeta?>(null) }
     var streams by remember { mutableStateOf<List<WorldAddonStream>>(emptyList()) }
+    var detail by remember { mutableStateOf<WorldAddonDetail?>(null) }
+    var availableSubtitles by remember { mutableStateOf<List<WorldAddonSubtitle>>(emptyList()) }
+    var selectedSubtitle by remember { mutableStateOf<WorldAddonSubtitle?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val accent = Color(0xFF55C9F4)
@@ -49,6 +53,9 @@ fun WorldAddonManager(
                 metas = emptyList()
                 selectedMeta = null
                 streams = emptyList()
+                detail = null
+                availableSubtitles = emptyList()
+                selectedSubtitle = null
                 if (url !in savedUrls) savedUrls.add(url)
                 prefs.edit().putStringSet("urls", savedUrls.toSet()).apply()
             } catch (failure: Exception) {
@@ -96,6 +103,9 @@ fun WorldAddonManager(
                         selectedCatalog = catalog
                         selectedMeta = null
                         streams = emptyList()
+                        detail = null
+                        availableSubtitles = emptyList()
+                        selectedSubtitle = null
                         scope.launch {
                             loading = true
                             error = null
@@ -106,6 +116,25 @@ fun WorldAddonManager(
                     }, label = { Text(catalog.name, fontSize = 9.sp) })
                 }
             }
+            detail?.let { info ->
+                Text(info.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                info.releaseInfo?.let { Text(it, color = accent, fontSize = 10.sp) }
+                info.imdbRating?.let { Text("IMDb $it", color = Color(0xFFE9BE68), fontSize = 10.sp) }
+                info.genres.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" • "), color = Color(0xFF9DA6C8), fontSize = 9.sp) }
+                info.runtime?.let { Text(it, color = Color(0xFF9DA6C8), fontSize = 9.sp) }
+                info.description?.let { Text(it, color = Color.White, fontSize = 10.sp) }
+            }
+            if (availableSubtitles.isNotEmpty()) {
+                Text("SOUS-TITRES", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    FilterChip(selected = selectedSubtitle == null, onClick = { selectedSubtitle = null },
+                        label = { Text("Sans", fontSize = 9.sp) })
+                    availableSubtitles.forEach { subtitle ->
+                        FilterChip(selected = selectedSubtitle == subtitle, onClick = { selectedSubtitle = subtitle },
+                            label = { Text(subtitle.language, fontSize = 9.sp) })
+                    }
+                }
+            }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(metas, key = { it.type + ":" + it.id }) { meta ->
                     Row(Modifier.fillMaxWidth().clickable {
@@ -113,8 +142,11 @@ fun WorldAddonManager(
                         scope.launch {
                             loading = true
                             error = null
-                            try { streams = WorldAddonRepository.loadStreams(addon, meta) }
-                            catch (failure: Exception) { error = failure.message ?: "Flux indisponibles." }
+                            try {
+                                detail = runCatching { WorldAddonRepository.loadMeta(addon, meta) }.getOrNull()
+                                streams = WorldAddonRepository.loadStreams(addon, meta)
+                                availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(addon, meta) }.getOrDefault(emptyList())
+                            } catch (failure: Exception) { error = failure.message ?: "Flux indisponibles." }
                             finally { loading = false }
                         }
                     }.focusable().padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +163,7 @@ fun WorldAddonManager(
                             category = "ROKHOU WORLD • " + addon.name,
                             mediaKind = if (meta.type.equals("series", true)) "series_episode" else "movie"
                         )
-                        onPlay(channel, listOf(channel))
+                        onPlayWithSubtitle(channel, listOf(channel), selectedSubtitle)
                     }) { Text("▶ " + stream.title + " • " + stream.name, color = accent, fontSize = 9.sp) }
                 }
             }
