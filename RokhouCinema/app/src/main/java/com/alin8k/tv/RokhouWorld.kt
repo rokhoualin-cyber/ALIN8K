@@ -115,10 +115,11 @@ private fun worldStartPlayback(context: Context, stream: WorldStream, item: Worl
         .put("queue_urls", org.json.JSONArray(listOf(stream.url)))
         .put("queue_titles", org.json.JSONArray(listOf(item.name)))
         .put("queue_headers", org.json.JSONArray().put(JSONObject())).put("queue_index", 0)
-    val id = java.util.UUID.randomUUID().toString()
-    java.io.File(context.cacheDir, "playback_payload_$id.json").writeText(payload.toString(), Charsets.UTF_8)
+    val id = savePlaybackPayload(context, payload) ?: error("Impossible de préparer la lecture.")
+    PlaybackActivity.stopExistingPlayback()
     context.startActivity(Intent(context, PlaybackActivity::class.java).apply {
         putExtra("playback_payload_id", id)
+        putExtra("active_profile", "Principal")
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     })
 }
@@ -138,7 +139,7 @@ fun RokhouWorldPage() {
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Connectez une source pour découvrir son catalogue.") }
     val scope = rememberCoroutineScope()
-    val tabs = listOf("movie" to "Films", "series" to "Séries", "tv" to "TV en direct")
+    val tabs = listOf("movie" to "Films", "series" to "Séries", "channel" to "TV en direct")
 
     LaunchedEffect(Unit) {
         loading = true
@@ -223,7 +224,7 @@ fun RokhouWorldPage() {
                     selectedItem = item
                     streams = emptyList()
                     loading = true
-                    kotlinx.coroutines.MainScope().launch {
+                    scope.launch {
                         streams = worldLoadStreams(addons, item)
                         loading = false
                     }
