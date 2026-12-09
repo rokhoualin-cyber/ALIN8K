@@ -4928,6 +4928,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var favoritesOnly by rememberSaveable(title) { mutableStateOf(false) }
+    var genreFilter by rememberSaveable(title) { mutableStateOf("Tout") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
     var seriesDetailsItem by remember { mutableStateOf<TvChannel?>(null) }
     var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
@@ -4944,10 +4945,15 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         if (isSeries) matching.groupBy { "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" }
             .values.mapNotNull { it.firstOrNull() } else matching
     }
-    val visible = rememberOffMain(listOf(displayItems, query, favoritesOnly, favorites), emptyList()) {
+    val genres = remember(matching) {
+        matching.map { it.category.substringBefore(" • ").trim() }
+            .filter { it.isNotBlank() }.distinct().take(10)
+    }
+    val visible = rememberOffMain(listOf(displayItems, query, favoritesOnly, favorites, genreFilter), emptyList()) {
         displayItems.filter { item ->
             (query.isBlank() || item.name.contains(query, true) ||
                 (item.groupName ?: "").contains(query, true) || item.category.contains(query, true)) &&
+                (genreFilter == "Tout" || item.category.substringBefore(" • ").trim() == genreFilter) &&
                 (!favoritesOnly || item.url in favorites)
         }
     }
@@ -5024,6 +5030,26 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                     Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 9.sp)
+                }
+            }
+        }
+        if ((title == "Films" || title == "Séries") && genres.isNotEmpty()) {
+            LazyRow(
+                Modifier.fillMaxWidth().height(34.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                items(listOf("Tout") + genres, key = { "genre:$it" }) { genre ->
+                    val selectedGenre = genreFilter == genre
+                    Box(
+                        Modifier.clip(RoundedCornerShape(18.dp))
+                            .background(if (selectedGenre) accent.copy(alpha = .24f) else Color(0x66101827))
+                            .border(1.dp, if (selectedGenre) accent else Color.White.copy(alpha = .12f), RoundedCornerShape(18.dp))
+                            .clickable { genreFilter = genre }.focusable()
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(genre, color = if (selectedGenre) Color.White else Muted,
+                            fontSize = 9.sp, fontWeight = if (selectedGenre) FontWeight.Bold else FontWeight.Medium)
+                    }
                 }
             }
         }
@@ -5180,6 +5206,11 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Séries" -> {
+                LaunchedEffect(visible) {
+                    if (selectedItem == null || visible.none { it.url == selectedItem?.url }) {
+                        selectedItem = visible.firstOrNull()
+                    }
+                }
                 val activeSeries = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
                     ?: visible.firstOrNull()
                 // Provider series and episode records may expose different grouping fields.
