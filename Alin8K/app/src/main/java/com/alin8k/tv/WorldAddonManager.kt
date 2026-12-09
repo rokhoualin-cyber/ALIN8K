@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun WorldAddonManager(
     subscriptions: List<Subscription>,
+    searchQuery: String,
     onPlay: (TvChannel, List<TvChannel>) -> Unit,
     onPlayWithSubtitle: (TvChannel, List<TvChannel>, WorldAddonSubtitle?) -> Unit,
     onOpenSettings: () -> Unit
@@ -42,6 +43,12 @@ fun WorldAddonManager(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val accent = Color(0xFF55C9F4)
+    val visibleMetas = remember(metas, searchQuery) {
+        if (searchQuery.isBlank()) metas else metas.filter { meta ->
+            meta.name.contains(searchQuery, true) || meta.description.orEmpty().contains(searchQuery, true) ||
+                meta.type.contains(searchQuery, true)
+        }
+    }
 
     fun loadAddon(url: String) {
         scope.launch {
@@ -174,7 +181,7 @@ fun WorldAddonManager(
                 }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(metas, key = { it.type + ":" + it.id }) { meta ->
+                items(visibleMetas, key = { it.type + ":" + it.id }) { meta ->
                     Row(Modifier.fillMaxWidth().clickable {
                         selectedMeta = meta
                         selectedSeason = 1
