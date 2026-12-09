@@ -465,6 +465,7 @@ private fun localizedSectionName(name: String, language: String): String {
         "Ramadan" to ("رمضان" to "Ramadan"),
         "Coran" to ("القرآن الكريم" to "Quran"),
         "Explorer" to ("استكشف" to "Explore"),
+        "ROKHOU WORLD" to ("عالم روخو" to "ROKHOU WORLD"),
         "AI CINEMA" to ("سينما الذكاء الاصطناعي" to "AI CINEMA"),
         "Jeux & Divertissement" to ("الألعاب والترفيه" to "Games & Fun"),
         "Ma Bibliothèque" to ("مكتبتي" to "My Library"),
@@ -483,7 +484,7 @@ private val sections = listOf(
     "Sport" to Icons.Default.SportsSoccer, "Musique" to Icons.Default.Headphones, "Documentaires" to Icons.Default.Article,
     "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
-    "Explorer" to Icons.Default.Explore, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
+    "Explorer" to Icons.Default.Explore, "ROKHOU WORLD" to Icons.Default.Public, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
     "Ma Bibliothèque" to Icons.Default.VideoLibrary, "Recherche" to Icons.Default.Search,
     "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
@@ -1309,6 +1310,15 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, queue, activeProfile)
                         }
+                    )
+                    "ROKHOU WORLD" -> RokhouWorldPage(
+                        channels = activeChannels,
+                        subscriptions = subscriptions,
+                        onPlay = { channel, queue ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, queue, activeProfile)
+                        },
+                        onOpenSettings = { openSection("Paramètres") }
                     )
                     "Sport" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
