@@ -123,3 +123,14 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - The source tree has no dedicated ROKHOU WORLD or FREE IPTV Android module/source file, and the active `MainActivity.kt` has no such section marker. These remain implementation tasks.
 - The next safe code work must be split into reviewed commits within the single active `Alin8K/` project: (1) background catalogue/data and fallback tests without changing Home composition; (2) World/add-on catalog model and screens; (3) Films/Séries and player queue controls; (4) integration tests and release validation. Do not call any stage complete until its tests pass.
 
+
+
+## ROKHOU WORLD follow-up repair — 2026-12-09
+
+- Reviewed the current WORLD add-on detail and season/episode flow on the feature branch.
+- Fixed metadata fallback behavior: when an add-on detail response omits poster/background or returns blank id/type/name fields, the detail model now preserves the catalog metadata rather than replacing it with empty values.
+- Fixed season initialization: when a series provider exposes seasons beginning at a number other than 1 (for example, season 2 only), the UI now selects the first season actually returned instead of showing an empty episode list.
+- Metadata lookup failures are no longer silently swallowed; the UI retains a readable error while still attempting the stream endpoint as a fallback.
+- Added regression tests for catalog-artwork fallback, blank metadata identity fallback, and a series whose first available season is season 2.
+- Commits: `030c574522bd09df26a206b35f4bdd616afaf144`, `5da4f4c350809ff24d0e952974f02d54476b41db`, `336b66c778728911210448e546d8d7e93c8e5949`.
+- Automated validation for these commits is pending. This repair does not complete unified search, full add-on capability negotiation, complete subtitle format support, device/remote validation, or the remaining FREE IPTV discovery/availability work.
