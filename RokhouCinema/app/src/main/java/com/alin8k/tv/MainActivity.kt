@@ -5072,19 +5072,33 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         Text("SÉLECTION • ${visible.size} SÉRIES", color = accent, fontSize = 10.sp,
                             letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                         if (activeSeries != null) {
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xAA17112B)).padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Theaters, null, tint = accent, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("SÉRIES • ${visible.size} TITRES", color = accent, fontSize = 9.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
-                                    Text(activeSeries.groupName ?: activeSeries.name.substringBefore(" • "), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Box(Modifier.fillMaxWidth().height(142.dp).clip(RoundedCornerShape(13.dp))) {
+                                if (!activeSeries.logo.isNullOrBlank()) {
+                                    AsyncImage(model = activeSeries.logo, contentDescription = activeSeries.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else {
+                                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                                        listOf(Color(0xFF34234B), Color(0xFF101827), Color(0xFF172B3C)))))
                                 }
-                                Text("${episodes.size} épisodes", color = Muted, fontSize = 10.sp)
-                                Spacer(Modifier.width(8.dp))
-                                IconButton(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } }, enabled = episodes.isNotEmpty(), modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Default.PlayCircle, "Regarder", tint = accent)
+                                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
+                                    Color(0xF5070B16), Color(0xA8070B16), Color(0x25070B16)))))
+                                Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.82f)
+                                    .padding(start = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("ROKHOU SERIES • À DÉCOUVRIR", color = accent,
+                                        fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                                    Text(activeSeries.groupName ?: activeSeries.name.substringBefore(" • "),
+                                        color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                                    Text("${episodes.size} épisodes  •  ${visible.size} séries au catalogue",
+                                        color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
+                                    Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
+                                        enabled = episodes.isNotEmpty(),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF111522))) {
+                                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Voir les épisodes", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                             LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 116.dp),
