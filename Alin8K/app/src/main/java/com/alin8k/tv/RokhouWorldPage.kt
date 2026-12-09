@@ -158,7 +158,7 @@ fun RokhouWorldPage(
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(filtered, key = { "\${it.sourceId}:\${it.url}" }) { channel ->
-                            WorldChannelRow(channel, accent) { onPlay(channel, filtered) }
+                            WorldChannelRow(channel, accent, favorites.any { it.url == channel.url }, { onToggleFavorite(channel) }) { onPlay(channel, filtered) }
                         }
                     }
                 }
@@ -168,7 +168,7 @@ fun RokhouWorldPage(
 }
 
 @Composable
-private fun WorldChannelRow(channel: TvChannel, accent: Color, onPlay: () -> Unit) {
+private fun WorldChannelRow(channel: TvChannel, accent: Color, isFavorite: Boolean, onFavorite: () -> Unit, onPlay: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
         .background(Color(0x6613192A)).clickable(onClick = onPlay).focusable()
         .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -183,6 +183,7 @@ private fun WorldChannelRow(channel: TvChannel, accent: Color, onPlay: () -> Uni
             Text(channel.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
             Text(channel.category.ifBlank { channel.groupName.orEmpty() }, color = Color(0xFF9DA6C8), fontSize = 9.sp, maxLines = 1)
         }
+        IconButton(onClick = onFavorite) { Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favori", tint = if (isFavorite) Color(0xFFFF7E9D) else accent) }
         IconButton(onClick = onPlay) { Icon(Icons.Default.PlayCircle, "Lire", tint = accent) }
     }
 }
