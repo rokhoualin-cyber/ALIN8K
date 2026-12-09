@@ -138,6 +138,10 @@ fun WorldAddonManager(
         manifest?.let { addon ->
             Text(addon.name + " • v" + addon.version, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             if (addon.description.isNotBlank()) Text(addon.description, color = Color(0xFF9DA6C8), fontSize = 9.sp, maxLines = 2)
+            Text("Capacités : " + addon.resources.ifEmpty { listOf("catalogue") }.joinToString(" • "),
+                color = Color(0xFF9DA6C8), fontSize = 8.sp)
+            if (addon.types.isNotEmpty()) Text("Types : " + addon.types.joinToString(" • "),
+                color = Color(0xFF9DA6C8), fontSize = 8.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 addon.catalogs.forEach { catalog ->
                     FilterChip(selected = selectedCatalog == catalog, onClick = {
