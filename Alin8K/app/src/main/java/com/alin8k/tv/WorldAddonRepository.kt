@@ -1,0 +1,95 @@
+package com.alin8k.tv
+
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class WorldAddonCatalog(val type: String, val id: String, val name: String)
+data class WorldAddonManifest(val id: String, val name: String, val version: String, val description: String, val baseUrl: String, val catalogs: List<WorldAddonCatalog>)
+data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?)
+data class WorldAddonStream(val name: String, val title: String, val url: String)
+
+/** Minimal Stremio-compatible client for add-on URLs explicitly supplied by the user. */
+object WorldAddonRepository {
+    fun manifestUrl(input: String): String {
+        val clean = input.trim().trimEnd('/')
+        require(clean.startsWith("https://", true) || clean.startsWith("http://", true)) {
+            "L'adresse de l'add-on doit commencer par http:// ou https://."
+        }
+        require(Uri.parse(clean).userInfo == null) { "Les identifiants intégrés dans l'URL ne sont pas acceptés." }
+        return if (clean.endsWith("/manifest.json", true)) clean else "$clean/manifest.json"
+    }
+
+    fun parseManifest(inputUrl: String, json: JSONObject): WorldAddonManifest {
+        val baseUrl = manifestUrl(inputUrl).removeSuffix("/manifest.json")
+        val array = json.optJSONArray("catalogs") ?: JSONArray()
+        val catalogs = buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val type = item.optString("type").trim()
+                val id = item.optString("id").trim()
+                if (type.isNotBlank() && id.isNotBlank()) add(WorldAddonCatalog(type, id, item.optString("name").ifBlank { id }))
+            }
+        }
+        val id = json.optString("id").trim()
+        val name = json.optString("name").trim()
+        require(id.isNotBlank() && name.isNotBlank()) { "Le manifeste ne contient pas un identifiant et un nom valides." }
+        return WorldAddonManifest(id, name, json.optString("version"), json.optString("description"), baseUrl, catalogs)
+    }
+
+    suspend fun loadManifest(inputUrl: String): WorldAddonManifest = withContext(Dispatchers.IO) {
+        val endpoint = manifestUrl(inputUrl)
+        parseManifest(endpoint, getJson(endpoint))
+    }
+
+    suspend fun loadCatalog(addon: WorldAddonManifest, catalog: WorldAddonCatalog): List<WorldAddonMeta> = withContext(Dispatchers.IO) {
+        val endpoint = addon.baseUrl + "/catalog/" + Uri.encode(catalog.type) + "/" + Uri.encode(catalog.id) + ".json"
+        val array = getJson(endpoint).optJSONArray("metas") ?: JSONArray()
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("id").trim()
+                val name = item.optString("name").trim()
+                if (id.isNotBlank() && name.isNotBlank()) add(WorldAddonMeta(
+                    id, item.optString("type", catalog.type), name,
+                    item.optString("poster").takeIf { it.startsWith("http", true) },
+                    item.optString("background").takeIf { it.startsWith("http", true) },
+                    item.optString("description").takeIf { it.isNotBlank() }
+                ))
+            }
+        }
+    }
+
+    suspend fun loadStreams(addon: WorldAddonManifest, meta: WorldAddonMeta): List<WorldAddonStream> = withContext(Dispatchers.IO) {
+        val endpoint = addon.baseUrl + "/stream/" + Uri.encode(meta.type) + "/" + Uri.encode(meta.id) + ".json"
+        val array = getJson(endpoint).optJSONArray("streams") ?: JSONArray()
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val url = item.optString("url").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) } ?: continue
+                add(WorldAddonStream(item.optString("name").ifBlank { addon.name }, item.optString("title").ifBlank { meta.name }, url))
+            }
+        }
+    }
+
+    private fun getJson(endpoint: String): JSONObject {
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12_000
+            readTimeout = 18_000
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "ROKHOU-CINEMA/1.0")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Add-on HTTP $code")
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return JSONObject(body)
+        } finally { connection.disconnect() }
+    }
+}
