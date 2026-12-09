@@ -19,6 +19,8 @@ import javax.crypto.spec.GCMParameterSpec
 class SubscriptionStore(context: Context, profileName: String = "Principal") {
     // Never overwrite an unreadable encrypted payload with an empty list.
     private var readFailed = false
+    var lastError: String? = null
+        private set
     private val isPrincipal = profileName == "Principal"
     private val profileToken = java.security.MessageDigest.getInstance("SHA-256")
         .digest(profileName.toByteArray(Charsets.UTF_8))
@@ -48,7 +50,11 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
     }
 
     fun save(items: List<Subscription>): Boolean {
-        if (readFailed) return false
+        lastError = null
+        if (readFailed) {
+            lastError = "تعذر قراءة الاشتراكات المحفوظة سابقاً؛ تم إيقاف الكتابة لحماية بياناتك."
+            return false
+        }
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
@@ -72,11 +78,20 @@ class SubscriptionStore(context: Context, profileName: String = "Principal") {
         }
         val encryptedResult = runCatching { encrypt(array.toString()) }
         if (encryptedResult.isFailure) {
-            readFailed = true
+            lastError = encryptedResult.exceptionOrNull()?.let {
+                "${it.javaClass.simpleName}: ${it.message.orEmpty()}".take(220)
+            } ?: "تعذر تشفير بيانات الاشتراك."
+            // A temporary Keystore failure must not permanently disable later save attempts.
             return false
         }
-        prefs.edit().putString("items", "enc:${encryptedResult.getOrThrow()}").apply()
-        return true
+        val persisted = runCatching {
+            prefs.edit().putString("items", "enc:${encryptedResult.getOrThrow()}").commit()
+        }.getOrElse {
+            lastError = "${it.javaClass.simpleName}: ${it.message.orEmpty()}".take(220)
+            false
+        }
+        if (!persisted && lastError == null) lastError = "تعذر تأكيد الكتابة في ذاكرة الجهاز."
+        return persisted
     }
 
     private fun parse(array: JSONArray): List<Subscription> = buildList {
