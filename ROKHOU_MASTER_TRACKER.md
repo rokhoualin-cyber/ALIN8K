@@ -6,7 +6,7 @@
 **المستودع:** `rokhoualin-cyber/ALIN8K`  
 **فرع العمل الوحيد لهذه الحزمة:** `feature/rokhou-world-backgrounds-series-20261209`  
 **PR:** [#9](https://github.com/rokhoualin-cyber/ALIN8K/pull/9) — مفتوح، غير مدمج  
-**آخر commit موحّد:** `7f211a2c68edbd793109e46dc3ac49db2381d301`  
+**آخر commit لتوحيد المصدر والتنظيف:** `531714c7cac7a47523c49c94ff74fb5af6c19b24`  
 **هوية التطبيق:** ROKHOU CINEMA  
 **applicationId / namespace:** `com.alin8k.tv` — لا تغيّرهما في هذا التحديث حتى لا تنقطع قابلية التحديث فوق النسخة المثبتة.
 
@@ -192,7 +192,8 @@ repository/
 | التشغيل | commit | النتيجة |
 |---|---|---|
 | #690 | `fd520cef77cc344b96c5f252c8fdaee3293e428a` | فشل Android validation؛ لا APK صالح للتسليم |
-| #695 | `7f211a2c68edbd793109e46dc3ac49db2381d301` | قيد التنفيذ عند آخر تحقق؛ فحص Cloudflare و50 رابط خلفية نجح، Android validation لم ينته بعد |
+| #695 | `7f211a2c68edbd793109e46dc3ac49db2381d301` | أُلغي بسبب تشغيل أحدث؛ لم ينتج APK |
+| #704 | `531714c7cac7a47523c49c94ff74fb5af6c19b24` | قيد التنفيذ عند آخر تحقق؛ Cloudflare tests وفحص روابط الخلفيات الخمسين نجحا، Android validation لم يبدأ بعد |
 
 روابط:
 - [تشغيل البناء #695](https://github.com/rokhoualin-cyber/ALIN8K/actions/runs/48418911347)
@@ -213,6 +214,9 @@ repository/
 - [x] إزالة `app/src/main/java/com/alin8k/tv/SubscriptionStore.kt` المكرر من جذر المستودع.
 - [x] التحقق أن شجرة الجذر لم تعد تحتوي `app/` وأن مشروع `Alin8K/app/` ما زال موجوداً.
 - [x] تعديل workflow حتى لا ينسخ مصدراً قديماً إلى حزمة المشروع.
+- [x] توحيد README وربطه بملف MASTER واحد.
+- [x] حذف وثائق الحالة/الخطة القديمة المكررة بعد نقل قواعد الهوية وخطة التنفيذ إلى هذا الملف.
+- [x] تحديث حزمة المصدر حتى لا تطلب وثائق محذوفة.
 - [ ] انتظار نتيجة CI بعد التنظيف والتحقق من حزمة المصدر وAPK.
 - [ ] لا تحذف ملفات أخرى قبل إثبات أنها غير مستخدمة ولا تحمل إعدادات أو وظائف لازمة.
 
