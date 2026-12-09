@@ -130,11 +130,11 @@ object WorldAddonRepository {
             }
         }.sortedWith(compareBy<WorldAddonEpisode> { it.season }.thenBy { it.episode })
         return WorldAddonDetail(
-            id = item.optString("id", meta.id),
-            type = item.optString("type", meta.type),
-            name = item.optString("name", meta.name),
-            poster = item.optString("poster").takeIf { it.startsWith("http", true) },
-            background = item.optString("background").takeIf { it.startsWith("http", true) },
+            id = item.optString("id").ifBlank { meta.id },
+            type = item.optString("type").ifBlank { meta.type },
+            name = item.optString("name").ifBlank { meta.name },
+            poster = item.optString("poster").takeIf { it.startsWith("http", true) } ?: meta.poster,
+            background = item.optString("background").takeIf { it.startsWith("http", true) } ?: meta.background,
             description = item.optString("description").takeIf { it.isNotBlank() },
             releaseInfo = item.optString("releaseInfo").takeIf { it.isNotBlank() },
             imdbRating = item.optString("imdbRating").takeIf { it.isNotBlank() },
