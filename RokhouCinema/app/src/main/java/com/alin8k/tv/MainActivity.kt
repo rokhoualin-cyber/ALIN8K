@@ -5159,7 +5159,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                         color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                                     Text("${episodes.size} épisodes",
                                         color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
-                                    Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
+                                    Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, episodes) } },
                                         enabled = episodes.isNotEmpty(),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF111522))) {
@@ -5205,7 +5205,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                         .border(if (episodeFocused) 2.dp else 1.dp,
                                             if (episodeFocused) Color(0xFF65D2FF) else Color(0x553A91B8),
                                             RoundedCornerShape(9.dp))
-                                        .clickable { onPlay(episode, matching) }.focusable()
+                                        .clickable { onPlay(episode, episodes) }.focusable()
                                         .padding(horizontal = 10.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Icon(Icons.Default.PlayCircle, null,
