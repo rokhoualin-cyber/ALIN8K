@@ -1315,6 +1315,11 @@ fun Alin8KApp() {
                     "ROKHOU WORLD" -> RokhouWorldPage(
                         channels = activeChannels,
                         subscriptions = subscriptions,
+                        favorites = favoriteChannels,
+                        recent = recentChannels,
+                        onToggleFavorite = { channel ->
+                            favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url } else listOf(channel) + favoriteChannels
+                        },
                         onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, queue, activeProfile)
