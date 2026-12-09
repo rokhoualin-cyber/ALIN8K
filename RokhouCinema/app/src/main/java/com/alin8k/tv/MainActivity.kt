@@ -1246,7 +1246,14 @@ fun Alin8KApp() {
                             parentalPrefs.edit().putStringSet("locked_sections", updated).apply()
                         })
                     "Alertes sportives", "Alerte" -> SportsAlertsPage(channels = activeChannels.filter { channel -> (channel.category + " " + channel.name + " " + channel.groupName.orEmpty()).contains(Regex("sport|football|soccer|match|رياضة|كرة", RegexOption.IGNORE_CASE)) }, onSchedule = requestSportsReminder)
-                    "Watch Party", "Watch Player" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
+                    "Watch Party" -> WatchPartyPage(channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" })
+                    "Watch Player" -> WatchPlayerPage(
+                        channels = activeChannels.filter { it.mediaKind == "live" || it.mediaKind == "movie" || it.mediaKind == "series_episode" },
+                        onPlay = { channel ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, activeChannels, activeProfile)
+                        }
+                    )
                     "Coran" -> { if (quranSection == null) QuranHubPage(openSection = { quranSection = it }) else QuranDetailPage(quranSection!!, onBack = { quranSection = null }, onPlayAudio = { surah -> playChannel(appContext, TvChannel("Récitation : " + surah.name, QuranRepository.audioUrl(surah.number), "Coran")) }) }
                     "Accueil" -> HomePage(onSelect = navigateToSection, theme = selectedTheme, backgroundUrl = selectedBackgroundUrl, channels = activeChannels, recentChannels = filterAdultChannels(recentChannels, hideAdultChannels).take(5), loading = loadingChannels, onLoad = loadChannels, onExitRequest = { showExitConfirmation = true }, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
@@ -4569,6 +4576,65 @@ fun WatchPartyPage(channels: List<TvChannel>) {
             }
         }
         Text("هذه دعوة مشاركة فقط؛ مزامنة التشغيل والدردشة المباشرة بين الأجهزة تتطلب خادماً مشتركاً غير مفعّل حالياً.", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+fun WatchPlayerPage(channels: List<TvChannel>, onPlay: (TvChannel) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val available = channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }
+        .filter { query.isBlank() || (it.name + " " + it.category + " " + it.groupName.orEmpty()).contains(query, ignoreCase = true) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("WATCH PLAYER", color = Color(0xFFE9BE68), fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("Retrouvez un contenu et lancez la lecture.", color = Muted, fontSize = 12.sp)
+        OutlinedTextField(value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Rechercher un contenu…", color = Muted, fontSize = 12.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, null, tint = Muted) })
+        if (available.isEmpty()) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(Panel).padding(18.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Default.PlayCircle, null, tint = Color(0xFFE9BE68),
+                        modifier = Modifier.size(30.dp))
+                    Text(if (channels.isEmpty()) "Aucun contenu disponible" else "Aucun résultat",
+                        color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (channels.isEmpty()) "Chargez votre abonnement pour afficher les chaînes et les médias."
+                        else "Essayez un autre titre ou une autre catégorie.",
+                        color = Muted, fontSize = 11.sp)
+                }
+            }
+        } else {
+            Text("${available.size} CONTENUS", color = Color(0xFFE9BE68),
+                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)) {
+                items(available, key = { "watch:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(Panel).clickable { onPlay(channel) }
+                        .padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(54.dp).clip(RoundedCornerShape(9.dp))
+                            .background(Color(0xFF20243A)), contentAlignment = Alignment.Center) {
+                            if (!channel.logo.isNullOrBlank()) {
+                                AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            } else Icon(if (channel.mediaKind == "live") Icons.Default.LiveTv else Icons.Default.Movie,
+                                null, tint = Color(0xFFE9BE68), modifier = Modifier.size(27.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(channel.groupName ?: channel.name, color = Color.White,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                        }
+                        Icon(Icons.Default.PlayCircle, null, tint = Color(0xFFE9BE68),
+                            modifier = Modifier.size(25.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
