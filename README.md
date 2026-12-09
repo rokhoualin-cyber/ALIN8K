@@ -16,4 +16,4 @@ The `.github/workflows/rokhou-rebuild.yml` workflow validates the Worker, runs A
 
 A source commit is not proof of a successful build. Download an APK only from a completed workflow run with a matching commit SHA and a verified artifact.
 
-See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for compatibility and preservation rules. The QR pairing feature currently uses the local-network Android receiver; internet-based Worker polling is not yet integrated into the Android app.
+See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for compatibility and preservation rules. The Android app includes an HTTPS QR pairing client that creates a short-lived Worker session and polls for one submitted subscription. The live Worker still needs valid Cloudflare deployment credentials, a successful deployment smoke test, and an end-to-end test from a separate internet connection.
