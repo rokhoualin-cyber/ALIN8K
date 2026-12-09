@@ -38,6 +38,7 @@ fun WorldAddonManager(
     var detail by remember { mutableStateOf<WorldAddonDetail?>(null) }
     var availableSubtitles by remember { mutableStateOf<List<WorldAddonSubtitle>>(emptyList()) }
     var selectedSubtitle by remember { mutableStateOf<WorldAddonSubtitle?>(null) }
+    var selectedSeason by remember { mutableIntStateOf(1) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val accent = Color(0xFF55C9F4)
@@ -123,6 +124,43 @@ fun WorldAddonManager(
                 info.genres.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" • "), color = Color(0xFF9DA6C8), fontSize = 9.sp) }
                 info.runtime?.let { Text(it, color = Color(0xFF9DA6C8), fontSize = 9.sp) }
                 info.description?.let { Text(it, color = Color.White, fontSize = 10.sp) }
+                if (info.episodes.isNotEmpty()) {
+                    val seasons = info.episodes.map { it.season }.distinct().sorted()
+                    Text("SAISONS • ${info.episodes.size} ÉPISODES", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        seasons.forEach { season ->
+                            FilterChip(selected = selectedSeason == season, onClick = { selectedSeason = season },
+                                label = { Text("Saison $season", fontSize = 9.sp) })
+                        }
+                    }
+                    info.episodes.filter { it.season == selectedSeason }.forEach { episode ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            val episodeMeta = WorldAddonMeta(episode.id, selectedMeta?.type ?: info.type,
+                                episode.title, info.poster, info.background, episode.overview)
+                            selectedMeta = episodeMeta
+                            scope.launch {
+                                loading = true
+                                error = null
+                                try {
+                                    streams = WorldAddonRepository.loadStreams(addon, episodeMeta)
+                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(addon, episodeMeta) }.getOrDefault(emptyList())
+                                    selectedSubtitle = null
+                                } catch (failure: Exception) {
+                                    error = failure.message ?: "Flux de l'épisode indisponibles."
+                                } finally { loading = false }
+                            }
+                        }.focusable().padding(vertical = 7.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("S${episode.season} • E${episode.episode}", color = accent, fontSize = 9.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(episode.title, color = Color.White, fontSize = 10.sp)
+                                episode.released?.let { Text(it, color = Color(0xFF9DA6C8), fontSize = 8.sp) }
+                            }
+                            Text("▶", color = accent, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
             if (availableSubtitles.isNotEmpty()) {
                 Text("SOUS-TITRES", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -139,14 +177,20 @@ fun WorldAddonManager(
                 items(metas, key = { it.type + ":" + it.id }) { meta ->
                     Row(Modifier.fillMaxWidth().clickable {
                         selectedMeta = meta
+                        selectedSeason = 1
                         scope.launch {
                             loading = true
                             error = null
                             try {
                                 detail = runCatching { WorldAddonRepository.loadMeta(addon, meta) }.getOrNull()
-                                streams = WorldAddonRepository.loadStreams(addon, meta)
-                                availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(addon, meta) }.getOrDefault(emptyList())
-                            } catch (failure: Exception) { error = failure.message ?: "Flux indisponibles." }
+                                if (detail?.episodes.isNullOrEmpty()) {
+                                    streams = WorldAddonRepository.loadStreams(addon, meta)
+                                    availableSubtitles = runCatching { WorldAddonRepository.loadSubtitles(addon, meta) }.getOrDefault(emptyList())
+                                } else {
+                                    streams = emptyList()
+                                    availableSubtitles = emptyList()
+                                }
+                            } catch (failure: Exception) { error = failure.message ?: "Détails indisponibles." }
                             finally { loading = false }
                         }
                     }.focusable().padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
