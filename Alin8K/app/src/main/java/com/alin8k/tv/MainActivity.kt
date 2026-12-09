@@ -4625,6 +4625,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
+    var selectedSeason by rememberSaveable(title) { mutableStateOf("Toutes") }
     var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
     var details by remember { mutableStateOf<MediaMetadata?>(null) }
     var detailsLoading by remember { mutableStateOf(false) }
@@ -4820,6 +4821,14 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 }.distinctBy { it.url }.sortedWith(
                     compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+                val seasonNumbers = episodes.mapNotNull { it.seasonNumber?.trim()?.takeIf { value -> value.isNotBlank() } }
+                    .distinct().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+                val seasonOptions = listOf("Toutes") + seasonNumbers.map { "Saison $it" }
+                LaunchedEffect(activeSeries?.sourceId, activeSeries?.groupId, activeSeries?.groupName) { selectedSeason = "Toutes" }
+                val visibleEpisodes = if (selectedSeason == "Toutes") episodes else {
+                    val season = selectedSeason.substringAfterLast(" ").trim()
+                    episodes.filter { it.seasonNumber == season }
+                }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!activeSeries?.logo.isNullOrBlank()) {
                         AsyncImage(model = activeSeries?.logo, contentDescription = null,
@@ -4851,8 +4860,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     if (activeSeries.category.isNotBlank())
                                         Text(activeSeries.category, color = Color(0xFFD4D9E5), fontSize = 11.sp, maxLines = 1)
                                     Spacer(Modifier.weight(1f))
-                                    Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
-                                        enabled = episodes.isNotEmpty()) {
+                                    Button(onClick = { visibleEpisodes.firstOrNull()?.let { onPlay(it, matching) } },
+                                        enabled = visibleEpisodes.isNotEmpty()) {
                                         Icon(Icons.Default.PlayArrow, null)
                                         Spacer(Modifier.width(6.dp))
                                         Text("REGARDER")
@@ -4886,14 +4895,22 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     }
                                 }
                             }
+                            if (seasonOptions.size > 1) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    seasonOptions.forEach { option ->
+                                        FilterChip(selected = selectedSeason == option, onClick = { selectedSeason = option },
+                                            label = { Text(option, fontSize = 9.sp) })
+                                    }
+                                }
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
+                                Text("ÉPISODES • ${visibleEpisodes.size}", color = accent, fontSize = 10.sp,
                                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
                                 Text("Lecture directe", color = Muted, fontSize = 10.sp)
                             }
                             LazyRow(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
+                                items(visibleEpisodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
                                     Row(Modifier.width(220.dp).fillMaxHeight()
                                         .clickable { onPlay(episode, matching) }.focusable()
                                         .padding(horizontal = 10.dp, vertical = 7.dp),
