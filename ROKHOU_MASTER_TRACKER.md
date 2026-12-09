@@ -98,3 +98,18 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - Validation APK artifact is a debug APK, not a signed release. Its signing certificate has not been compared with the installed app; do not promise in-place update compatibility.
 - The Android pairing screen still uses the local NanoHTTPD server at port 8765. The Cloudflare Worker backend is not integrated into Android. Internet QR transfer remains blocked pending a deployed HTTPS Worker URL, Android session creation/receiver-token storage/polling, and end-to-end testing from a different network.
 - The current run proves CI checks only. Playback against real provider credentials, TV remote navigation, phone/tablet behavior, signed release build, and installed-app signature compatibility remain unverified.
+
+## Consolidated release audit — 2026-12-09 (main run #569)
+
+- Current main commit: `1b7acf9e4e888b642c5a061fe77d3648338b4045`.
+- Run `48400672226` completed successfully. All Release build steps passed, including permanent keystore alias validation, `lintRelease`, `testReleaseUnitTest`, `assembleRelease`, artifact upload, and GitHub Release publication.
+- Signed Release artifact: `ROKHOU-release-APK`, artifact ID `16332273997`, SHA-256 `6465a7b6e3d0ca094525682bfa1116348b0f528af70b96094d6bab87236dd140`, created 2026-12-09. This artifact represents the current main commit and the QR integration only; it is **not** the promised all-features consolidated update.
+- The Android project still uses `applicationId = com.alin8k.tv`; run-number versioning yields `versionCode=569` and `versionName=1.2.569` for this build. The installed app's signing certificate has not been compared with the Release certificate, so install-over compatibility is not yet proven.
+- QR integration is now present in the main Android app through `RemotePairingClient`; the Cloudflare Worker exposes session creation, one-time phone submission, and authenticated TV polling. CI success does not replace a real cross-network phone-to-TV transfer test or deployment/runtime confirmation of the configured Worker endpoint.
+- Main source audit reconfirmed the home background list is 20 curated images, not the requested 50 nature backgrounds. The 60-second rotation is present. Separate complete section libraries are not yet proven.
+- Main source audit found no `ROKHOU WORLD` or `FREE IPTV` implementation markers in `MainActivity.kt`; these remain outstanding, not completed features.
+- Playback source inspection did not establish visible in-player next/previous controls or subtitle/audio track selection; these remain to be verified and implemented as needed.
+- Open draft PRs #5, #6 and #7 are not safe to merge wholesale. The rebuild PR #7 explicitly states it is a skeleton and not a replacement for the active project. Repair/QR branches are divergent from main; select changes individually only after reviewing exact file diffs and validation.
+- Do not publish run #569 as the all-features update. Continue the consolidated implementation on the original `Alin8K/` project, preserve the approved Home layout, application ID, encrypted data and permanent signing configuration. Re-run the full CI suite only after the agreed feature set is implemented.
+- Remaining release gates: implement and test the 50 nature backgrounds and section-specific libraries; implement ROKHOU WORLD and FREE IPTV; finish Films/Séries browsing and in-player navigation; verify settings/intro/branding; expand regression tests; deploy and test QR from separate networks; compare APK signing certificates; and run real device/provider tests.
+
