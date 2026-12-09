@@ -206,7 +206,7 @@ small{color:#aab4d0}
 <main>
 <h2>ROKHOU CINEMA</h2>
 <p>Envoyez uniquement un abonnement vers votre téléviseur. Cette page ne permet ni modification, ni suppression, ni contrôle de l’application.</p>
-<form id="f">
+<form id="subscription-form">
 <label>Nom de l’abonnement</label>
 <input name="name" required maxlength="80">
 <label>Format</label>
@@ -222,32 +222,38 @@ small{color:#aab4d0}
 <input name="username" maxlength="256">
 <label>Mot de passe</label>
 <input name="password" type="password" maxlength="256">
-<button>Envoyer l’abonnement</button>
+<button type="submit">Envoyer l’abonnement</button>
 <p id="status"><small>Code à usage unique • expiration après 10 minutes.</small></p>
 </form>
 </main>
 <script>
-f.onsubmit=async e=>{
-  e.preventDefault();
-  const b=f.querySelector('button');
-  b.disabled=true;
-  status.textContent='Envoi en cours…';
-  try{
-    const q=new URLSearchParams(location.search);
-    const r=await fetch('/api/submit?session='+q.get('session')+'&token='+q.get('token'),{
-      method:'POST',
-      headers:{'content-type':'application/json'},
-      body:JSON.stringify(Object.fromEntries(new FormData(f)))
+const subscriptionForm = document.getElementById('subscription-form');
+const statusElement = document.getElementById('status');
+subscriptionForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const submitButton = subscriptionForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  statusElement.textContent = 'Envoi en cours…';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const session = params.get('session');
+    const token = params.get('token');
+    if (!session || !token) throw new Error('Lien QR incomplet ou invalide.');
+    const response = await fetch('/api/submit?session=' + encodeURIComponent(session) +
+      '&token=' + encodeURIComponent(token), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(subscriptionForm)))
     });
-    const j=await r.json();
-    if(!r.ok)throw Error(j.error||'Échec');
-    document.querySelector('main').innerHTML=
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Échec de l’envoi.');
+    document.querySelector('main').innerHTML =
       '<h2>Abonnement envoyé ✓</h2><p>Retournez à votre téléviseur ROKHOU CINEMA.</p>';
-  }catch(x){
-    status.textContent='Erreur : '+x.message;
-    b.disabled=false;
+  } catch (error) {
+    statusElement.textContent = 'Erreur : ' + (error.message || 'Échec de l’envoi.');
+    submitButton.disabled = false;
   }
-};
+});
 </script>
 </html>`;
 
