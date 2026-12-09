@@ -4671,30 +4671,33 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         if (title == "Films" || title == "Séries") 4.dp else 12.dp
     )) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(when (title) {
-                    "Films" -> "CINÉMA • COLLECTION"
-                    "Séries" -> "SÉRIES • PARCOURS ET ÉPISODES"
-                    "Sport" -> "SPORT • ACTION EN DIRECT"
-                    "Jeunesse" -> "FAMILLE • UNIVERS JEUNESSE"
-                    "Ramadan" -> "RAMADAN • PROGRAMMES CHOISIS"
-                    else -> "ROKHOU • MÉDIATHÈQUE"
-                }, color = accent, fontSize = if (title == "Films" || title == "Séries") 8.sp else 9.sp,
-                    letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(when (title) {
-                    "Films" -> "Le grand écran"
-                    "Séries" -> "Vos séries"
-                    "Sport" -> "Toute l’action"
-                    "Jeunesse" -> "Place à l’imagination"
-                    "Ramadan" -> "Le rendez-vous du mois"
-                    else -> title
-                }, color = Color.White,
-                    fontSize = if (title == "Films" || title == "Séries") 13.sp else if (title == "Films") 17.sp else 21.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
-                    else "${matching.size} programmes disponibles", color = Muted,
-                    fontSize = if (title == "Films" || title == "Séries") 8.sp else if (title == "Films") 9.sp else 10.sp,
-                    maxLines = 1)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                if (title == "Films" || title == "Séries") {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(title.uppercase(Locale.ROOT), color = accent, fontSize = 11.sp,
+                            letterSpacing = 1.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(if (isSeries) "${displayItems.size} séries • ${matching.size} épisodes"
+                            else "${matching.size} films", color = Muted, fontSize = 9.sp, maxLines = 1)
+                    }
+                } else {
+                    Text(when (title) {
+                        "Sport" -> "SPORT • ACTION EN DIRECT"
+                        "Jeunesse" -> "FAMILLE • UNIVERS JEUNESSE"
+                        "Ramadan" -> "RAMADAN • PROGRAMMES CHOISIS"
+                        else -> "ROKHOU • MÉDIATHÈQUE"
+                    }, color = accent, fontSize = 9.sp,
+                        letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(when (title) {
+                        "Sport" -> "Toute l’action"
+                        "Jeunesse" -> "Place à l’imagination"
+                        "Ramadan" -> "Le rendez-vous du mois"
+                        else -> title
+                    }, color = Color.White, fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("${matching.size} programmes disponibles", color = Muted,
+                        fontSize = 10.sp, maxLines = 1)
+                }
             }
             TextButton(onClick = onLoad, enabled = !loading,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
@@ -4704,7 +4707,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().height(40.dp),
+            modifier = Modifier.fillMaxWidth().height(if (title == "Films" || title == "Séries") 36.dp else 40.dp),
             singleLine = true, shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
