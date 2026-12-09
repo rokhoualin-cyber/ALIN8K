@@ -510,7 +510,7 @@ class PlaybackActivity : ComponentActivity() {
                             }
                         }
                     }
-                    if (streams.size == 1 && !movieMode) {
+                    if (streams.size == 1 && queueUrls.size > 1) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly) {
                             OutlinedButton(onClick = {
