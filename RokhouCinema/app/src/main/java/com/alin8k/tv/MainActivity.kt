@@ -634,7 +634,7 @@ fun Alin8KApp() {
     val selectedBackgroundUrl = homeBackgrounds[selectedBackgroundIndex].url
     // Every section rotates through its own image group; the Home layout stays unchanged.
     val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % activeSectionBackgrounds.size
-    val sectionBackgroundUrl = activeSectionBackgrounds[sectionPosition].url
+    val sectionBackgroundUrl = if (selected == "Accueil") selectedBackgroundUrl else activeSectionBackgrounds[sectionPosition].url
     LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
         if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
