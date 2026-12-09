@@ -4880,9 +4880,12 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         }
     }
     val accent = sectionAccent(title)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(
-        if (title == "Films" || title == "Séries") 4.dp else 12.dp
-    )) {
+    Column(Modifier.fillMaxSize()
+        .padding(end = if (title == "Films" || title == "Séries") 78.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(
+            if (title == "Films" || title == "Séries") 4.dp else 12.dp
+        )
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             OutlinedTextField(value = query, onValueChange = { query = it },
