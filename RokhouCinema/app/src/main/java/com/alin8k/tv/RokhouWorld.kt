@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -136,6 +137,7 @@ fun RokhouWorldPage() {
     var streams by remember { mutableStateOf<List<WorldStream>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Connectez une source pour découvrir son catalogue.") }
+    val scope = rememberCoroutineScope()
     val tabs = listOf("movie" to "Films", "series" to "Séries", "tv" to "TV en direct")
 
     LaunchedEffect(Unit) {
@@ -182,7 +184,7 @@ fun RokhouWorldPage() {
                         if (candidate.isNotBlank()) {
                             loading = true
                             // Validation and manifest loading happen before a source is saved.
-                            kotlinx.coroutines.MainScope().launch {
+                            scope.launch {
                                 runCatching { worldLoadAddon(candidate) }.onSuccess { addon ->
                                     addonUrls = (addonUrls + addon.url).distinct()
                                     prefs.edit().putStringSet("addons", addonUrls.toSet()).apply()
