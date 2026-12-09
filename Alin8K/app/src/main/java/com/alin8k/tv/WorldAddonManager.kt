@@ -221,7 +221,7 @@ fun WorldAddonManager(
                 }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(visibleMetas, key = { it.type + ":" + it.id }) { meta ->
+                items(visibleMetas, key = { (it.sourceBaseUrl.orEmpty()) + ":" + it.type + ":" + it.id }) { meta ->
                     Row(Modifier.fillMaxWidth().clickable {
                         selectedMeta = meta
                         selectedSeason = 1
