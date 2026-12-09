@@ -4984,7 +4984,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 OutlinedButton(onClick = { film?.let { onToggleFavorite(it) } }, enabled = film != null,
                                     contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = .45f))) {
+                                    border = null) {
                                     Icon(if (film != null && film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text("Ma liste", fontSize = 10.sp)
@@ -5083,7 +5083,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
                                     Color(0xF5070B16), Color(0xA8070B16), Color(0x25070B16)))))
                                 Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.82f)
-                                    .padding(start = 14.dp, vertical = 10.dp),
+                                    .padding(start = 14.dp, top = 10.dp, bottom = 10.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("ROKHOU SERIES • À DÉCOUVRIR", color = accent,
                                         fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
