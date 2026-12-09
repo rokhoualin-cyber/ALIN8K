@@ -5032,6 +5032,52 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 }
             }
+            "Musique" -> {
+                Text("RADIO • MUSIQUE • AUDIO", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    contentPadding = PaddingValues(bottom = 10.dp)) {
+                    items(visible, key = { "audio:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                        var audioFocused by remember(channel.url) { mutableStateOf(false) }
+                        Row(Modifier.fillMaxWidth().heightIn(min = 66.dp)
+                            .onFocusChanged { audioFocused = it.isFocused }
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (audioFocused) Color(0x442B7594) else Color(0x66101827))
+                            .border(if (audioFocused) 2.dp else 1.dp,
+                                if (audioFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                RoundedCornerShape(11.dp))
+                            .clickable { onPlay(channel, visible) }.focusable()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(48.dp).clip(RoundedCornerShape(9.dp))
+                                .background(Color(0xFF20243A)), contentAlignment = Alignment.Center) {
+                                if (!channel.logo.isNullOrBlank()) {
+                                    AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                                } else {
+                                    Icon(Icons.Default.Headphones, contentDescription = null,
+                                        tint = accent, modifier = Modifier.size(25.dp))
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(channel.name, color = Color.White, fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            }
+                            IconButton(onClick = { onToggleFavorite(channel) }, modifier = Modifier.size(36.dp)) {
+                                Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = "Ajouter aux favoris",
+                                    tint = if (channel.url in favorites) Pink else Muted,
+                                    modifier = Modifier.size(18.dp))
+                            }
+                            Icon(Icons.Default.PlayCircle, contentDescription = "Écouter",
+                                tint = accent, modifier = Modifier.size(25.dp))
+                        }
+                    }
+                }
+            }
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }
