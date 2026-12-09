@@ -4929,25 +4929,45 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Sport" -> {
-                Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp, letterSpacing = 1.3.sp,
-                    fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text("LIVE", color = Color(0xFFFF6578), fontSize = 9.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.width(45.dp))
-                            if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
-                                modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
-                            else Icon(Icons.Default.SportsSoccer, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                Text(channel.category, color = Muted, fontSize = 10.sp)
+                Text("SPORT • CHAÎNES DISPONIBLES", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 10.dp)) {
+                    items(visible, key = { "sport:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
+                        var sportFocused by remember(channel.url) { mutableStateOf(false) }
+                        Row(Modifier.fillMaxWidth().heightIn(min = 70.dp)
+                            .onFocusChanged { sportFocused = it.isFocused }
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (sportFocused) Color(0x442B7594) else Color(0x77101827))
+                            .border(if (sportFocused) 2.dp else 1.dp,
+                                if (sportFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                RoundedCornerShape(12.dp))
+                            .clickable { onPlay(channel, visible) }.focusable()
+                            .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            Box(Modifier.size(52.dp).clip(RoundedCornerShape(9.dp))
+                                .background(Color(0xFF20243A)), contentAlignment = Alignment.Center) {
+                                if (!channel.logo.isNullOrBlank()) {
+                                    AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                                } else Icon(Icons.Default.SportsSoccer, contentDescription = null,
+                                    tint = accent, modifier = Modifier.size(29.dp))
                             }
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Lire", tint = accent)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(channel.name, color = Color.White, fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+                            }
+                            Column(horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("● LIVE", color = Color(0xFFFF6578), fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black, letterSpacing = .6.sp)
+                                Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
+                                    tint = accent, modifier = Modifier.size(23.dp))
+                            }
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .12f)))
                     }
                 }
             }
