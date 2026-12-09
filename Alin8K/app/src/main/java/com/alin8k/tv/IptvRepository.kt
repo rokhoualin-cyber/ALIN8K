@@ -382,7 +382,9 @@ object IptvRepository {
         val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()
             ?: throw IllegalArgumentException("Lien M3U invalide.")
         require(uri.scheme in setOf("http", "https")) { "Le lien doit commencer par http:// ou https://." }
-        require(uri.userInfo == null) { "Les identifiants intégrés dans le lien ne sont pas acceptés dans FREE IPTV." }
+        require(!UrlCredentialPolicy.hasEmbeddedCredentials(address)) {
+            "Les identifiants intégrés dans le lien ne sont pas acceptés dans FREE IPTV."
+        }
         loadM3uUrl(address.trim())
     }
 
