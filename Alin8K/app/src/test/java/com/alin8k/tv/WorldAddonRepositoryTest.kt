@@ -82,6 +82,7 @@ class WorldAddonRepositoryTest {
         assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?username=user"))
         assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?pass=secret"))
         assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?access_token=secret"))
+        assertTrue(UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?user%6Eame=user"))
         assertTrue(!UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json?category=movies"))
         assertTrue(!UrlCredentialPolicy.hasEmbeddedCredentials("https://addons.example/manifest.json"))
     }
