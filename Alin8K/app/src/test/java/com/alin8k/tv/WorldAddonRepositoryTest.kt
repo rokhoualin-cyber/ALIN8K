@@ -13,11 +13,13 @@ class WorldAddonRepositoryTest {
 
     @Test fun parsesManifestCatalogDefinitions() {
         val manifest = WorldAddonRepository.parseManifest("https://addons.example/manifest.json",
-            JSONObject("""{"id":"org.example.catalog","name":"Example","version":"1.0.0","catalogs":[{"type":"movie","id":"popular","name":"Popular"}]}"""))
+            JSONObject("""{"id":"org.example.catalog","name":"Example","version":"1.0.0","resources":["catalog",{"name":"stream"}],"types":["movie","series"],"catalogs":[{"type":"movie","id":"popular","name":"Popular"}]}"""))
         assertEquals("Example", manifest.name)
         assertEquals(1, manifest.catalogs.size)
         assertEquals("movie", manifest.catalogs.single().type)
         assertEquals("popular", manifest.catalogs.single().id)
+        assertEquals(listOf("catalog", "stream"), manifest.resources)
+        assertEquals(listOf("movie", "series"), manifest.types)
     }
 
     @Test fun rejectsNonHttpAndEmbeddedCredentials() {
