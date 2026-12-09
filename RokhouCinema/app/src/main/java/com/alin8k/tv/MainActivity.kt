@@ -4951,22 +4951,53 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 }
             }
-            "Jeunesse" -> {
-                Text("DÉCOUVRIR • APPRENDRE • S’AMUSER", color = accent, fontSize = 10.sp,
+            "Jeunesse", "Documentaires" -> {
+                Text(if (title == "Jeunesse") "DÉCOUVRIR • APPRENDRE • S’AMUSER"
+                    else "DOCUMENTAIRES • EXPLORER LE MONDE", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                var focusedMedia by remember(title) { mutableStateOf<String?>(null) }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 116.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 2.dp, end = 4.dp, top = 5.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                        Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.ChildCare, contentDescription = null, tint = accent, modifier = Modifier.size(25.dp))
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Text(channel.category, color = Muted, fontSize = 10.sp)
+                        var posterFocused by remember(channel.url) { mutableStateOf(false) }
+                        Column(Modifier.fillMaxWidth().height(174.dp)
+                            .onFocusChanged { state ->
+                                posterFocused = state.isFocused
+                                if (state.isFocused) focusedMedia = channel.url
                             }
-                            Text("REGARDER", color = accent, fontSize = 9.sp, letterSpacing = .8.sp)
+                            .clip(RoundedCornerShape(9.dp)).background(Color(0xAA0D1220))
+                            .clickable { onPlay(channel, visible) }.focusable(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center) {
+                                if (!channel.logo.isNullOrBlank()) {
+                                    AsyncImage(model = channel.logo, contentDescription = channel.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else {
+                                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                                        listOf(Color(0xFF292044), Color(0xFF101827)))),
+                                        contentAlignment = Alignment.Center) {
+                                        Icon(if (title == "Jeunesse") Icons.Default.ChildCare else Icons.Default.Public,
+                                            contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
+                                    }
+                                }
+                                if (posterFocused) Box(Modifier.fillMaxSize().border(3.dp,
+                                    Color(0xFF65D2FF), RoundedCornerShape(8.dp)))
+                                Box(Modifier.align(Alignment.BottomEnd).padding(5.dp)
+                                    .clip(RoundedCornerShape(5.dp)).background(Color(0xCC080D18))
+                                    .padding(horizontal = 6.dp, vertical = 3.dp)) {
+                                    Text("▶", color = accent, fontSize = 9.sp)
+                                }
+                            }
+                            Text(channel.name, color = if (posterFocused) Color(0xFF65D2FF) else Color.White,
+                                fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 3.dp))
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(accent.copy(alpha = .2f)))
                     }
                 }
             }
