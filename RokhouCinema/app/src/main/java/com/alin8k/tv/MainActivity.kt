@@ -1050,7 +1050,7 @@ fun Alin8KApp() {
                 }
                 OutlinedButton(
                     onClick = { showSectionDirectory = true },
-                    border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent(selectedTheme).copy(alpha = .55f)),
+                    border = null,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = themeAccent(selectedTheme)),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                 ) {
