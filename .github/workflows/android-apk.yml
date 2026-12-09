@@ -80,6 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           stage="$RUNNER_TEMP/rokhou-project-package/ROKHOU-CINEMA"
+          mkdir -p "$stage"
           cp -a .github Alin8K cloudflare docs README.md ROKHOU_MASTER_TRACKER.md "$stage/"
           # Exclude machine-local Gradle/Kotlin caches and generated build outputs.
           find "$stage/Alin8K" -type d \( -name .gradle -o -name .kotlin -o -name build \) -prune -exec rm -rf {} +
