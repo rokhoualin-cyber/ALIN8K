@@ -11,7 +11,7 @@ import java.net.URL
 
 data class WorldAddonCatalog(val type: String, val id: String, val name: String)
 data class WorldAddonManifest(val id: String, val name: String, val version: String, val description: String, val baseUrl: String, val catalogs: List<WorldAddonCatalog>)
-data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?)
+data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?, val sourceBaseUrl: String? = null)
 data class WorldAddonStream(val name: String, val title: String, val url: String, val subtitles: List<WorldAddonSubtitle> = emptyList())
 data class WorldAddonSubtitle(val id: String, val url: String, val language: String)
 data class WorldAddonEpisode(
@@ -76,7 +76,8 @@ object WorldAddonRepository {
                     id, item.optString("type", catalog.type), name,
                     item.optString("poster").takeIf { it.startsWith("http", true) },
                     item.optString("background").takeIf { it.startsWith("http", true) },
-                    item.optString("description").takeIf { it.isNotBlank() }
+                    item.optString("description").takeIf { it.isNotBlank() },
+                    addon.baseUrl
                 ))
             }
         }
