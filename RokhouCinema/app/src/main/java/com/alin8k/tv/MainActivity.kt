@@ -4970,8 +4970,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     if (selectedItem == null || visible.none { it.url == selectedItem?.url }) selectedItem = visible.firstOrNull()
                 }
                 val film = selectedItem
-                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(14.dp))) {
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.fillMaxWidth().height(136.dp).clip(RoundedCornerShape(16.dp))) {
                         if (!film?.logo.isNullOrBlank()) {
                             AsyncImage(model = film?.logo, contentDescription = film?.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         } else {
@@ -4980,8 +4980,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xF5070B16), Color(0xA8070B16), Color(0x25070B16)))))
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x18070B16), Color(0xE8070B16)))))
                         Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.78f).padding(start = 16.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("ROKHOU CINEMA  •  À LA UNE", color = accent, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                            Text(film?.name ?: "Découvrez votre cinéma", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                            Text("ROKHOU CINEMA  •  SÉLECTION DU MOMENT", color = accent, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Text(film?.name ?: "Découvrez votre cinéma", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                             Text(listOfNotNull(film?.releaseYear, film?.rating?.let { "★ $it" }, "${visible.size} films disponibles").joinToString("  •  "), color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Button(onClick = { film?.let { onPlay(it, matching) } }, enabled = film != null,
@@ -5006,7 +5006,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 .background(Color(0x99070B16)).padding(horizontal = 8.dp, vertical = 5.dp))
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("EXPLORER LES FILMS", color = Color.White, fontSize = 11.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
+                        Text("FILMS À DÉCOUVRIR", color = Color.White, fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("Sélectionnez une affiche", color = Muted, fontSize = 9.sp)
                     }
@@ -5016,7 +5016,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         items(visible, key = { "film-grid:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                             val activeFilm = film?.url == item.url
                             var posterFocused by remember(item.url) { mutableStateOf(false) }
-                            Column(Modifier.fillMaxWidth().height(152.dp).onFocusChanged { focused ->
+                            Column(Modifier.fillMaxWidth().height(164.dp).onFocusChanged { focused ->
                                 posterFocused = focused.isFocused
                                 if (focused.isFocused) selectedItem = item
                             }.clip(RoundedCornerShape(10.dp)).background(Color(0xAA111827))
@@ -5079,10 +5079,10 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     ))))
                     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("SÉLECTION • ${visible.size} SÉRIES", color = accent, fontSize = 10.sp,
+                        Text("ROKHOU SERIES  •  ${visible.size} SÉRIES À DÉCOUVRIR", color = accent, fontSize = 10.sp,
                             letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                         if (activeSeries != null) {
-                            Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(13.dp))) {
+                            Box(Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(15.dp))) {
                                 if (!activeSeries.logo.isNullOrBlank()) {
                                     AsyncImage(model = activeSeries.logo, contentDescription = activeSeries.name,
                                         modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -5118,7 +5118,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 items(visible, key = { "series-grid:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
                                     val selected = activeSeries.url == serie.url
                                     var posterFocused by remember(serie.url) { mutableStateOf(false) }
-                                    Column(Modifier.fillMaxWidth().height(152.dp)
+                                    Column(Modifier.fillMaxWidth().height(164.dp)
                                         .onFocusChanged { focused -> posterFocused = focused.isFocused; if (focused.isFocused) selectedItem = serie }
                                         .clip(RoundedCornerShape(8.dp)).background(Color(0xAA0D1220))
                                         .clickable { selectedItem = serie }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -5132,7 +5132,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
+                                Text("CONTINUER AVEC LES ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
                                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
                                 Text("Lecture directe", color = Muted, fontSize = 10.sp)
