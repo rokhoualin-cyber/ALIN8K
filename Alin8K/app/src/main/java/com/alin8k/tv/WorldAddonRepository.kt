@@ -1,6 +1,5 @@
 package com.alin8k.tv
 
-import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -17,13 +16,16 @@ data class WorldAddonStream(val name: String, val title: String, val url: String
 object WorldAddonRepository {
     fun manifestUrl(input: String): String {
         val clean = input.trim().trimEnd('/')
-        val parsed = runCatching { URI(clean) }.getOrElse {
+        val parsed = runCatching { URL(clean) }.getOrElse {
             throw IllegalArgumentException("L'adresse de l'add-on est invalide.", it)
         }
-        require(parsed.scheme.equals("https", true) || parsed.scheme.equals("http", true)) {
+        require(parsed.protocol.equals("https", true) || parsed.protocol.equals("http", true)) {
             "L'adresse de l'add-on doit commencer par http:// ou https://."
         }
-        require(parsed.rawUserInfo == null) { "Les identifiants intégrés dans l'URL ne sont pas acceptés." }
+        val authority = clean.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore('#')
+        require(parsed.host.isNotBlank() && '@' !in authority) {
+            "Les identifiants intégrés dans l'URL ne sont pas acceptés."
+        }
         return if (clean.endsWith("/manifest.json", true)) clean else "$clean/manifest.json"
     }
 
