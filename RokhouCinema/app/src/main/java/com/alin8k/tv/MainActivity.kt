@@ -2630,6 +2630,26 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("Paramètres", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
             Text("Choisissez une rubrique pour gérer votre application.", color = Muted, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                .background(Color(0x55303F55))
+                .border(1.dp, Color(0x44E9BE68), RoundedCornerShape(13.dp))
+                .padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("PROFIL ACTIF", color = Color(0xFFE9BE68), fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(activeProfile, color = Color.White, fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+                Box(Modifier.width(1.dp).height(30.dp).background(Color(0x55E9BE68)))
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("ABONNEMENTS", color = Color(0xFFE9BE68), fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("${subscriptions.size}", color = Color.White, fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold)
+                }
+            }
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
