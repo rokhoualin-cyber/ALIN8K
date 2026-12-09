@@ -302,7 +302,10 @@ fun WorldAddonManager(
                                 if (detail?.episodes.isNullOrEmpty()) {
                                     streams = if (contentAddon.supportsResource("stream")) {
                                         WorldAddonRepository.loadStreams(contentAddon, meta)
-                                    } else emptyList()
+                                    } else {
+                                        error = "Cette source ne déclare pas de capacité de lecture vidéo."
+                                        emptyList()
+                                    }
                                     val declaredSubtitles = loadOptionalWorldSubtitles(contentAddon, meta)
                                     availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                 } else {
