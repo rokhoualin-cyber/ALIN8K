@@ -103,7 +103,11 @@ object WorldAddonRepository {
 
     suspend fun loadMeta(addon: WorldAddonManifest, meta: WorldAddonMeta): WorldAddonDetail = withContext(Dispatchers.IO) {
         val endpoint = addon.baseUrl + "/meta/" + Uri.encode(meta.type) + "/" + Uri.encode(meta.id) + ".json"
-        val item = getJson(endpoint).optJSONObject("meta")
+        parseMetaDetail(meta, getJson(endpoint))
+    }
+
+    fun parseMetaDetail(meta: WorldAddonMeta, response: JSONObject): WorldAddonDetail {
+        val item = response.optJSONObject("meta")
             ?: throw IllegalStateException("La fiche détaillée est absente de la réponse de l'add-on.")
         val genresJson = item.optJSONArray("genres") ?: JSONArray()
         val genres = buildList {
@@ -125,7 +129,7 @@ object WorldAddonRepository {
                 ))
             }
         }.sortedWith(compareBy<WorldAddonEpisode> { it.season }.thenBy { it.episode })
-        WorldAddonDetail(
+        return WorldAddonDetail(
             id = item.optString("id", meta.id),
             type = item.optString("type", meta.type),
             name = item.optString("name", meta.name),
