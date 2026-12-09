@@ -137,3 +137,7 @@ A build is **not ready for delivery** until all applicable automated checks pass
 
 - Additional WORLD search repair: saved add-ons are now opened automatically on entry when a previously saved source exists. Search now scans catalogs across all saved add-ons, continues past an unavailable source/catalog instead of aborting the whole search, deduplicates results, and reports when no source/catalog could provide results. Commit: `965570c6ece5242698d140a1223dec807567bc75`. CI validation is pending; this does not constitute proof of complete metadata/capability coverage or device validation.
 - WORLD search cancellation handling: canceled searches now propagate coroutine cancellation rather than swallowing it as a source error, preventing stale network/catalog work from continuing after the query changes. Commit: `19d31feccad191d365c248951e238ec22c2811dc`. Validation pending.
+
+- Follow-up cancellation safety: manifest/detail/episode subtitle operations now rethrow coroutine cancellation; optional subtitle lookup treats provider failures as optional but no longer swallows cancellation. Commit: `5a4eaf7dd6d307b2561fe6a611b6d1b766f2f296`.
+- Playback queue subtitle continuity: previous/next queue navigation now rebuilds each MediaItem through the subtitle-aware builder instead of dropping the selected WORLD subtitle on queue changes. Commit: `0c4e13f64dd3afb28905d37f3d678c82d1e20169`.
+- Both changes are awaiting CI validation. They do not yet provide per-episode subtitle selection across a full season queue; that remains an enhancement to verify/implement.
