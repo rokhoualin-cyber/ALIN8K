@@ -397,8 +397,7 @@ private fun applySavedAppLocale(context: android.content.Context) {
         .getString("app_language", "fr")?.takeIf { it in setOf("fr", "ar", "en") } ?: "fr"
     val locale = Locale.forLanguageTag(code)
     Locale.setDefault(locale)
-    val configuration = android.content.res.Configuration(context.resources.configuration)
-    configuration.setLocale(locale)
+    val configuration = android.content.res.Configuration(context.resources.configuration)    configuration.setLocale(locale)
     @Suppress("DEPRECATION")
     context.resources.updateConfiguration(configuration, context.resources.displayMetrics)
 }
@@ -797,8 +796,7 @@ fun Alin8KApp() {
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val adultChannelsLocked = "ADULT_CHANNELS" in protectedSections
     val hideAdultChannels = kidsModeEnabled || adultChannelsLocked
-    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, hideAdultChannels), emptyList()) {
-        val selectedSource = if (selectedSubscriptionId == 0) channels
+    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, hideAdultChannels), emptyList()) {        val selectedSource = if (selectedSubscriptionId == 0) channels
             else channels.filter { it.sourceId == selectedSubscriptionId }
         filterAdultChannels(selectedSource, hideAdultChannels)
     }
@@ -1197,8 +1195,7 @@ fun Alin8KApp() {
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    val reason = e.message ?: "خطأ غير معروف"
-                                    subscriptions = subscriptions.map {
+                                    val reason = e.message ?: "خطأ غير معروف"                                    subscriptions = subscriptions.map {
                                         if (it.id == item.id) it.copy(
                                             status = "Échec de connexion : $reason",
                                             isWorking = false,
@@ -1597,8 +1594,7 @@ fun Alin8KApp() {
                             parentalPinHash = upgraded
                             parentalPrefs.edit().putString("pin_hash", upgraded).apply()
                         }
-                        channelLibraryStore.saveFavorites(favoriteChannels)
-                        channelLibraryStore.saveRecent(recentChannels)
+                        channelLibraryStore.saveFavorites(favoriteChannels)                        channelLibraryStore.saveRecent(recentChannels)
                         activeProfile = target
                         profilePrefs.edit().putString("active_profile", target).apply()
                         selected = "Accueil"
@@ -1731,12 +1727,26 @@ fun HomePage(
             delay(1000)
         }
     }
+    // Restore the complete feature directory from the reference screen.
+    // Keep each destination as its own focusable row in a scrollable rail so
+    // long labels and notification overlays can never collide.
     val navigation = listOf(
         "Live TV" to "TV en direct",
         "Films" to "Films",
         "Series" to "Séries",
-        "Kids" to "Jeunesse",
-        "Sport" to "Sport"
+        "Sport" to "Sport",
+        "Musique" to "Musique",
+        "Documentaires" to "Documentaires",
+        "Jeunesse" to "Jeunesse",
+        "Ramadan" to "Ramadan",
+        "Coran" to "Coran",
+        "Explorer" to "Explorer",
+        "AI CINEMA" to "AI CINEMA",
+        "Jeux & Divertissement" to "Jeux & Divertissement",
+        "Ma Bibliothèque" to "Ma Bibliothèque",
+        "Recherche" to "Recherche",
+        "Alertes sportives" to "Alertes sportives",
+        "Watch Party" to "Watch Party"
     )
     Box(Modifier.fillMaxSize().background(Color(0xFF050608))) {
         AsyncImage(model = backgroundUrl, contentDescription = null,
@@ -1845,33 +1855,41 @@ fun HomePage(
                 }
             }
             Column(
-                Modifier.width(if (compact) 66.dp else 104.dp).fillMaxHeight()
-                    .background(Color(0x66050608)).padding(top = 66.dp, bottom = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (compact) 17.dp else 23.dp)
+                Modifier.width(if (compact) 92.dp else 148.dp).fillMaxHeight()
+                    .background(Color(0x77050608)).padding(top = 58.dp, bottom = 12.dp, start = 5.dp, end = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                navigation.forEach { (label, destination) ->
-                    var focused by remember(label) { mutableStateOf(false) }
-                    Box(
-                        Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (focused) Color(0x332FC4FF) else Color.Transparent)
-                            .border(if (focused) 1.dp else 0.dp,
-                                if (focused) Color(0xFF42C8FF) else Color.Transparent,
-                                RoundedCornerShape(20.dp))
-                            .clickable { onSelect(destination) }.focusable()
-                            .padding(horizontal = 3.dp, vertical = if (compact) 8.dp else 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(label, color = if (focused) Color(0xFF55CCFF) else Color.White.copy(alpha = .88f),
-                            fontSize = if (compact) 9.sp else 12.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1)
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    navigation.forEach { (label, destination) ->
+                        var focused by remember(label) { mutableStateOf(false) }
+                        Box(
+                            Modifier.fillMaxWidth().defaultMinSize(minHeight = if (compact) 31.dp else 35.dp)
+                                .onFocusChanged { focused = it.isFocused }
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (focused) Color(0x332FC4FF) else Color.Transparent)
+                                .border(if (focused) 1.dp else 0.dp,
+                                    if (focused) Color(0xFF42C8FF) else Color.Transparent,
+                                    RoundedCornerShape(12.dp))
+                                .clickable { onSelect(destination) }.focusable()
+                                .padding(horizontal = 5.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(label, color = if (focused) Color(0xFF55CCFF) else Color.White.copy(alpha = .9f),
+                                fontSize = if (compact) 8.sp else 10.sp,
+                                lineHeight = if (compact) 10.sp else 12.sp,
+                                fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
                     }
                 }
                 var settingsFocused by remember { mutableStateOf(false) }
                 Box(
-                    Modifier.padding(top = 6.dp)
-                        .size(if (compact) 38.dp else 44.dp)
+                    Modifier.padding(top = 5.dp)
+                        .size(if (compact) 34.dp else 40.dp)
                         .onFocusChanged { settingsFocused = it.isFocused }
                         .clip(CircleShape)
                         .background(if (settingsFocused) Color(0x332FC4FF) else Color(0x44101218))
@@ -1882,7 +1900,7 @@ fun HomePage(
                 ) {
                     Icon(Icons.Default.Settings, contentDescription = "Paramètres",
                         tint = if (settingsFocused) Color(0xFF55CCFF) else Color.White,
-                        modifier = Modifier.size(if (compact) 19.dp else 22.dp))
+                        modifier = Modifier.size(if (compact) 17.dp else 20.dp))
                 }
             }
         }
@@ -1997,8 +2015,7 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                             modifier = Modifier.size(width = 92.dp, height = 62.dp), contentScale = ContentScale.Fit)
-                        else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent, modifier = Modifier.size(35.dp))
-                        Spacer(Modifier.width(13.dp))
+                        else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent, modifier = Modifier.size(35.dp))                        Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(channel.category, color = Muted, fontSize = 10.sp)
@@ -2397,8 +2414,7 @@ private fun SubscriptionHealthPill(isWorking: Boolean?) {
         false -> "غير شغال"
         null -> "لم يُختبر"
     }
-    Surface(color = color.copy(alpha = 0.16f), shape = RoundedCornerShape(30.dp)) {
-        Row(
+    Surface(color = color.copy(alpha = 0.16f), shape = RoundedCornerShape(30.dp)) {        Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -2797,8 +2813,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                         Box(Modifier.fillMaxWidth().height(82.dp)
                             .background(Brush.linearGradient(themeBackground(selectedTheme)))) {
                             // Keep a cinematic thumbnail visible even when the remote wallpaper
-                            // cannot be reached; the selected wallpaper remains applied on Home.
-                            AsyncImage(model = background.url, contentDescription = background.name,
+                            // cannot be reached; the selected wallpaper remains applied on Home.                            AsyncImage(model = background.url, contentDescription = background.name,
                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             Box(Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))))
@@ -3197,8 +3212,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         onDismissRequest = { profilePinTarget = null; profilePinInput = ""; profilePinError = null },
         title = { Text("تأكيد صلاحيات الوالدين") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("أدخل رمز الوالدين لتغيير قفل المحتوى.")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {                Text("أدخل رمز الوالدين لتغيير قفل المحتوى.")
                 OutlinedTextField(
                     value = profilePinInput,
                     onValueChange = { profilePinInput = it.filter(Char::isDigit).take(4); profilePinError = null },
@@ -3597,8 +3611,7 @@ private fun LiveMiniPlayerPanel(
                     .background(Brush.linearGradient(listOf(Color(0xFF168CC7), Color(0xFF175B91))))) {
                 Icon(Icons.Default.Fullscreen, contentDescription = "Plein écran",
                     tint = Color.White, modifier = Modifier.size(24.dp))
-            }
-            IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
+            }            IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
                 enabled = channel != null && index < channels.lastIndex,
                 modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF1C3548))) {
                 Icon(Icons.Default.SkipNext, contentDescription = "Chaîne suivante",
@@ -3997,8 +4010,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
         }
 
-        val toggleQuad: (TvChannel) -> Unit = { channel ->
-            val chosen = quadSelection.any { it.url == channel.url }
+        val toggleQuad: (TvChannel) -> Unit = { channel ->            val chosen = quadSelection.any { it.url == channel.url }
             quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
                 else if (quadSelection.size < 4) quadSelection + channel else quadSelection
         }
@@ -4397,8 +4409,7 @@ fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit)
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(channel.category, color = Muted, fontSize = 10.sp)
                         }
-                        Button(onClick = { onSchedule(channel) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
-                            Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(15.dp))
+                        Button(onClick = { onSchedule(channel) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {                            Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("تذكير 15 د", fontSize = 10.sp)
                         }
@@ -4797,8 +4808,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
             "Séries" -> {
                 val activeSeries = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
-                    ?: visible.firstOrNull()
-                // Provider series and episode records may expose different grouping fields.
+                    ?: visible.firstOrNull()                // Provider series and episode records may expose different grouping fields.
                 // Compare every available identifier after normalizing accents and punctuation.
                 val activeSeriesKeys = activeSeries?.let { chosen ->
                     listOfNotNull(chosen.groupId, chosen.groupName,
@@ -5197,8 +5207,7 @@ fun QuranDetailPage(
     LaunchedEffect(todayKey, savedDay) { if (savedDay != todayKey) dailyDone = 0 }
     val lastSurahNumber = quranPrefs.getInt("last_surah_number", 0)
     val lastAyahNumber = quranPrefs.getInt("last_ayah_number", 1)
-    val scope = rememberCoroutineScope()
-    val accentGold = Color(0xFFE7C66A)
+    val scope = rememberCoroutineScope()    val accentGold = Color(0xFFE7C66A)
     val emerald = Color(0xFF9ED6A5)
 
     fun toggleBookmark(surah: QuranSurah, ayah: QuranAyah) {
