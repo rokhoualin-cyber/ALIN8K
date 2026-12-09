@@ -1880,15 +1880,18 @@ fun HomePage(
                     navigation.forEach { (label, destination) ->
                         var focused by remember(label) { mutableStateOf(false) }
                         Box(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = if (compact) 31.dp else 35.dp)
+                            Modifier.widthIn(max = if (compact) 86.dp else 132.dp)
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = if (compact) 34.dp else 38.dp)
+                                .align(Alignment.CenterHorizontally)
                                 .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (focused) Color(0x332FC4FF) else Color.Transparent)
                                 .border(if (focused) 1.dp else 0.dp,
                                     if (focused) Color(0xFF42C8FF) else Color.Transparent,
-                                    RoundedCornerShape(12.dp))
+                                    RoundedCornerShape(10.dp))
                                 .clickable { onSelect(destination) }.focusable()
-                                .padding(horizontal = 5.dp, vertical = 5.dp),
+                                .padding(horizontal = 4.dp, vertical = 3.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(label, color = if (focused) Color(0xFF55CCFF) else Color.White.copy(alpha = .9f),
@@ -4708,11 +4711,13 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         fontSize = 10.sp, maxLines = 1)
                 }
             }
-            TextButton(onClick = onLoad, enabled = !loading,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
-                if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 9.sp)
+            if (title != "Films" && title != "Séries") {
+                TextButton(onClick = onLoad, enabled = !loading,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                    if (loading) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                    Text(if (loading) "Chargement" else "Actualiser", color = accent, fontSize = 9.sp)
+                }
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
