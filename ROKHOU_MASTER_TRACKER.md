@@ -134,3 +134,5 @@ A build is **not ready for delivery** until all applicable automated checks pass
 - Added regression tests for catalog-artwork fallback, blank metadata identity fallback, and a series whose first available season is season 2.
 - Commits: `030c574522bd09df26a206b35f4bdd616afaf144`, `5da4f4c350809ff24d0e952974f02d54476b41db`, `336b66c778728911210448e546d8d7e93c8e5949`.
 - Automated validation for these commits is pending. This repair does not complete unified search, full add-on capability negotiation, complete subtitle format support, device/remote validation, or the remaining FREE IPTV discovery/availability work.
+
+- Additional WORLD search repair: saved add-ons are now opened automatically on entry when a previously saved source exists. Search now scans catalogs across all saved add-ons, continues past an unavailable source/catalog instead of aborting the whole search, deduplicates results, and reports when no source/catalog could provide results. Commit: `965570c6ece5242698d140a1223dec807567bc75`. CI validation is pending; this does not constitute proof of complete metadata/capability coverage or device validation.
