@@ -143,7 +143,7 @@ object WorldAddonRepository {
     private fun isSupportedSubtitleUrl(value: String): Boolean {
         if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) return false
         val extension = value.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase()
-        return extension in setOf("vtt", "srt", "ttml", "xml")
+        return extension in setOf("vtt", "srt", "ttml")
     }
 
     suspend fun loadSubtitles(addon: WorldAddonManifest, meta: WorldAddonMeta): List<WorldAddonSubtitle> = withContext(Dispatchers.IO) {
