@@ -5040,82 +5040,140 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
         } else when (title) {
             "Films" -> {
                 LaunchedEffect(visible) {
-                    if (selectedItem == null || visible.none { it.url == selectedItem?.url }) selectedItem = visible.firstOrNull()
+                    if (selectedItem == null || visible.none { it.url == selectedItem?.url }) {
+                        selectedItem = visible.firstOrNull()
+                    }
                 }
-                val film = selectedItem
-                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Box(Modifier.fillMaxWidth().height(136.dp).clip(RoundedCornerShape(16.dp))) {
-                        if (!film?.logo.isNullOrBlank()) {
-                            AsyncImage(model = film?.logo, contentDescription = film?.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        } else {
-                            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF34234B), Color(0xFF101827), Color(0xFF172B3C)))))
-                        }
-                        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xF5070B16), Color(0xA8070B16), Color(0x25070B16)))))
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x18070B16), Color(0xE8070B16)))))
-                        Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.78f).padding(start = 16.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("CINÉMA", color = accent, fontSize = 9.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
-                            Text(film?.name ?: "Découvrez votre cinéma", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
-                            Text(listOfNotNull(film?.releaseYear, film?.rating?.let { "★ $it" }).joinToString("  •  "), color = Color(0xFFD4D7E0), fontSize = 10.sp, maxLines = 1)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Button(onClick = { film?.let { onPlay(it, matching) } }, enabled = film != null,
-                                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 4.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF111522))) {
-                                    Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Lire", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val film = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
+                    ?: visible.firstOrNull()
+                Column(Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    // New cinematic film detail stage: selected title and artwork stay visible
+                    // beside the catalogue, while the Home screen remains untouched.
+                    Row(Modifier.fillMaxWidth().height(164.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.horizontalGradient(
+                            listOf(Color(0xFF17172B), Color(0xFF101827), Color(0xFF241B2C))
+                        ))
+                        .border(1.dp, accent.copy(alpha = .42f), RoundedCornerShape(16.dp))
+                        .padding(9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Box(Modifier.weight(.88f).fillMaxHeight()
+                            .clip(RoundedCornerShape(11.dp)).background(Color.Black),
+                            contentAlignment = Alignment.Center) {
+                            if (!film?.logo.isNullOrBlank()) {
+                                AsyncImage(model = film?.logo, contentDescription = film?.name,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            } else {
+                                Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                                    listOf(Color(0xFF34234B), Color(0xFF101827), Color(0xFF172B3C))
+                                )), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(38.dp))
                                 }
-                                OutlinedButton(onClick = { film?.let { onToggleFavorite(it) } }, enabled = film != null,
-                                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                    border = null) {
-                                    Icon(if (film != null && film.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Ma liste", fontSize = 10.sp)
+                            }
+                            Box(Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color(0x88000000)))
+                            ))
+                            Text("APERÇU DU FILM", color = Color.White, fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp,
+                                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+                        }
+                        Column(Modifier.weight(1.12f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = Alignment.Start) {
+                            Text("ROKHOU CINEMA  /  FILMS", color = accent, fontSize = 8.sp,
+                                fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text(film?.name ?: "Choisissez un film", color = Color.White,
+                                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                            Text(listOfNotNull(film?.releaseYear, film?.rating?.let { "★ $it" })
+                                .joinToString("  •  ").ifBlank { "Votre sélection cinéma" },
+                                color = Color(0xFFD4D7E0), fontSize = 9.sp, maxLines = 1)
+                            Spacer(Modifier.weight(1f))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Button(onClick = { film?.let { onPlay(it, matching) } },
+                                    enabled = film != null,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = accent, contentColor = Color(0xFF111522)
+                                    )) {
+                                    Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(14.dp))
+                                    Text("Lire", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                                IconButton(onClick = { film?.let { onToggleFavorite(it) } },
+                                    enabled = film != null, modifier = Modifier.size(34.dp)) {
+                                    Icon(if (film != null && film.url in favorites)
+                                        Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = "Ma liste",
+                                        tint = if (film != null && film.url in favorites) Pink else Color.White,
+                                        modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(onClick = { film?.let { detailsChannel = it } },
+                                    enabled = film != null, modifier = Modifier.size(34.dp)) {
+                                    Icon(Icons.Default.Info, contentDescription = "Détails du film",
+                                        tint = Color.White, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
-                        Text("${visible.size} TITRES", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(5.dp))
-                                .background(Color(0x99070B16)).padding(horizontal = 8.dp, vertical = 5.dp))
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("FILMS", color = Color.White, fontSize = 12.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
+                        Text("TOUS LES FILMS", color = Color.White, fontSize = 11.sp,
+                            letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("${visible.size} titres", color = Muted, fontSize = 9.sp)
                     }
-                    LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 100.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
+                    LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 100.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(start = 2.dp, end = 4.dp, top = 2.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(visible, key = { "film-grid:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                             val activeFilm = film?.url == item.url
                             var posterFocused by remember(item.url) { mutableStateOf(false) }
-                            Column(Modifier.fillMaxWidth().height(164.dp).onFocusChanged { focused ->
-                                posterFocused = focused.isFocused
-                                if (focused.isFocused) selectedItem = item
-                            }.clip(RoundedCornerShape(10.dp)).background(Color(0xAA111827))
-                                .clickable { selectedItem = item; detailsChannel = item }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                            Column(Modifier.fillMaxWidth().height(164.dp)
+                                .onFocusChanged { focused ->
+                                    posterFocused = focused.isFocused
+                                    if (focused.isFocused) selectedItem = item
+                                }
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xAA111827))
+                                .border(if (activeFilm || posterFocused) 2.dp else 1.dp,
+                                    if (posterFocused) Color(0xFF65D2FF) else if (activeFilm) accent
+                                    else Color.White.copy(alpha = .08f), RoundedCornerShape(10.dp))
+                                .clickable { selectedItem = item; detailsChannel = item }.focusable(),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.weight(1f).fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                     if (!item.logo.isNullOrBlank()) {
-                                        AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                        AsyncImage(model = item.logo, contentDescription = item.name,
+                                            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                     } else {
-                                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF292044), Color(0xFF101827)))), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(23.dp))
+                                        Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                                            listOf(Color(0xFF292044), Color(0xFF101827))
+                                        )), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Movie, null, tint = accent,
+                                                modifier = Modifier.size(23.dp))
                                         }
                                     }
-                                    if (activeFilm || posterFocused) Box(Modifier.fillMaxSize().border(if (posterFocused) 3.dp else 2.dp,
-                                        if (posterFocused) Color(0xFF65D2FF) else accent, RoundedCornerShape(9.dp)))
                                     if (item.releaseYear != null || item.rating != null) {
-                                        Row(Modifier.align(Alignment.BottomStart).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(Modifier.align(Alignment.BottomStart).padding(5.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                             item.releaseYear?.let { Text(it, color = Color.White, fontSize = 8.sp,
-                                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xBB101827)).padding(horizontal = 5.dp, vertical = 2.dp)) }
+                                                modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                                                    .background(Color(0xBB101827))
+                                                    .padding(horizontal = 5.dp, vertical = 2.dp)) }
                                             item.rating?.let { Text("★ $it", color = Color(0xFFFFD36B), fontSize = 8.sp,
-                                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xBB101827)).padding(horizontal = 5.dp, vertical = 2.dp)) }
+                                                modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                                                    .background(Color(0xBB101827))
+                                                    .padding(horizontal = 5.dp, vertical = 2.dp)) }
                                         }
                                     }
                                 }
-                                Text(item.name, color = if (activeFilm || posterFocused) Color(0xFF65D2FF) else Color.White,
+                                Text(item.name,
+                                    color = if (activeFilm || posterFocused) Color(0xFF65D2FF) else Color.White,
                                     fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 4.dp))
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp)
+                                        .padding(horizontal = 4.dp))
                             }
                         }
                     }
