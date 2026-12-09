@@ -1261,23 +1261,7 @@ fun Alin8KApp() {
                         val queue = when (channel.mediaKind) {
                             "live" -> activeChannels.filter { it.mediaKind == "live" }
                             "movie" -> activeChannels.filter { it.mediaKind == "movie" }
-                            "series_episode" -> {
-                                val seriesKeys = listOfNotNull(channel.groupId, channel.groupName,
-                                    channel.name.substringBefore(" • ").takeIf { it != channel.name })
-                                    .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
-                                activeChannels.filter { candidate ->
-                                    if (candidate.mediaKind != "series_episode" || candidate.sourceId != channel.sourceId) false
-                                    else {
-                                        val candidateKeys = listOfNotNull(candidate.groupId, candidate.groupName,
-                                            candidate.name.substringBefore(" • ").takeIf { it != candidate.name })
-                                            .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
-                                        seriesKeys.any { it in candidateKeys } ||
-                                            (seriesKeys.isEmpty() && normalizeCountryText(candidate.name.substringBefore(" • ")) ==
-                                                normalizeCountryText(channel.name.substringBefore(" • ")))
-                                    }
-                                }.distinctBy { it.url }.sortedWith(
-                                    compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
-                            }
+                            "series_episode" -> seriesEpisodesFor(activeChannels, channel)
                             else -> listOf(channel)
                         }.ifEmpty { listOf(channel) }
                         playChannel(appContext, channel, queue, activeProfile)
@@ -4381,6 +4365,24 @@ internal fun channelMatchesSection(channel: TvChannel, section: String): Boolean
 }
 
 
+internal fun seriesEpisodesFor(channels: List<TvChannel>, series: TvChannel): List<TvChannel> {
+    val seriesKeys = listOfNotNull(series.groupId, series.groupName,
+        series.name.substringBefore(" • ").takeIf { it != series.name })
+        .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+    return channels.filter { episode ->
+        if (episode.mediaKind != "series_episode" || episode.sourceId != series.sourceId) false
+        else {
+            val episodeKeys = listOfNotNull(episode.groupId, episode.groupName,
+                episode.name.substringBefore(" • ").takeIf { it != episode.name })
+                .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
+            seriesKeys.any { it in episodeKeys } ||
+                (seriesKeys.isEmpty() && normalizeCountryText(episode.name.substringBefore(" • ")) ==
+                    normalizeCountryText(series.name.substringBefore(" • ")))
+        }
+    }.distinctBy { it.url }.sortedWith(
+        compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+}
+
 internal fun rokhSearchTerms(query: String): List<String> {
     val q = normalizeCountryText(query)
     val groups = listOf(
@@ -5124,22 +5126,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     ?: visible.firstOrNull()
                 // Provider series and episode records may expose different grouping fields.
                 // Compare every available identifier after normalizing accents and punctuation.
-                val activeSeriesKeys = activeSeries?.let { chosen ->
-                    listOfNotNull(chosen.groupId, chosen.groupName,
-                        chosen.name.substringBefore(" • ").takeIf { it != chosen.name })
-                        .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
-                }.orEmpty()
-                val episodes = if (activeSeries == null) emptyList() else matching.filter { episode ->
-                    if (episode.sourceId != activeSeries.sourceId) false else {
-                        val episodeKeys = listOfNotNull(episode.groupId, episode.groupName,
-                            episode.name.substringBefore(" • ").takeIf { it != episode.name })
-                            .map(::normalizeCountryText).filter(String::isNotBlank).toSet()
-                        activeSeriesKeys.any { it in episodeKeys } ||
-                            (activeSeriesKeys.isEmpty() && normalizeCountryText(episode.name.substringBefore(" • ")) ==
-                                normalizeCountryText(activeSeries.name.substringBefore(" • ")))
-                    }
-                }.distinctBy { it.url }.sortedWith(
-                    compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+                val episodes = activeSeries?.let { seriesEpisodesFor(matching, it) }.orEmpty()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!activeSeries?.logo.isNullOrBlank()) {
                         AsyncImage(model = activeSeries?.logo, contentDescription = null,
