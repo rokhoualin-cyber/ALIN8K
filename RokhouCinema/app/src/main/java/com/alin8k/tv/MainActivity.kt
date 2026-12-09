@@ -1372,27 +1372,29 @@ fun Alin8KApp() {
         }
             if (selected != "Accueil") {
                 Column(
-                    Modifier.align(Alignment.CenterEnd).width(96.dp).fillMaxHeight()
-                        .verticalScroll(rememberScrollState()).padding(vertical = 5.dp, horizontal = 3.dp),
+                    Modifier.align(Alignment.CenterEnd).width(78.dp).fillMaxHeight()
+                        .verticalScroll(rememberScrollState()).padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     sections.forEach { (name, _) ->
                         val active = selected == name
+                        var focused by remember(name) { mutableStateOf(false) }
                         Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                                .background(if (active) Color(0x3338BDF8) else Color.Transparent)
+                            Modifier.wrapContentWidth().clip(RoundedCornerShape(7.dp))
+                                .background(if (active || focused) Color(0x2238BDF8) else Color.Transparent)
+                                .onFocusChanged { focused = it.isFocused }
                                 .clickable { navigateToSection(name) }.focusable()
-                                .padding(horizontal = 3.dp, vertical = 3.dp),
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(localizedSectionName(name, selectedLanguage),
-                                color = if (active) Color(0xFF55CCFF) else Color.White.copy(alpha = .82f),
-                                fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active || focused) Color(0xFF55CCFF) else Color.White.copy(alpha = .82f),
+                                fontSize = 8.sp, fontWeight = if (active || focused) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1)
-                            if (active) {
-                                Box(Modifier.width(24.dp).height(2.dp)
+                            if (active || focused) {
+                                Box(Modifier.width(20.dp).height(2.dp)
                                     .background(Color(0xFF38BDF8), RoundedCornerShape(2.dp)))
                             }
                         }
