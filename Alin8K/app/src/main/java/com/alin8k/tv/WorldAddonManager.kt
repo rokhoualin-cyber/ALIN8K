@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun WorldAddonManager(
@@ -99,15 +100,20 @@ fun WorldAddonManager(
                 val normalizedBase = runCatching {
                     WorldAddonRepository.manifestUrl(sourceUrl).removeSuffix("/manifest.json")
                 }.getOrNull()
-                val sourceAddon = activeAddon?.takeIf { it.baseUrl == normalizedBase }
-                    ?: runCatching { WorldAddonRepository.loadManifest(sourceUrl) }.getOrElse {
-                        sourceFailures++
-                        return@forEach
-                    }
+                val sourceAddon = activeAddon?.takeIf { it.baseUrl == normalizedBase } ?: try {
+                    WorldAddonRepository.loadManifest(sourceUrl)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    sourceFailures++
+                    return@forEach
+                }
                 sourceAddon.catalogs.forEach { catalog ->
-                    val catalogItems = runCatching {
+                    val catalogItems = try {
                         WorldAddonRepository.loadCatalog(sourceAddon, catalog)
-                    }.getOrElse {
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
                         sourceFailures++
                         emptyList()
                     }
