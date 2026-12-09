@@ -5148,28 +5148,29 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         Spacer(Modifier.weight(1f))
                         Text("${visible.size} titres", color = Muted, fontSize = 9.sp)
                     }
-                    LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 100.dp),
+                    LazyRow(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(start = 2.dp, end = 4.dp, top = 2.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(visible, key = { "film-grid:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
+                        contentPadding = PaddingValues(start = 2.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(visible, key = { "film-carousel:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
                             val activeFilm = film?.url == item.url
                             var posterFocused by remember(item.url) { mutableStateOf(false) }
-                            Column(Modifier.fillMaxWidth().height(164.dp)
+                            Column(Modifier.width(126.dp).height(194.dp)
                                 .onFocusChanged { focused ->
                                     posterFocused = focused.isFocused
                                     if (focused.isFocused) selectedItem = item
                                 }
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(Color(0xAA111827))
                                 .border(if (activeFilm || posterFocused) 2.dp else 1.dp,
                                     if (posterFocused) Color(0xFF65D2FF) else if (activeFilm) accent
-                                    else Color.White.copy(alpha = .08f), RoundedCornerShape(10.dp))
+                                    else Color.White.copy(alpha = .10f), RoundedCornerShape(12.dp))
                                 .clickable { selectedItem = item; detailsChannel = item }.focusable(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Box(Modifier.weight(1f).fillMaxWidth()
-                                    .clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                                    .clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                                     if (!item.logo.isNullOrBlank()) {
                                         AsyncImage(model = item.logo, contentDescription = item.name,
                                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -5177,20 +5178,21 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                         Box(Modifier.fillMaxSize().background(Brush.linearGradient(
                                             listOf(Color(0xFF292044), Color(0xFF101827))
                                         )), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.Movie, null, tint = accent,
-                                                modifier = Modifier.size(23.dp))
+                                            Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(26.dp))
                                         }
+                                    }
+                                    Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                                        .clip(CircleShape).background(Color(0xCC080D18)).padding(5.dp)) {
+                                        Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(14.dp))
                                     }
                                     if (item.releaseYear != null || item.rating != null) {
                                         Row(Modifier.align(Alignment.BottomStart).padding(5.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             item.releaseYear?.let { Text(it, color = Color.White, fontSize = 8.sp,
-                                                modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                                                    .background(Color(0xBB101827))
+                                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xBB101827))
                                                     .padding(horizontal = 5.dp, vertical = 2.dp)) }
                                             item.rating?.let { Text("★ $it", color = Color(0xFFFFD36B), fontSize = 8.sp,
-                                                modifier = Modifier.clip(RoundedCornerShape(4.dp))
-                                                    .background(Color(0xBB101827))
+                                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xBB101827))
                                                     .padding(horizontal = 5.dp, vertical = 2.dp)) }
                                         }
                                     }
@@ -5198,8 +5200,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 Text(item.name,
                                     color = if (activeFilm || posterFocused) Color(0xFF65D2FF) else Color.White,
                                     fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp)
-                                        .padding(horizontal = 4.dp))
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 29.dp).padding(horizontal = 5.dp))
                             }
                         }
                     }
@@ -5265,23 +5266,49 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     }
                                 }
                             }
-                            LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 100.dp),
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                contentPadding = PaddingValues(start = 2.dp, end = 4.dp, top = 5.dp, bottom = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                items(visible, key = { "series-grid:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("CHOISIR UNE SÉRIE", color = Color.White, fontSize = 10.sp,
+                                    letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                Text("${visible.size} titres", color = Muted, fontSize = 9.sp)
+                            }
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth().height(132.dp),
+                                contentPadding = PaddingValues(start = 2.dp, end = 8.dp, top = 3.dp, bottom = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                items(visible, key = { "series-carousel:${it.sourceId}:${it.groupId ?: it.groupName ?: it.name}" }) { serie ->
                                     val selected = activeSeries.url == serie.url
                                     var posterFocused by remember(serie.url) { mutableStateOf(false) }
-                                    Column(Modifier.fillMaxWidth().height(164.dp)
-                                        .onFocusChanged { focused -> posterFocused = focused.isFocused; if (focused.isFocused) selectedItem = serie }
-                                        .clip(RoundedCornerShape(8.dp)).background(Color(0xAA0D1220))
-                                        .clickable { selectedItem = serie; seriesDetailsItem = serie }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                                            if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                            else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF292044), Color(0xFF101827)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Theaters, null, tint = accent, modifier = Modifier.size(22.dp)) }
-                                            if (selected || posterFocused) Box(Modifier.fillMaxSize().border(if (posterFocused) 3.dp else 2.dp, if (posterFocused) Color(0xFF65D2FF) else accent, RoundedCornerShape(7.dp)))
+                                    Column(Modifier.width(94.dp).fillMaxHeight()
+                                        .onFocusChanged { focused ->
+                                            posterFocused = focused.isFocused
+                                            if (focused.isFocused) selectedItem = serie
                                         }
-                                        Text(serie.groupName ?: serie.name.substringBefore(" • "), color = if (selected || posterFocused) Color(0xFF65D2FF) else Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(horizontal = 3.dp))
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(Color(0xAA0D1220))
+                                        .border(if (selected || posterFocused) 2.dp else 1.dp,
+                                            if (posterFocused) Color(0xFF65D2FF) else if (selected) accent
+                                            else Color.White.copy(alpha = .10f), RoundedCornerShape(9.dp))
+                                        .clickable { selectedItem = serie; seriesDetailsItem = serie }.focusable(),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Box(Modifier.weight(1f).fillMaxWidth()
+                                            .clip(RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                                            if (!serie.logo.isNullOrBlank()) {
+                                                AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name,
+                                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                            } else {
+                                                Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                                                    listOf(Color(0xFF292044), Color(0xFF101827)))),
+                                                    contentAlignment = Alignment.Center) {
+                                                    Icon(Icons.Default.Theaters, null, tint = accent, modifier = Modifier.size(22.dp))
+                                                }
+                                            }
+                                        }
+                                        Text(serie.groupName ?: serie.name.substringBefore(" • "),
+                                            color = if (selected || posterFocused) Color(0xFF65D2FF) else Color.White,
+                                            fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 25.dp).padding(horizontal = 3.dp))
                                     }
                                 }
                             }
