@@ -5384,6 +5384,30 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 }
             }
             "Musique" -> {
+                val featuredAudio = visible.firstOrNull()
+                Box(Modifier.fillMaxWidth().height(118.dp).clip(RoundedCornerShape(13.dp))) {
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                        listOf(Color(0xFF30234B), Color(0xFF15182D), Color(0xFF102C38)))))
+                    if (!featuredAudio?.logo.isNullOrBlank()) {
+                        AsyncImage(model = featuredAudio?.logo, contentDescription = featuredAudio?.name,
+                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.38f),
+                            contentScale = ContentScale.Fit)
+                    } else {
+                        Icon(Icons.Default.Headphones, null, tint = accent,
+                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 24.dp).size(58.dp))
+                    }
+                    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
+                        Color(0xF5070B16), Color(0xA8070B16), Color(0x18070B16)))))
+                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.78f).padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("ROKHOU • AUDIO", color = accent, fontSize = 9.sp,
+                            letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                        Text("Votre univers musical", color = Color.White, fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("${visible.size} radios et contenus audio", color = Color(0xFFD4D7E0),
+                            fontSize = 10.sp, maxLines = 1)
+                    }
+                }
                 Text("RADIO • MUSIQUE • AUDIO", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(),
