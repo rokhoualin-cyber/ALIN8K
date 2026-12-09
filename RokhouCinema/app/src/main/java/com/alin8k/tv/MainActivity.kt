@@ -1073,7 +1073,9 @@ fun Alin8KApp() {
                     Brush.verticalGradient(listOf(Color(0x55050A16), Color(0x22050A16), Color(0x66050A16)))
                 )).then(when (selected) {
                     "Accueil" -> Modifier
-                    // Keep inner-page content separate from the independent right navigation rail.
+                    // Preserve the existing Quran and Games screens exactly as requested.
+                    "Coran", "Jeux & Divertissement" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    // Keep redesigned inner-page content separate from the independent right navigation rail.
                     else -> Modifier.padding(start = 18.dp, end = 110.dp, top = 9.dp, bottom = 9.dp)
                 })) {
                 if (selected != "Accueil" && selected != "TV en direct" &&
