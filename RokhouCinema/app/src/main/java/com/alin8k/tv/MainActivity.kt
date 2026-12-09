@@ -1345,7 +1345,7 @@ fun Alin8KApp() {
                         onPlayQuad = { selectedChannels -> playQuadChannels(appContext, selectedChannels) },
                         onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, activeChannels, activeProfile)
+                            playChannel(appContext, channel, activeChannels.filter { it.mediaKind == "live" }, activeProfile)
                         })
                     "Musique", "Documentaires" -> MediaCategoryPage(
                         title = selected, channels = activeChannels, loading = loadingChannels, error = channelError,
@@ -1362,7 +1362,11 @@ fun Alin8KApp() {
                     )
                     "Sport", "Sportif" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                        playChannel(appContext, channel, activeChannels, activeProfile)
+                        val sportQueue = activeChannels.filter { candidate ->
+                            (candidate.name + " " + candidate.category + " " + candidate.groupName.orEmpty())
+                                .contains(Regex("sport|football|soccer|bein|ssc|espn|eurosport|رياضة|كرة", RegexOption.IGNORE_CASE))
+                        }
+                        playChannel(appContext, channel, sportQueue.ifEmpty { listOf(channel) }, activeProfile)
                     })
                     "Films", "Cinéma", "Séries", "Jeunesse", "Ramadan" -> MediaCategoryPage(
                         title = selected,
@@ -1385,7 +1389,12 @@ fun Alin8KApp() {
                         platform = selected.removePrefix("Plateforme: "), channels = activeChannels, loading = loadingChannels,
                         error = channelError, onLoad = loadChannels, onPlay = { channel ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
-                            playChannel(appContext, channel, profileName = activeProfile)
+                            val platformTermsForQueue = platformTerms(selected.removePrefix("Plateforme: "))
+                            val platformQueue = activeChannels.filter { candidate ->
+                                val searchable = (candidate.name + " " + candidate.category).lowercase(Locale.ROOT)
+                                platformTermsForQueue.any { searchable.contains(it.lowercase(Locale.ROOT)) }
+                            }
+                            playChannel(appContext, channel, platformQueue.ifEmpty { listOf(channel) }, activeProfile)
                         }
                     ) else FeaturePage(selected, listOf("Explorer", "Favoris", "Récemment vus"), "Cette rubrique sera alimentée par le catalogue de votre fournisseur.")
                 }
