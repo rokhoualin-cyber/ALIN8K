@@ -1,0 +1,153 @@
+package com.alin8k.tv
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+@Composable
+fun WorldAddonManager(
+    subscriptions: List<Subscription>,
+    onPlay: (TvChannel, List<TvChannel>) -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember(context) { context.getSharedPreferences("rokhou_world_addons", android.content.Context.MODE_PRIVATE) }
+    val savedUrls = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("urls", emptySet()).orEmpty().sorted()) } }
+    var inputUrl by remember { mutableStateOf("") }
+    var manifest by remember { mutableStateOf<WorldAddonManifest?>(null) }
+    var selectedCatalog by remember { mutableStateOf<WorldAddonCatalog?>(null) }
+    var metas by remember { mutableStateOf<List<WorldAddonMeta>>(emptyList()) }
+    var selectedMeta by remember { mutableStateOf<WorldAddonMeta?>(null) }
+    var streams by remember { mutableStateOf<List<WorldAddonStream>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val accent = Color(0xFF55C9F4)
+
+    fun loadAddon(url: String) {
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                manifest = WorldAddonRepository.loadManifest(url)
+                inputUrl = url
+                selectedCatalog = null
+                metas = emptyList()
+                selectedMeta = null
+                streams = emptyList()
+                if (url !in savedUrls) savedUrls.add(url)
+                prefs.edit().putStringSet("urls", savedUrls.toSet()).apply()
+            } catch (failure: Exception) {
+                error = failure.message ?: "Impossible de charger le manifeste."
+            } finally { loading = false }
+        }
+    }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("SOURCES IPTV", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        LazyColumn(Modifier.heightIn(max = 150.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(subscriptions, key = { it.id }) { source ->
+                Row(Modifier.fillMaxWidth().background(Color(0x6613192A), RoundedCornerShape(7.dp)).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(source.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(source.type + " • " + source.status + " • " + source.channelCount,
+                            color = Color(0xFF9DA6C8), fontSize = 9.sp)
+                    }
+                    TextButton(onClick = onOpenSettings) { Text("Gérer", fontSize = 9.sp) }
+                }
+            }
+        }
+        Divider(color = Color.White.copy(alpha = .12f))
+        Text("ADD-ONS STREMIO COMPATIBLES", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("Ajoutez un manifeste d'add-on que vous êtes autorisé à utiliser. ROKHOU lit son catalogue et ses flux déclarés, sans contourner DRM ou abonnement.",
+            color = Color(0xFFB9C1D3), fontSize = 9.sp)
+        OutlinedTextField(value = inputUrl, onValueChange = { inputUrl = it },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("https://serveur-addon/manifest.json", fontSize = 10.sp) })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { loadAddon(inputUrl) }, enabled = inputUrl.isNotBlank() && !loading) {
+                if (loading) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
+                else Text("Vérifier / Ajouter")
+            }
+            OutlinedButton(onClick = onOpenSettings) { Text("Ajouter IPTV") }
+        }
+        error?.let { Text(it, color = Color(0xFFFF9A9A), fontSize = 9.sp) }
+        manifest?.let { addon ->
+            Text(addon.name + " • v" + addon.version, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            if (addon.description.isNotBlank()) Text(addon.description, color = Color(0xFF9DA6C8), fontSize = 9.sp, maxLines = 2)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                addon.catalogs.forEach { catalog ->
+                    FilterChip(selected = selectedCatalog == catalog, onClick = {
+                        selectedCatalog = catalog
+                        selectedMeta = null
+                        streams = emptyList()
+                        scope.launch {
+                            loading = true
+                            error = null
+                            try { metas = WorldAddonRepository.loadCatalog(addon, catalog) }
+                            catch (failure: Exception) { error = failure.message ?: "Catalogue indisponible." }
+                            finally { loading = false }
+                        }
+                    }, label = { Text(catalog.name, fontSize = 9.sp) })
+                }
+            }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(metas, key = { it.type + ":" + it.id }) { meta ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        selectedMeta = meta
+                        scope.launch {
+                            loading = true
+                            error = null
+                            try { streams = WorldAddonRepository.loadStreams(addon, meta) }
+                            catch (failure: Exception) { error = failure.message ?: "Flux indisponibles." }
+                            finally { loading = false }
+                        }
+                    }.focusable().padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(meta.name, color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        Text("Voir les flux", color = accent, fontSize = 9.sp)
+                    }
+                }
+                items(streams, key = { it.url }) { stream ->
+                    TextButton(onClick = {
+                        val meta = selectedMeta ?: return@TextButton
+                        val channel = TvChannel(
+                            name = stream.title,
+                            url = stream.url,
+                            category = "ROKHOU WORLD • " + addon.name,
+                            mediaKind = if (meta.type.equals("series", true)) "series_episode" else "movie"
+                        )
+                        onPlay(channel, listOf(channel))
+                    }) { Text("▶ " + stream.title + " • " + stream.name, color = accent, fontSize = 9.sp) }
+                }
+            }
+        }
+        if (savedUrls.isNotEmpty()) {
+            Text("ADD-ONS ENREGISTRÉS", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            savedUrls.forEach { saved ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(saved, color = Color(0xFF9DA6C8), fontSize = 8.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    TextButton(onClick = { loadAddon(saved) }) { Text("Ouvrir", fontSize = 9.sp) }
+                    TextButton(onClick = {
+                        savedUrls.remove(saved)
+                        prefs.edit().putStringSet("urls", savedUrls.toSet()).apply()
+                    }) { Text("Retirer", color = Color(0xFFFF9A9A), fontSize = 9.sp) }
+                }
+            }
+        }
+    }
+}

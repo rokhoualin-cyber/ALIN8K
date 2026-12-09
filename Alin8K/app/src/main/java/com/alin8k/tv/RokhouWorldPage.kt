@@ -80,30 +80,7 @@ fun RokhouWorldPage(
             placeholder = { Text("Rechercher dans ROKHOU WORLD…", fontSize = 11.sp) },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = accent) })
         when (tab) {
-            "Sources & Add-ons" -> {
-                Text("SOURCES CONNECTÉES", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Les sources affichées sont celles que vous avez ajoutées dans ROKHOU CINEMA. Les catalogues et liens de lecture dépendent des capacités de chaque fournisseur.",
-                    color = Color(0xFFB9C1D3), fontSize = 11.sp)
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    items(subscriptions, key = { it.id }) { source ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x6613192A)).padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Storage, null, tint = accent)
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(source.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                Text("\${source.type} • \${source.status} • \${source.channelCount} éléments",
-                                    color = Color(0xFF9DA6C8), fontSize = 9.sp)
-                            }
-                            if (source.isWorking == true) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF55D6A0))
-                        }
-                    }
-                }
-                OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Gérer mes sources")
-                }
-            }
+            "Sources & Add-ons" -> WorldAddonManager(subscriptions, onPlay, onOpenSettings)
             "FREE IPTV" -> {
                 Text("FREE IPTV • SOURCES M3U IDENTIFIÉES COMME GRATUITES",
                     color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
