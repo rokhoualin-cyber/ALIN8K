@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 data class WorldAddonCatalog(val type: String, val id: String, val name: String)
-data class WorldAddonManifest(val id: String, val name: String, val version: String, val description: String, val baseUrl: String, val catalogs: List<WorldAddonCatalog>)
+data class WorldAddonManifest(val id: String, val name: String, val version: String, val description: String, val baseUrl: String, val catalogs: List<WorldAddonCatalog>, val resources: List<String> = emptyList(), val types: List<String> = emptyList())
 data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?, val sourceBaseUrl: String? = null)
 data class WorldAddonStream(val name: String, val title: String, val url: String, val subtitles: List<WorldAddonSubtitle> = emptyList())
 data class WorldAddonSubtitle(val id: String, val url: String, val language: String)
@@ -53,10 +53,28 @@ object WorldAddonRepository {
                 if (type.isNotBlank() && id.isNotBlank()) add(WorldAddonCatalog(type, id, item.optString("name").ifBlank { id }))
             }
         }
+        val resourcesJson = json.optJSONArray("resources") ?: JSONArray()
+        val resources = buildList {
+            for (i in 0 until resourcesJson.length()) {
+                val value = resourcesJson.opt(i)
+                val resource = when (value) {
+                    is String -> value
+                    is JSONObject -> value.optString("name")
+                    else -> ""
+                }.trim()
+                if (resource.isNotBlank()) add(resource)
+            }
+        }.distinct()
+        val typesJson = json.optJSONArray("types") ?: JSONArray()
+        val types = buildList {
+            for (i in 0 until typesJson.length()) {
+                typesJson.optString(i).trim().takeIf { it.isNotBlank() }?.let(::add)
+            }
+        }.distinct()
         val id = json.optString("id").trim()
         val name = json.optString("name").trim()
         require(id.isNotBlank() && name.isNotBlank()) { "Le manifeste ne contient pas un identifiant et un nom valides." }
-        return WorldAddonManifest(id, name, json.optString("version"), json.optString("description"), baseUrl, catalogs)
+        return WorldAddonManifest(id, name, json.optString("version"), json.optString("description"), baseUrl, catalogs, resources, types)
     }
 
     suspend fun loadManifest(inputUrl: String): WorldAddonManifest = withContext(Dispatchers.IO) {
