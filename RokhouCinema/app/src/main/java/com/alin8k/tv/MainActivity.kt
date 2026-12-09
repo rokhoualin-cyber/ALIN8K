@@ -213,6 +213,31 @@ private val liveTvBackgrounds = listOf(
     CinemaBackground("LIVE ARENA", "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("BROADCAST LIGHTS", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
 )
+// Dedicated collections for the visual identity of each section.
+private val seriesBackgrounds = listOf(
+    CinemaBackground("SERIES • DRAMA", "https://images.unsplash.com/photo-1522869635100-9c5a1b8f7b0a?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SERIES • PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SERIES • SCREEN", "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SERIES • NIGHT", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
+private val sportBackgrounds = listOf(
+    CinemaBackground("SPORT • STADIUM", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SPORT • ARENA", "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SPORT • FOOTBALL", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("SPORT • LIVE", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
+private val quranBackgrounds = listOf(
+    CinemaBackground("CORAN • SPIRITUAL", "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("CORAN • MOSQUE", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("CORAN • PEACE", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("CORAN • NIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
+private val technologyBackgrounds = listOf(
+    CinemaBackground("TECH • DIGITAL", "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("TECH • NETWORK", "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("TECH • DATA", "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
+    CinemaBackground("TECH • FUTURE", "https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
+)
 // Keep the original five Home images first so saved background indices remain stable.
 private val homeBackgrounds = (listOf(
     CinemaBackground("HOME • COSMIC HORIZON", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
@@ -578,9 +603,14 @@ fun Alin8KApp() {
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
     val sectionBackgroundPositions = remember { mutableStateMapOf<String, Int>() }
-    val activeSectionBackgrounds = when (selected) {
-        "Films" -> filmBackgrounds
-        "TV en direct" -> liveTvBackgrounds
+    val activeSectionBackgrounds = when {
+        selected == "Films" -> filmBackgrounds
+        selected == "Séries" -> seriesBackgrounds
+        selected == "Sport" -> sportBackgrounds
+        selected == "TV en direct" -> liveTvBackgrounds
+        selected == "Coran" || selected == "Ramadan" ||
+            selected in setOf("قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار") -> quranBackgrounds
+        selected == "Paramètres" -> technologyBackgrounds
         else -> cinemaBackgrounds
     }
     LaunchedEffect(selected, appInForeground, backgroundAutoRotate) {
