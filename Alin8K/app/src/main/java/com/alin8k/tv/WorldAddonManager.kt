@@ -20,6 +20,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 
+private suspend fun loadOptionalWorldSubtitles(
+    addon: WorldAddonManifest,
+    meta: WorldAddonMeta
+): List<WorldAddonSubtitle> = try {
+    WorldAddonRepository.loadSubtitles(addon, meta)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    emptyList()
+}
+
 @Composable
 fun WorldAddonManager(
     subscriptions: List<Subscription>,
@@ -70,6 +81,8 @@ fun WorldAddonManager(
                 selectedSubtitle = null
                 if (url !in savedUrls) savedUrls.add(url)
                 prefs.edit().putStringSet("urls", savedUrls.toSet()).apply()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 error = failure.message ?: "Impossible de charger le manifeste."
             } finally { loading = false }
@@ -221,7 +234,7 @@ fun WorldAddonManager(
                                 try {
                                     val episodeAddon = selectedContentAddon ?: addon
                                     streams = WorldAddonRepository.loadStreams(episodeAddon, episodeMeta)
-                                    val declaredSubtitles = runCatching { WorldAddonRepository.loadSubtitles(episodeAddon, episodeMeta) }.getOrDefault(emptyList())
+                                    val declaredSubtitles = loadOptionalWorldSubtitles(episodeAddon, episodeMeta)
                                     availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                     selectedSubtitle = null
                                 } catch (failure: Exception) {
@@ -274,14 +287,17 @@ fun WorldAddonManager(
                                 selectedSeason = detail?.episodes?.firstOrNull()?.season ?: 1
                                 if (detail?.episodes.isNullOrEmpty()) {
                                     streams = WorldAddonRepository.loadStreams(contentAddon, meta)
-                                    val declaredSubtitles = runCatching { WorldAddonRepository.loadSubtitles(contentAddon, meta) }.getOrDefault(emptyList())
+                                    val declaredSubtitles = loadOptionalWorldSubtitles(contentAddon, meta)
                                     availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                 } else {
                                     streams = emptyList()
                                     availableSubtitles = emptyList()
                                 }
-                            } catch (failure: Exception) { error = failure.message ?: "Détails indisponibles." }
-                            finally { loading = false }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "Détails indisponibles."
+                            } finally { loading = false }
                         }
                     }.focusable().padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(meta.name, color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
