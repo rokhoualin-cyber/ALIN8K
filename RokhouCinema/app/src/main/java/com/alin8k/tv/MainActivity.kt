@@ -4668,7 +4668,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     }
     val accent = sectionAccent(title)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(
-        if (title == "Films" || title == "Séries") 4.dp else if (title == "Films") 8.dp else 12.dp
+        if (title == "Films" || title == "Séries") 4.dp else 12.dp
     )) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
