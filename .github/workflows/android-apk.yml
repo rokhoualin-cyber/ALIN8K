@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   validate-feature-branch:
-    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit' || github.ref == 'refs/heads/repair/rokhou-cinema-cleanup-20261208' || github.head_ref == 'repair/rokhou-cinema-cleanup-20261208' || github.head_ref == 'integration/rokhou-cinema-update-20261209'
+    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit' || github.ref == 'refs/heads/repair/rokhou-cinema-cleanup-20261208' || github.head_ref == 'repair/rokhou-cinema-cleanup-20261208' || github.ref == 'refs/heads/integration/rokhou-cinema-update-20261209' || github.head_ref == 'integration/rokhou-cinema-update-20261209'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
