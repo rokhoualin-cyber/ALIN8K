@@ -174,7 +174,7 @@ internal fun channelCountry(channel: TvChannel): String {
 
 private data class CinemaBackground(val name: String, val url: String)
 // 20 curated cinematic backgrounds. Moderate image dimensions reduce bandwidth and memory pressure.
-private val cinemaBackgrounds = listOf(
+private val sectionBackgroundLibrary = listOf(
     CinemaBackground("CINEMA CLASSIC", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("GOLDEN SCREEN", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("MIDNIGHT PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
@@ -196,6 +196,7 @@ private val cinemaBackgrounds = listOf(
     CinemaBackground("COSMIC NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("FANTASY CASTLE", "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp")
 )
+private val cinemaBackgrounds = NatureBackgroundLibrary.all.map { CinemaBackground(it.title, it.url) }
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
@@ -587,7 +588,7 @@ fun Alin8KApp() {
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
     // Every section rotates through its own image group; the Home layout stays unchanged.
     val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % sectionBackgroundIndices.size
-    val sectionBackgroundUrl = cinemaBackgrounds[sectionBackgroundIndices[sectionPosition]].url
+    val sectionBackgroundUrl = sectionBackgroundLibrary[sectionBackgroundIndices[sectionPosition]].url
     LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
         if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)

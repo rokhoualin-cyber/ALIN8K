@@ -1,0 +1,60 @@
+package com.alin8k.tv
+
+data class NatureBackground(val group: String, val title: String, val url: String)
+
+object NatureBackgroundLibrary {
+    val all: List<NatureBackground> = listOf(
+        NatureBackground("MONTAGNES & VALLÉES", "Crêtes alpines", "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Lac au pied des sommets", "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Vallée brumeuse", "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Panorama des hauteurs", "https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Montagnes sous les étoiles", "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Massif au grand air", "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Montagnes verdoyantes", "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Vallée alpine", "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Lumière du matin", "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MONTAGNES & VALLÉES", "Relief sauvage", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Forêt profonde", "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Sous les grands arbres", "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Bois de montagne", "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Sentier forestier", "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Forêt lumineuse", "https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Canopée humide", "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Feuillage tropical", "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Arbres après la pluie", "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Forêt aux couleurs vives", "https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("FORÊTS & CASCADES", "Cascade en pleine nature", "https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("LACS & RIVIÈRES", "Eau calme des montagnes", "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Reflet du paysage", "https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Lac dans la brume", "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Rivière sauvage", "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Berges fleuries", "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Eau et forêt", "https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Lac de haute altitude", "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Grande cascade", "https://images.unsplash.com/photo-1482938289607-e9573fc25ebb?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Chute d'eau naturelle", "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("LACS & RIVIÈRES", "Rivière au cœur du vert", "https://images.pexels.com/photos/462162/pexels-photo-462162.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("MERS & PLAGES", "Plage turquoise", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MERS & PLAGES", "Côte ensoleillée", "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MERS & PLAGES", "Île et mer", "https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MERS & PLAGES", "Vagues océaniques", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MERS & PLAGES", "Océan bleu profond", "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MERS & PLAGES", "Falaises au bord de mer", "https://images.unsplash.com/photo-1498623116890-37e912163d5d?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("MERS & PLAGES", "Sable et horizon", "https://images.pexels.com/photos/1005417/pexels-photo-1005417.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("MERS & PLAGES", "Lumière sur la plage", "https://images.pexels.com/photos/457882/pexels-photo-457882.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("MERS & PLAGES", "Mer au coucher du soleil", "https://images.pexels.com/photos/1586298/pexels-photo-1586298.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("MERS & PLAGES", "Vaste rivage", "https://images.pexels.com/photos/235734/pexels-photo-235734.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("DÉSERTS & CIEL", "Dunes dorées", "https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Désert infini", "https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Savane au crépuscule", "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Faune sauvage", "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Paysage aride", "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Ciel étoilé", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Nuages au-dessus des terres", "https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Horizon cosmique", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&h=1080&q=80"),
+        NatureBackground("DÉSERTS & CIEL", "Grand espace naturel", "https://images.pexels.com/photos/355770/pexels-photo-355770.jpeg?auto=compress&cs=tinysrgb&w=1920"),
+        NatureBackground("DÉSERTS & CIEL", "Nature sauvage", "https://images.pexels.com/photos/1423600/pexels-photo-1423600.jpeg?auto=compress&cs=tinysrgb&w=1920")
+    )
+
+    val groups: Map<String, List<NatureBackground>> = all.groupBy { it.group }
+}
