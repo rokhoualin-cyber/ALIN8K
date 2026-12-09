@@ -213,13 +213,14 @@ private val liveTvBackgrounds = listOf(
     CinemaBackground("LIVE ARENA", "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("BROADCAST LIGHTS", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
 )
-private val homeBackgrounds = listOf(
+// Keep the original five Home images first so saved background indices remain stable.
+private val homeBackgrounds = (listOf(
     CinemaBackground("HOME • COSMIC HORIZON", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("HOME • DEEP UNIVERSE", "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("HOME • NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("HOME • STARLIGHT", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp"),
     CinemaBackground("HOME • DESERT LIGHT", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=85&fm=webp")
-)
+) + cinemaBackgrounds + liveTvBackgrounds).distinctBy { it.url }
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
