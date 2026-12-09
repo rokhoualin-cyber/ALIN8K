@@ -1462,26 +1462,35 @@ fun Alin8KApp() {
                             ) {
                                 Text(groupTitle, color = themeAccent(selectedTheme), fontSize = 9.sp,
                                     fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                                visibleNames.chunked(2).forEach { rowNames ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        rowNames.forEach { name ->
-                                            val icon = sections.firstOrNull { it.first == name }?.second ?: Icons.Default.Category
-                                            TextButton(
-                                                onClick = {
-                                                    showSectionDirectory = false
-                                                    navigateToSection(name)
-                                                },
-                                                modifier = Modifier.weight(1f),
-                                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)
-                                            ) {
-                                                Icon(icon, contentDescription = null, tint = if (selected == name) themeAccent(selectedTheme) else Color.White,
-                                                    modifier = Modifier.size(17.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(name, color = if (selected == name) themeAccent(selectedTheme) else Color.White,
-                                                    fontSize = 10.sp, maxLines = 1)
-                                            }
+                                // One destination per full-width row: keep icon and label separated.
+                                visibleNames.forEach { name ->
+                                    val icon = sections.firstOrNull { it.first == name }?.second ?: Icons.Default.Category
+                                    TextButton(
+                                        onClick = {
+                                            showSectionDirectory = false
+                                            navigateToSection(name)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                icon,
+                                                contentDescription = null,
+                                                tint = if (selected == name) themeAccent(selectedTheme) else Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(
+                                                name,
+                                                color = if (selected == name) themeAccent(selectedTheme) else Color.White,
+                                                fontSize = 11.sp,
+                                                maxLines = 1
+                                            )
                                         }
-                                        if (rowNames.size == 1) Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
