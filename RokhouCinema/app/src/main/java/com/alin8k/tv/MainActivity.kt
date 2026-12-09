@@ -4955,7 +4955,6 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                 Text(if (title == "Jeunesse") "DÉCOUVRIR • APPRENDRE • S’AMUSER"
                     else "DOCUMENTAIRES • EXPLORER LE MONDE", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
-                var focusedMedia by remember(title) { mutableStateOf<String?>(null) }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 116.dp),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -4968,7 +4967,6 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         Column(Modifier.fillMaxWidth().height(174.dp)
                             .onFocusChanged { state ->
                                 posterFocused = state.isFocused
-                                if (state.isFocused) focusedMedia = channel.url
                             }
                             .clip(RoundedCornerShape(9.dp)).background(Color(0xAA0D1220))
                             .clickable { onPlay(channel, visible) }.focusable(),
