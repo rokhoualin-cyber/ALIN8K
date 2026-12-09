@@ -5067,6 +5067,50 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 }
             }
+            "Explorer" -> {
+                Text("EXPLORER • À DÉCOUVRIR", color = accent, fontSize = 10.sp,
+                    letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 116.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 2.dp, end = 4.dp, top = 6.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(visible, key = { "explore:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { item ->
+                        var exploreFocused by remember(item.url) { mutableStateOf(false) }
+                        Column(Modifier.fillMaxWidth().height(174.dp)
+                            .onFocusChanged { exploreFocused = it.isFocused }
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (exploreFocused) Color(0x442B7594) else Color(0xAA0D1220))
+                            .border(if (exploreFocused) 2.dp else 1.dp,
+                                if (exploreFocused) Color(0xFF65D2FF) else Color.White.copy(alpha = .08f),
+                                RoundedCornerShape(10.dp))
+                            .clickable { onPlay(item, visible) }.focusable()
+                            .padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.weight(1f).fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF292044), Color(0xFF101827)))),
+                                contentAlignment = Alignment.Center) {
+                                if (!item.logo.isNullOrBlank()) {
+                                    AsyncImage(model = item.logo, contentDescription = item.name,
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else Icon(Icons.Default.Explore, contentDescription = null,
+                                    tint = accent, modifier = Modifier.size(34.dp))
+                                Icon(Icons.Default.PlayCircle, contentDescription = null,
+                                    tint = Color.White, modifier = Modifier.align(Alignment.BottomEnd)
+                                        .padding(6.dp).size(20.dp))
+                            }
+                            Text(item.name, color = if (exploreFocused) Color(0xFF65D2FF) else Color.White,
+                                fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 3.dp))
+                            Text(item.category, color = Muted, fontSize = 9.sp, maxLines = 1,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp))
+                        }
+                    }
+                }
+            }
             "Musique" -> {
                 Text("RADIO • MUSIQUE • AUDIO", color = accent, fontSize = 10.sp,
                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
