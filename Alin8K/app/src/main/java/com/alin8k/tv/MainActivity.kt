@@ -1319,6 +1319,11 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, queue, activeProfile)
                         },
+                        onPlayWithSubtitle = { channel, queue, subtitle ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, queue, activeProfile,
+                                subtitle?.url, subtitle?.language ?: "und")
+                        },
                         onOpenSettings = { openSection("Paramètres") }
                     )
                     "Sport" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
