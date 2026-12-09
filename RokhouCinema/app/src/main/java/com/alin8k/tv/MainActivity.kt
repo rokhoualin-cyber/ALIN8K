@@ -5054,9 +5054,9 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
         }
         error?.let { Text(it, color = Pink, fontSize = 12.sp) }
-        if (channels.isEmpty() && !loading) {
+        if (title != "Films" && title != "Séries" && channels.isEmpty() && !loading) {
             Text("Ajoutez une source puis actualisez le catalogue.", color = Muted)
-        } else if (visible.isEmpty()) {
+        } else if (title != "Films" && title != "Séries" && visible.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(categoryIcon(title), contentDescription = null, tint = accent, modifier = Modifier.size(32.dp))
                 Text(if (query.isBlank()) "Aucun contenu disponible dans cette rubrique." else "Aucun résultat pour cette recherche.",
