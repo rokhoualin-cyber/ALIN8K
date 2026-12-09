@@ -1,25 +1,19 @@
 # ROKHOU CINEMA
 
-Android IPTV application source and automated signed release APK build.
+Android IPTV application. The official product and launcher name is **ROKHOU CINEMA**.
 
-The official product name and Android launcher label are **ROKHOU CINEMA**.
+## Active source
 
-## One unified project
+- The active Android application and Gradle project are in `RokhouCinema/`.
+- The current development branch is `rebuild/rokhou-cinema-from-scratch-20261208`.
+- The Android application ID remains `com.alin8k.tv` to preserve compatibility with existing installations and their local data.
+- `cloudflare/rokhou-cinema-pairing/` contains the phone-pairing Worker and its tests.
+- `Alin8K/` and the root-level `app/` are retained as historical reference snapshots. They are not used by the active ROKHOU CINEMA rebuild workflow.
 
-- The complete Android application and its Gradle build are in `Alin8K/`. This is the only active Android build root.
-- The Cloudflare pairing Worker is in `cloudflare/rokhou-cinema-pairing/`.
-- Project requirements, status, and audit records are kept at the repository root and in `docs/`.
-- The root-level `app/` directory is an older, incomplete source snapshot. It is preserved only as reference material and is not compiled or merged into the active application.
+## Validation and APKs
 
-The feature-branch validation workflow creates one ZIP named **ROKHOU-CINEMA-FULL-PROJECT.zip** containing the active Android project, Worker, documentation, workflow files, and the separately labelled legacy reference folder. It is a source package, not an installable APK.
+The `.github/workflows/rokhou-rebuild.yml` workflow validates the Worker, runs Android lint and unit tests, builds the debug APK, and attempts a signed upgrade APK when the required signing secrets are available.
 
-See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for the project identity, compatibility notes, and preservation rules. See the Actions tab for validation results and downloadable artifacts.
+A source commit is not proof of a successful build. Download an APK only from a completed workflow run with a matching commit SHA and a verified artifact.
 
-
-## Latest integrated audit update
-
-- Adult-channel protection is limited to channels classified as adult content; it is separate from Kids Mode.
-- Adult-channel filtering is applied to home/catalog surfaces, favorites, history, recommendations, and library counts.
-- Cloudflare phone-pairing Worker includes session expiry, one-time phone submission tokens, and response security headers with regression tests.
-- The Android QR flow still uses the local-network receiver; online Worker polling is not yet integrated into the Android app.
-- The signed release workflow verifies the permanent keystore before producing the release APK.
+See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for compatibility and preservation rules. The Android app includes an HTTPS QR pairing client that creates a short-lived Worker session and polls for one submitted subscription. The live Worker still needs valid Cloudflare deployment credentials, a successful deployment smoke test, and an end-to-end test from a separate internet connection.

@@ -1,0 +1,125 @@
+# ROKHOU CINEMA branch validation trigger: clean Android rebuild and Worker tests.
+name: ROKHOU CINEMA clean rebuild validation
+
+on:
+  push:
+    branches:
+      - rebuild/rokhou-cinema-from-scratch-20261208
+    paths:
+      - 'RokhouCinema/**'
+      - 'cloudflare/rokhou-cinema-pairing/**'
+      - '.github/workflows/rokhou-rebuild.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'RokhouCinema/**'
+      - '.github/workflows/rokhou-rebuild.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rokhou-clean-rebuild-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloudflare-worker-deploy:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: cloudflare-production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Deploy ROKHOU CINEMA pairing Worker and Durable Object migration
+        working-directory: cloudflare/rokhou-cinema-pairing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_API_TOKEN to the cloudflare-production GitHub environment."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID to the cloudflare-production GitHub environment."; exit 1; }
+          npm install --no-save wrangler@4
+          npx wrangler deploy --config wrangler.jsonc
+          response="$(curl --fail-with-body --silent --show-error --max-time 20 -X POST "https://rokhou-cinema-pairing.rokhoualin.workers.dev/api/session" -H "content-type: application/json" --data '{}')"
+          node --input-type=module -e 'const x=JSON.parse(process.argv[1]); if(!x.session || !x.receiver || !x.phoneUrl || !x.expires) process.exit(1); console.log("Pairing Worker live smoke test: session endpoint OK");' "$response"
+
+  android-clean-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test ROKHOU phone pairing Worker
+        working-directory: cloudflare/rokhou-cinema-pairing
+        run: npm test
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Validate and build clean Android project
+        run: gradle -p RokhouCinema lintDebug testDebugUnitTest assembleDebug
+
+      - name: Upload clean rebuild debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROKHOU-CINEMA-clean-rebuild-debug
+          path: RokhouCinema/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare permanent ROKHOU signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          for secret_name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $secret_name"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rokhou-release.jks"
+          test -s "$RUNNER_TEMP/rokhou-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/rokhou-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+      - name: Build signed upgrade APK
+        if: github.event_name != 'pull_request'
+        env:
+          ROKHOU_KEYSTORE_PATH: ${{ runner.temp }}/rokhou-release.jks
+          ROKHOU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ROKHOU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ROKHOU_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle -p RokhouCinema lintRelease testReleaseUnitTest assembleRelease
+
+      - name: Upload signed upgrade APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROKHOU-CINEMA-signed-upgrade-APK
+          path: RokhouCinema/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
