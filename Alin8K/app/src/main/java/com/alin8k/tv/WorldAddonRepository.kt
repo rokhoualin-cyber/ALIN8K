@@ -14,10 +14,15 @@ data class WorldAddonManifest(val id: String, val name: String, val version: Str
 data class WorldAddonMeta(val id: String, val type: String, val name: String, val poster: String?, val background: String?, val description: String?)
 data class WorldAddonStream(val name: String, val title: String, val url: String, val subtitles: List<WorldAddonSubtitle> = emptyList())
 data class WorldAddonSubtitle(val id: String, val url: String, val language: String)
+data class WorldAddonEpisode(
+    val id: String, val title: String, val season: Int, val episode: Int,
+    val released: String?, val overview: String?
+)
 data class WorldAddonDetail(
     val id: String, val type: String, val name: String, val poster: String?,
     val background: String?, val description: String?, val releaseInfo: String?,
-    val imdbRating: String?, val genres: List<String>, val runtime: String?
+    val imdbRating: String?, val genres: List<String>, val runtime: String?,
+    val episodes: List<WorldAddonEpisode> = emptyList()
 )
 
 /** Minimal Stremio-compatible client for add-on URLs explicitly supplied by the user. */
@@ -85,6 +90,22 @@ object WorldAddonRepository {
         val genres = buildList {
             for (i in 0 until genresJson.length()) genresJson.optString(i).takeIf { it.isNotBlank() }?.let(::add)
         }
+        val videos = item.optJSONArray("videos") ?: JSONArray()
+        val episodes = buildList {
+            for (index in 0 until videos.length()) {
+                val video = videos.optJSONObject(index) ?: continue
+                val episodeId = video.optString("id").trim()
+                if (episodeId.isBlank()) continue
+                add(WorldAddonEpisode(
+                    id = episodeId,
+                    title = video.optString("title").ifBlank { "Épisode ${video.optInt("episode", index + 1)}" },
+                    season = video.optInt("season", 1).coerceAtLeast(1),
+                    episode = video.optInt("episode", index + 1).coerceAtLeast(1),
+                    released = video.optString("released").takeIf { it.isNotBlank() },
+                    overview = video.optString("overview").takeIf { it.isNotBlank() }
+                ))
+            }
+        }.sortedWith(compareBy<WorldAddonEpisode> { it.season }.thenBy { it.episode })
         WorldAddonDetail(
             id = item.optString("id", meta.id),
             type = item.optString("type", meta.type),
@@ -95,7 +116,8 @@ object WorldAddonRepository {
             releaseInfo = item.optString("releaseInfo").takeIf { it.isNotBlank() },
             imdbRating = item.optString("imdbRating").takeIf { it.isNotBlank() },
             genres = genres,
-            runtime = item.optString("runtime").takeIf { it.isNotBlank() }
+            runtime = item.optString("runtime").takeIf { it.isNotBlank() },
+            episodes = episodes
         )
     }
 
