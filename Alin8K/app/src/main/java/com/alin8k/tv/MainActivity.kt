@@ -734,35 +734,49 @@ fun Alin8KApp() {
     var showAdd by remember { mutableStateOf(false) }
     var showPhonePairing by remember { mutableStateOf(false) }
     var phonePairingUrl by remember { mutableStateOf<String?>(null) }
-    var phonePairingServerReady by remember { mutableStateOf(false) }
-    val phonePairingServer = remember(appContext) { PhoneSubscriptionServer() }
-    DisposableEffect(phonePairingServer) {
-        phonePairingServerReady = runCatching {
-            phonePairingServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-            true
-        }.getOrDefault(false)
-        onDispose {
-            phonePairingServerReady = false
-            phonePairingServer.stop()
-        }
-    }
-    LaunchedEffect(phonePairingServer, activeProfile) {
-        while (true) {
-            val received = phonePairingServer.takePending()
-            if (received != null) {
-                val nextId = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1
-                val newItem = Subscription(nextId, received.name, received.type, received.address,
-                    received.username, received.password, "وصل من الهاتف • بانتظار التحقق")
-                val updated = subscriptions + newItem
-                if (subscriptionStore.save(updated)) {
-                    subscriptions = updated
-                    showPhonePairing = false
-                    openSection("Paramètres")
-                } else {
-                    android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك. بيانات التخزين المشفّر غير متاحة؛ لم يتم إغلاق النافذة.", android.widget.Toast.LENGTH_LONG).show()
+    var remotePairingSession by remember { mutableStateOf<RemotePairingSession?>(null) }
+    LaunchedEffect(showPhonePairing, remotePairingSession, activeProfile) {
+        val pairing = remotePairingSession
+        if (showPhonePairing && pairing != null) {
+            var receivedSubscription: Subscription? = null
+            var saveWarningShown = false
+            while (showPhonePairing && System.currentTimeMillis() < pairing.expiresAt) {
+                try {
+                    if (receivedSubscription == null) {
+                        receivedSubscription = RemotePairingClient.poll(pairing)
+                    }
+                    val received = receivedSubscription
+                    if (received != null) {
+                        val nextId = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1
+                        val updated = subscriptions + received.copy(id = nextId)
+                        if (subscriptionStore.save(updated)) {
+                            subscriptions = updated
+                            showPhonePairing = false
+                            remotePairingSession = null
+                            phonePairingUrl = null
+                            openSection("Paramètres")
+                            android.widget.Toast.makeText(appContext, "تم استقبال الاشتراك وحفظه بنجاح.", android.widget.Toast.LENGTH_LONG).show()
+                            break
+                        } else {
+                            if (!saveWarningShown) {
+                                saveWarningShown = true
+                                android.widget.Toast.makeText(appContext, "تعذر حفظ الاشتراك في التخزين المشفّر. سيُعاد الحفظ تلقائياً.", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Retry transient network errors until this short-lived QR session expires.
                 }
+                delay(2_000)
             }
-            delay(600)
+            if (showPhonePairing && System.currentTimeMillis() >= pairing.expiresAt) {
+                showPhonePairing = false
+                remotePairingSession = null
+                phonePairingUrl = null
+                android.widget.Toast.makeText(appContext, "انتهت صلاحية رمز QR. أنشئ رمزاً جديداً.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
     var editing by remember { mutableStateOf<Subscription?>(null) }
@@ -1133,19 +1147,18 @@ fun Alin8KApp() {
                         },
                         onThemeChange = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply() },
                         onAdd = { showAdd = true }, onAddFromPhone = {
-                            if (!phonePairingServerReady) {
-                                android.widget.Toast.makeText(appContext,
-                                    "تعذر تشغيل خدمة الربط. أغلق التطبيق وأعد فتحه، وتأكد من عدم استخدام المنفذ من تطبيق آخر.",
-                                    android.widget.Toast.LENGTH_LONG).show()
-                            } else {
-                                val pairingUrl = phonePairingServer.newPairingUrl()
-                                if (pairingUrl == null) {
-                                    android.widget.Toast.makeText(appContext,
-                                        "لم يتم العثور على عنوان Wi-Fi للتلفاز. تأكد من اتصاله بنفس الشبكة ثم أعد المحاولة.",
-                                        android.widget.Toast.LENGTH_LONG).show()
-                                } else {
-                                    phonePairingUrl = pairingUrl
+                            scope.launch {
+                                try {
+                                    val pairing = RemotePairingClient.createSession()
+                                    remotePairingSession = pairing
+                                    phonePairingUrl = pairing.phoneUrl
                                     showPhonePairing = true
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(appContext,
+                                        "تعذر إنشاء رمز QR عبر الإنترنت. تحقق من اتصال التلفاز وخدمة الربط ثم أعد المحاولة.",
+                                        android.widget.Toast.LENGTH_LONG).show()
                                 }
                             }
                         },
@@ -1608,7 +1621,11 @@ fun Alin8KApp() {
             textContentColor = Color.White
         )
     }
-    if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = { showPhonePairing = false })
+    if (showPhonePairing) PhonePairingDialog(phonePairingUrl, onDismiss = {
+        showPhonePairing = false
+        remotePairingSession = null
+        phonePairingUrl = null
+    })
     if (showThemePicker) ThemeSelectionDialog(selectedTheme = selectedTheme, onSelect = { theme -> selectedTheme = theme; appContext.getSharedPreferences("alin8k_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme).putBoolean("theme_selected", true).apply(); showThemePicker = false })
     if (showAdd) SubscriptionDialog(null, onDismiss = { showAdd = false }) { item ->
         val updated = subscriptions + item.copy(id = (subscriptions.maxOfOrNull { it.id } ?: 0) + 1)
@@ -1646,17 +1663,17 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ربط الهاتف بالتلفاز • ROKHOU") },
+        title = { Text("إرسال اشتراك إلى التلفاز • ROKHOU CINEMA") },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("1. خلي الهاتف والتلفاز على نفس شبكة Wi-Fi.", color = Muted)
+                Text("1. امسح الرمز بالهاتف من أي شبكة إنترنت؛ لا يلزم نفس Wi-Fi.", color = Muted)
                 Text("2. صوّر هذا الرمز بكاميرا الهاتف.", color = Color.White)
                 if (qrBitmap != null) {
                     Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR لربط الهاتف بالتلفاز",
                         modifier = Modifier.size(230.dp))
                 } else {
-                    Text("تعذر تحديد عنوان التلفاز على الشبكة. تأكد من اتصال التلفاز بالـ Wi-Fi ثم أعد فتح النافذة.", color = Pink)
+                    Text("تعذر إنشاء صورة QR. أغلق النافذة وأنشئ رمزاً جديداً.", color = Pink)
                 }
                 Text("3. افتح الصفحة وابعث بيانات اشتراكك؛ ستصل تلقائياً إلى التلفاز.", color = Muted)
                 Text("لا تشارك رمز QR مع أشخاص آخرين.", color = Color(0xFFE7C66A), fontSize = 11.sp)
