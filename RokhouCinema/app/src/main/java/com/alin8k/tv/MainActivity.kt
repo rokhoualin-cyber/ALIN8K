@@ -1073,9 +1073,9 @@ fun Alin8KApp() {
                     Brush.verticalGradient(listOf(Color(0x55050A16), Color(0x22050A16), Color(0x66050A16)))
                 )).then(when (selected) {
                     "Accueil" -> Modifier
-                    "TV en direct" -> Modifier.padding(start = 14.dp, end = 118.dp, top = 10.dp, bottom = 10.dp)
+                    "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     // Same usable width as Live TV: avoid a narrow centered catalogue panel.
-                    else -> Modifier.padding(start = 14.dp, end = 118.dp, top = 10.dp, bottom = 10.dp)
+                    else -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 })) {
                 if (selected != "Accueil" && selected != "TV en direct" &&
                     selected != "Films" && selected != "Séries") {
@@ -1360,37 +1360,31 @@ fun Alin8KApp() {
             }
         }
             if (sele                Column(
-                    Modifier.align(Alignment.CenterEnd).width(108.dp).fillMaxHeight()
-                        .background(Color(0x55101827), RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 9.dp, horizontal = 6.dp),
+                    Modifier.align(Alignment.CenterEnd).width(96.dp).fillMaxHeight()
+                        .verticalScroll(rememberScrollState()).padding(vertical = 5.dp, horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     sections.forEach { (name, _) ->
                         val active = selected == name
-                        var railFocused by remember(name) { mutableStateOf(false) }
                         Column(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = 34.dp)
-                                .onFocusChanged { railFocused = it.isFocused }
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (active || railFocused) Color(0x332FC4FF) else Color.Transparent)
-                                .border(if (active || railFocused) 1.dp else 0.dp,
-                                    if (active || railFocused) Color(0xFF42C8FF) else Color.Transparent,
-                                    RoundedCornerShape(9.dp))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .background(if (active) Color(0x3338BDF8) else Color.Transparent)
                                 .clickable { navigateToSection(name) }.focusable()
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .padding(horizontal = 3.dp, vertical = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
                             Text(localizedSectionName(name, selectedLanguage),
-                                color = if (active || railFocused) Color(0xFF75D5FF) else Color.White.copy(alpha = .9f),
-                                fontSize = 9.sp, lineHeight = 12.sp,
-                                fontWeight = if (active || railFocused) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                color = if (active) Color(0xFF55CCFF) else Color.White.copy(alpha = .82f),
+                                fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1)
+                            if (active) {
+                                Box(Modifier.width(24.dp).height(2.dp)
+                                    .background(Color(0xFF38BDF8), RoundedCornerShape(2.dp)))
+                            }
                         }
                     }
-                }  }
                 }
             }
         }
