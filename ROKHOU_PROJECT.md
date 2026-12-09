@@ -1,30 +1,28 @@
 # ROKHOU CINEMA
 
-## Official project identity
+## Official identity and active source
 
-- Product name: **ROKHOU CINEMA**
-- Android launcher label: **ROKHOU CINEMA**
-- Gradle root project name: **ROKHOU**
-- Main development branch: `main`
+- Product name and Android launcher label: **ROKHOU CINEMA**
+- Active Android Gradle project: `RokhouCinema/`
+- Active development branch: `rebuild/rokhou-cinema-from-scratch-20261208`
+- Android application ID and Kotlin namespace: `com.alin8k.tv`
 
-## Compatibility and migration notes
+The application ID is intentionally preserved so existing installations can receive compatible updates and retain local app data. Do not change it as part of visual or feature cleanup.
 
-The current Android application ID and Kotlin namespace are still `com.alin8k.tv`.
-They are intentionally preserved in this identity pass so existing installations can
-continue receiving compatible updates. Changing the application ID would make Android
-treat the next build as a different app and may interrupt updates or access to locally
-stored app data. A package/namespace migration must therefore be planned and tested
-separately before it is applied.
+The repository path is currently `rokhoualin-cyber/ALIN8K`. The repository name can be changed separately in GitHub settings; this does not require changing the Android application ID.
 
-The repository's current GitHub path is `rokhoualin-cyber/ALIN8K`.
-The product identity is ROKHOU CINEMA; the repository path can be renamed
-separately in GitHub settings when the owner is ready. Renaming the repository does
-not require changing the Android application ID.
+## Historical source folders
 
-## Project preservation rules
+- `Alin8K/` is retained as a historical source snapshot.
+- Root-level `app/` is an older incomplete source snapshot.
+- Neither folder is used by the active rebuild workflow. Do not copy their files over `RokhouCinema/`.
 
-- Continue development from the existing codebase and preserve existing features.
-- Keep completed changes committed to GitHub.
-- Do not delete user subscriptions, profiles, favorites, history, or settings during
-  branding or package migrations.
-- Build and verify the APK after each meaningful change.
+## Preservation and release rules
+
+- Keep the home-screen layout and its agreed cinematic background behavior stable.
+- Do not alter the Coran section during unrelated UI work.
+- Preserve subscriptions, profiles, favorites, history, parental settings, and playback progress.
+- Commit each verified change to the active development branch.
+- A build is complete only after lint and unit tests pass and the APK artifact is present for the exact commit being released.
+- A signed upgrade APK must use the established permanent signing key; never replace it with a newly generated key.
+- The QR internet-pairing integration remains a separate final-stage task. The current Android receiver is local-network only.
