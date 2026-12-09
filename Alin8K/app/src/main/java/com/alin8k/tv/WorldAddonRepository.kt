@@ -36,7 +36,8 @@ object WorldAddonRepository {
             "L'adresse de l'add-on doit commencer par http:// ou https://."
         }
         val authority = clean.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore('#')
-        require(parsed.host.isNotBlank() && '@' !in authority) {
+        require(parsed.host.isNotBlank() && '@' !in authority &&
+            !UrlCredentialPolicy.hasEmbeddedCredentials(clean)) {
             "Les identifiants intégrés dans l'URL ne sont pas acceptés."
         }
         return if (clean.endsWith("/manifest.json", true)) clean else "$clean/manifest.json"
