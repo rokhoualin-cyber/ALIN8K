@@ -46,4 +46,36 @@ class WorldAddonRepositoryTest {
         assertTrue(runCatching { WorldAddonRepository.manifestUrl("file:///tmp/addon") }.isFailure)
         assertTrue(runCatching { WorldAddonRepository.manifestUrl("https://user:pass@addons.example") }.isFailure)
     }
+    @Test fun detailKeepsCatalogArtworkWhenProviderOmitsIt() {
+        val meta = WorldAddonMeta(
+            "movie-1", "movie", "Example Movie",
+            "https://images.example/poster.jpg",
+            "https://images.example/background.jpg",
+            "Catalog description"
+        )
+        val detail = WorldAddonRepository.parseMetaDetail(
+            meta,
+            JSONObject("""{"meta":{"id":"","name":"","type":"","description":"Full description"}}""")
+        )
+        assertEquals("movie-1", detail.id)
+        assertEquals("Example Movie", detail.name)
+        assertEquals("movie", detail.type)
+        assertEquals("https://images.example/poster.jpg", detail.poster)
+        assertEquals("https://images.example/background.jpg", detail.background)
+    }
+
+    @Test fun seriesCanStartAtSeasonTwoWithoutLosingItsEpisodes() {
+        val meta = WorldAddonMeta("series-2", "series", "Later Series", null, null, null)
+        val detail = WorldAddonRepository.parseMetaDetail(meta, JSONObject("""{
+            "meta": {
+                "videos": [
+                    {"id":"s2e2","title":"Episode 2","season":2,"episode":2},
+                    {"id":"s2e1","title":"Episode 1","season":2,"episode":1}
+                ]
+            }
+        }"""))
+        assertEquals(listOf(2), detail.episodes.map { it.season }.distinct())
+        assertEquals("s2e1", detail.episodes.first().id)
+    }
+
 }
