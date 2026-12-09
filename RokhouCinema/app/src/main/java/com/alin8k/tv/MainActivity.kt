@@ -397,7 +397,8 @@ private fun applySavedAppLocale(context: android.content.Context) {
         .getString("app_language", "fr")?.takeIf { it in setOf("fr", "ar", "en") } ?: "fr"
     val locale = Locale.forLanguageTag(code)
     Locale.setDefault(locale)
-    val configuration = android.content.res.Configuration(context.resources.configuration)    configuration.setLocale(locale)
+    val configuration = android.content.res.Configuration(context.resources.configuration)
+    configuration.setLocale(locale)
     @Suppress("DEPRECATION")
     context.resources.updateConfiguration(configuration, context.resources.displayMetrics)
 }
@@ -796,7 +797,8 @@ fun Alin8KApp() {
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     val adultChannelsLocked = "ADULT_CHANNELS" in protectedSections
     val hideAdultChannels = kidsModeEnabled || adultChannelsLocked
-    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, hideAdultChannels), emptyList()) {        val selectedSource = if (selectedSubscriptionId == 0) channels
+    val activeChannels = rememberOffMain(listOf(channels, selectedSubscriptionId, hideAdultChannels), emptyList()) {
+        val selectedSource = if (selectedSubscriptionId == 0) channels
             else channels.filter { it.sourceId == selectedSubscriptionId }
         filterAdultChannels(selectedSource, hideAdultChannels)
     }
@@ -1195,7 +1197,8 @@ fun Alin8KApp() {
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    val reason = e.message ?: "خطأ غير معروف"                                    subscriptions = subscriptions.map {
+                                    val reason = e.message ?: "خطأ غير معروف"
+                                    subscriptions = subscriptions.map {
                                         if (it.id == item.id) it.copy(
                                             status = "Échec de connexion : $reason",
                                             isWorking = false,
@@ -1594,7 +1597,8 @@ fun Alin8KApp() {
                             parentalPinHash = upgraded
                             parentalPrefs.edit().putString("pin_hash", upgraded).apply()
                         }
-                        channelLibraryStore.saveFavorites(favoriteChannels)                        channelLibraryStore.saveRecent(recentChannels)
+                        channelLibraryStore.saveFavorites(favoriteChannels)
+                        channelLibraryStore.saveRecent(recentChannels)
                         activeProfile = target
                         profilePrefs.edit().putString("active_profile", target).apply()
                         selected = "Accueil"
@@ -1727,9 +1731,8 @@ fun HomePage(
             delay(1000)
         }
     }
-    // Restore the complete feature directory from the reference screen.
-    // Keep each destination as its own focusable row in a scrollable rail so
-    // long labels and notification overlays can never collide.
+    // Full feature directory from the reference screen.
+    // Each destination is a separate focusable row in a scrollable rail.
     val navigation = listOf(
         "Live TV" to "TV en direct",
         "Films" to "Films",
@@ -2015,7 +2018,8 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                             modifier = Modifier.size(width = 92.dp, height = 62.dp), contentScale = ContentScale.Fit)
-                        else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent, modifier = Modifier.size(35.dp))                        Spacer(Modifier.width(13.dp))
+                        else Icon(Icons.Default.PlayCircle, contentDescription = null, tint = accent, modifier = Modifier.size(35.dp))
+                        Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(channel.category, color = Muted, fontSize = 10.sp)
@@ -2414,7 +2418,8 @@ private fun SubscriptionHealthPill(isWorking: Boolean?) {
         false -> "غير شغال"
         null -> "لم يُختبر"
     }
-    Surface(color = color.copy(alpha = 0.16f), shape = RoundedCornerShape(30.dp)) {        Row(
+    Surface(color = color.copy(alpha = 0.16f), shape = RoundedCornerShape(30.dp)) {
+        Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -2813,7 +2818,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                         Box(Modifier.fillMaxWidth().height(82.dp)
                             .background(Brush.linearGradient(themeBackground(selectedTheme)))) {
                             // Keep a cinematic thumbnail visible even when the remote wallpaper
-                            // cannot be reached; the selected wallpaper remains applied on Home.                            AsyncImage(model = background.url, contentDescription = background.name,
+                            // cannot be reached; the selected wallpaper remains applied on Home.
+                            AsyncImage(model = background.url, contentDescription = background.name,
                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             Box(Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))))
@@ -3212,7 +3218,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         onDismissRequest = { profilePinTarget = null; profilePinInput = ""; profilePinError = null },
         title = { Text("تأكيد صلاحيات الوالدين") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {                Text("أدخل رمز الوالدين لتغيير قفل المحتوى.")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("أدخل رمز الوالدين لتغيير قفل المحتوى.")
                 OutlinedTextField(
                     value = profilePinInput,
                     onValueChange = { profilePinInput = it.filter(Char::isDigit).take(4); profilePinError = null },
@@ -3611,7 +3618,8 @@ private fun LiveMiniPlayerPanel(
                     .background(Brush.linearGradient(listOf(Color(0xFF168CC7), Color(0xFF175B91))))) {
                 Icon(Icons.Default.Fullscreen, contentDescription = "Plein écran",
                     tint = Color.White, modifier = Modifier.size(24.dp))
-            }            IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
+            }
+            IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
                 enabled = channel != null && index < channels.lastIndex,
                 modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF1C3548))) {
                 Icon(Icons.Default.SkipNext, contentDescription = "Chaîne suivante",
@@ -4010,7 +4018,8 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             }
         }
 
-        val toggleQuad: (TvChannel) -> Unit = { channel ->            val chosen = quadSelection.any { it.url == channel.url }
+        val toggleQuad: (TvChannel) -> Unit = { channel ->
+            val chosen = quadSelection.any { it.url == channel.url }
             quadSelection = if (chosen) quadSelection.filterNot { it.url == channel.url }
                 else if (quadSelection.size < 4) quadSelection + channel else quadSelection
         }
@@ -4409,7 +4418,8 @@ fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit)
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(channel.category, color = Muted, fontSize = 10.sp)
                         }
-                        Button(onClick = { onSchedule(channel) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {                            Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(15.dp))
+                        Button(onClick = { onSchedule(channel) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                            Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("تذكير 15 د", fontSize = 10.sp)
                         }
@@ -4808,7 +4818,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             }
             "Séries" -> {
                 val activeSeries = selectedItem?.takeIf { chosen -> visible.any { it.url == chosen.url } }
-                    ?: visible.firstOrNull()                // Provider series and episode records may expose different grouping fields.
+                    ?: visible.firstOrNull()
+                // Provider series and episode records may expose different grouping fields.
                 // Compare every available identifier after normalizing accents and punctuation.
                 val activeSeriesKeys = activeSeries?.let { chosen ->
                     listOfNotNull(chosen.groupId, chosen.groupName,
@@ -5207,7 +5218,8 @@ fun QuranDetailPage(
     LaunchedEffect(todayKey, savedDay) { if (savedDay != todayKey) dailyDone = 0 }
     val lastSurahNumber = quranPrefs.getInt("last_surah_number", 0)
     val lastAyahNumber = quranPrefs.getInt("last_ayah_number", 1)
-    val scope = rememberCoroutineScope()    val accentGold = Color(0xFFE7C66A)
+    val scope = rememberCoroutineScope()
+    val accentGold = Color(0xFFE7C66A)
     val emerald = Color(0xFF9ED6A5)
 
     fun toggleBookmark(surah: QuranSurah, ayah: QuranAyah) {
