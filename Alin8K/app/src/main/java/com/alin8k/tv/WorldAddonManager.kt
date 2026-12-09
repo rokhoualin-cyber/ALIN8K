@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 @Composable
 fun WorldAddonManager(
@@ -70,6 +71,31 @@ fun WorldAddonManager(
                 error = failure.message ?: "Impossible de charger le manifeste."
             } finally { loading = false }
         }
+    }
+
+    LaunchedEffect(searchQuery, manifest) {
+        val addon = manifest ?: return@LaunchedEffect
+        if (searchQuery.isBlank()) return@LaunchedEffect
+        delay(350)
+        loading = true
+        error = null
+        try {
+            val matches = mutableListOf<WorldAddonMeta>()
+            addon.catalogs.forEach { catalog ->
+                matches += WorldAddonRepository.loadCatalog(addon, catalog)
+            }
+            metas = matches.distinctBy { it.type + ":" + it.id }
+                .filter { meta -> meta.name.contains(searchQuery, true) ||
+                    meta.description.orEmpty().contains(searchQuery, true) ||
+                    meta.type.contains(searchQuery, true) }
+            selectedCatalog = null
+            selectedMeta = null
+            streams = emptyList()
+            detail = null
+            availableSubtitles = emptyList()
+        } catch (failure: Exception) {
+            error = failure.message ?: "Recherche dans les catalogues impossible."
+        } finally { loading = false }
     }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
