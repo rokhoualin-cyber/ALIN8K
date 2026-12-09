@@ -47,7 +47,7 @@ jobs:
           import re, urllib.request
           path = 'Alin8K/app/src/main/java/com/alin8k/tv/NatureBackgroundLibrary.kt'
           source = open(path, encoding='utf-8').read()
-          urls = re.findall(r'\"(https://(?:images\\.unsplash\\.com|images\\.pexels\\.com)/[^\"]+)\"', source)
+          urls = re.findall(r'"(https://(?:images\.unsplash\.com|images\.pexels\.com)/[^"]+)"', source)
           if len(urls) != 50 or len(set(urls)) != 50:
               raise SystemExit(f'Expected 50 unique images, got {len(urls)} / {len(set(urls))}')
           for index, url in enumerate(urls, 1):
