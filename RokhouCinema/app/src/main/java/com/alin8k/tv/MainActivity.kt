@@ -2322,7 +2322,7 @@ fun BrowsePage(onSelect: (String) -> Unit) {
     }
 }
 
-private fun savePlaybackPayload(context: android.content.Context, payload: JSONObject): String? {
+internal fun savePlaybackPayload(context: android.content.Context, payload: JSONObject): String? {
     return runCatching {
         val id = java.util.UUID.randomUUID().toString()
         val file = java.io.File(context.cacheDir, "playback_payload_$id.json")
