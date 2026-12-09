@@ -91,7 +91,7 @@ fun RokhouWorldPage(
             placeholder = { Text("Rechercher dans ROKHOU WORLD…", fontSize = 11.sp) },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = accent) })
         when (tab) {
-            "Sources & Add-ons" -> WorldAddonManager(subscriptions, onPlay, onPlayWithSubtitle, onOpenSettings)
+            "Sources & Add-ons" -> WorldAddonManager(subscriptions, query, onPlay, onPlayWithSubtitle, onOpenSettings)
             "FREE IPTV" -> {
                 Text("FREE IPTV • SOURCES PUBLIQUES AUTORISÉES",
                     color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
