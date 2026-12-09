@@ -1,12 +1,12 @@
-name: Build ROKHOU Release APK
-# Build the signed APK and publish a direct public download in GitHub Releases.
-# Release build includes the latest subscription compatibility and playback-header fixes.
+name: Build ROKHOU CINEMA APK
 
 on:
   push:
-    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit ]
-    paths-ignore:
-      - 'ROKHOU_MASTER_TRACKER.md'
+    branches: [main]
+    paths:
+      - 'RokhouCinema/**'
+      - 'cloudflare/rokhou-cinema-pairing/**'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -17,87 +17,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate-feature-branch:
-    if: github.ref == 'refs/heads/refactor/rokhou-cinema-update' || github.ref == 'refs/heads/fix/five-ui-observations' || github.ref == 'refs/heads/fix/rokhou-master-audit'
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Run Cloudflare pairing regression tests
-        run: node --test cloudflare/rokhou-cinema-pairing/test/*.test.js
+      - name: Test phone-pairing Worker
+        working-directory: cloudflare/rokhou-cinema-pairing
+        run: npm test
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Run Android validation
-        run: gradle -p Alin8K lintDebug testDebugUnitTest assembleDebug
+      - name: Validate Android project and build debug APK
+        run: gradle -p RokhouCinema lintDebug testDebugUnitTest assembleDebug
 
-      - name: Upload validation APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ROKHOU-validation-debug-APK
-          path: Alin8K/app/build/outputs/apk/debug/*.apk
+          name: ROKHOU-CINEMA-debug-APK
+          path: RokhouCinema/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Assemble one complete source project package
-        run: |
-          set -euo pipefail
-          stage="$RUNNER_TEMP/rokhou-project-package/ROKHOU-CINEMA"
-          mkdir -p "$stage/legacy-reference"
-          cp -a .github Alin8K cloudflare docs README.md ROKHOU_PROJECT.md ROKHOU_UPDATE_PLAN.md ROKHOU_MASTER_TRACKER.md "$stage/"
-          # Exclude machine-local Gradle/Kotlin caches and generated build outputs.
-          find "$stage/Alin8K" -type d \( -name .gradle -o -name .kotlin -o -name build \) -prune -exec rm -rf {} +
-          cp -a app "$stage/legacy-reference/root-app"
-          cat > "$stage/legacy-reference/README.md" <<'EOF'
-          # Legacy source reference
-          
-          The root-level app/ directory is an older, incomplete source snapshot. It is preserved here for reference only and is not part of the Android build.
-          The only active Android Gradle project is ../Alin8K/.
-          Do not copy these legacy files over the active app.
-          EOF
-          cd "$RUNNER_TEMP/rokhou-project-package"
-          zip -qr "$GITHUB_WORKSPACE/ROKHOU-CINEMA-FULL-PROJECT.zip" ROKHOU-CINEMA
-
-      - name: Upload complete source project package
-        uses: actions/upload-artifact@v4
-        with:
-          name: ROKHOU-CINEMA-FULL-PROJECT
-          path: ROKHOU-CINEMA-FULL-PROJECT.zip
-          if-no-files-found: error
-          retention-days: 30
-
-  build:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Prepare and verify permanent signing key
         env:
@@ -115,46 +70,19 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rokhou-release.jks"
           test -s "$RUNNER_TEMP/rokhou-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/rokhou-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          echo "Permanent ROKHOU signing key verified."
 
-      - name: Build signed release APK
+      - name: Build signed upgrade APK
         env:
           ROKHOU_KEYSTORE_PATH: ${{ runner.temp }}/rokhou-release.jks
           ROKHOU_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ROKHOU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           ROKHOU_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          set +e
-          gradle -p Alin8K lintRelease
-          lint_status=$?
-          report="Alin8K/app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt"
-          if [ -f "$report" ]; then
-            echo "===== FULL ANDROID LINT REPORT ====="
-            cat "$report"
-          fi
-          if [ "$lint_status" -ne 0 ]; then
-            exit "$lint_status"
-          fi
-          gradle -p Alin8K testReleaseUnitTest assembleRelease
+        run: gradle -p RokhouCinema lintRelease testReleaseUnitTest assembleRelease
 
-      - name: Upload signed APK artifact
+      - name: Upload signed upgrade APK
         uses: actions/upload-artifact@v4
         with:
-          name: ROKHOU-release-APK
-          path: Alin8K/app/build/outputs/apk/release/*.apk
+          name: ROKHOU-CINEMA-signed-upgrade-APK
+          path: RokhouCinema/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish direct APK download
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.0
-          name: ROKHOU CINEMA v1.0.0
-          target_commitish: main
-          files: Alin8K/app/build/outputs/apk/release/app-release.apk
-          overwrite_files: true
-          make_latest: true
-          body: |
-            ROKHOU_VERSION_CODE=${{ github.run_number }}
-            ROKHOU_VERSION_NAME=1.2.${{ github.run_number }}
-          generate_release_notes: false
