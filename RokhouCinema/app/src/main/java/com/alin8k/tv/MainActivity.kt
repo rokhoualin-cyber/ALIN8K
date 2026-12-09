@@ -4858,6 +4858,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     var query by rememberSaveable(title) { mutableStateOf("") }
     var favoritesOnly by rememberSaveable(title) { mutableStateOf(false) }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
+    var seriesDetailsItem by remember { mutableStateOf<TvChannel?>(null) }
     var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
     var details by remember { mutableStateOf<MediaMetadata?>(null) }
     var detailsLoading by remember { mutableStateOf(false) }
@@ -5122,7 +5123,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     Column(Modifier.fillMaxWidth().height(164.dp)
                                         .onFocusChanged { focused -> posterFocused = focused.isFocused; if (focused.isFocused) selectedItem = serie }
                                         .clip(RoundedCornerShape(8.dp)).background(Color(0xAA0D1220))
-                                        .clickable { selectedItem = serie }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        .clickable { selectedItem = serie; seriesDetailsItem = serie }.focusable(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
                                             if (!serie.logo.isNullOrBlank()) AsyncImage(model = serie.logo, contentDescription = serie.groupName ?: serie.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                             else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF292044), Color(0xFF101827)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Theaters, null, tint = accent, modifier = Modifier.size(22.dp)) }
@@ -5535,13 +5536,13 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             )
         }
 
-        selectedItem?.takeIf { isSeries }?.let { item ->
+        seriesDetailsItem?.let { item ->
             val groupKey = "${item.sourceId}:${item.groupId ?: item.groupName ?: item.name.substringBefore(" • ")}"
             val episodes = if (isSeries) matching.filter {
                 "${it.sourceId}:${it.groupId ?: it.groupName ?: it.name.substringBefore(" • ")}" == groupKey
             }.sortedWith(compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name })) else listOf(item)
             AlertDialog(
-                onDismissRequest = { selectedItem = null },
+                onDismissRequest = { seriesDetailsItem = null },
                 title = { Text(if (isSeries) item.groupName ?: item.name.substringBefore(" • ") else item.name) },
                 text = {
                     Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
@@ -5559,7 +5560,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                 .forEach { (season, seasonItems) ->
                                     Text("SAISON $season", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     seasonItems.forEachIndexed { index, episode ->
-                                        Row(Modifier.fillMaxWidth().clickable { selectedItem = null; onPlay(episode, episodes) }
+                                        Row(Modifier.fillMaxWidth().clickable { seriesDetailsItem = null; onPlay(episode, episodes) }
                                             .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text((index + 1).toString().padStart(2, '0'), color = accent, modifier = Modifier.width(34.dp))
                                             Text(episode.episodeTitle ?: episode.name.substringAfter(" • ", episode.name),
@@ -5579,7 +5580,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             Text(if (item.url in favorites) "إزالة من المفضلة" else "إضافة للمفضلة")
                         }
                         if (!isSeries) Button(onClick = { selectedItem = null; onPlay(item, matching) }) { Text("Lire maintenant") }
-                        else TextButton(onClick = { selectedItem = null }) { Text("Fermer") }
+                        else TextButton(onClick = { seriesDetailsItem = null }) { Text("Fermer") }
                     }
                 },
                 dismissButton = { if (!isSeries) TextButton(onClick = { selectedItem = null }) { Text("Fermer") } }
