@@ -30,12 +30,14 @@ fun RokhouWorldPage(
     favorites: List<TvChannel>,
     recent: List<TvChannel>,
     onToggleFavorite: (TvChannel) -> Unit,
+    onRemoveRecent: (TvChannel) -> Unit,
     onPlay: (TvChannel, List<TvChannel>) -> Unit,
     onPlayWithSubtitle: (TvChannel, List<TvChannel>, WorldAddonSubtitle?) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     var tab by rememberSaveable { mutableStateOf("Découvrir") }
     var query by rememberSaveable { mutableStateOf("") }
+    var libraryView by rememberSaveable { mutableStateOf("Favoris") }
     var freePlaylistUrl by rememberSaveable { mutableStateOf("") }
     var freeRightsAccepted by rememberSaveable { mutableStateOf(false) }
     var freePlaylistChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
@@ -55,7 +57,7 @@ fun RokhouWorldPage(
                         channel.category + " " + channel.groupName.orEmpty())
                         .contains(Regex("free|gratuit|libre|public", RegexOption.IGNORE_CASE))
             }
-            "Ma bibliothèque" -> favorites + recent.filterNot { item -> favorites.any { it.url == item.url } }
+            "Ma bibliothèque" -> if (libraryView == "Historique") recent else favorites
             else -> channels
         }
         if (query.isBlank()) section else section.filter {
@@ -84,6 +86,14 @@ fun RokhouWorldPage(
             worldTabs.drop(4).forEach { name ->
                 FilterChip(selected = tab == name, onClick = { tab = name; query = "" },
                     label = { Text(name, fontSize = 9.sp) })
+            }
+        }
+        if (tab == "Ma bibliothèque") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Favoris", "Historique").forEach { section ->
+                    FilterChip(selected = libraryView == section, onClick = { libraryView = section },
+                        label = { Text(section, fontSize = 9.sp) })
+                }
             }
         }
         OutlinedTextField(value = query, onValueChange = { query = it },
@@ -158,7 +168,8 @@ fun RokhouWorldPage(
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(filtered, key = { "\${it.sourceId}:\${it.url}" }) { channel ->
-                            WorldChannelRow(channel, accent, favorites.any { it.url == channel.url }, { onToggleFavorite(channel) }) { onPlay(channel, filtered) }
+                            WorldChannelRow(channel, accent, favorites.any { it.url == channel.url }, { onToggleFavorite(channel) },
+                                if (tab == "Ma bibliothèque" && libraryView == "Historique") ({ onRemoveRecent(channel) }) else null) { onPlay(channel, filtered) }
                         }
                     }
                 }
@@ -168,7 +179,7 @@ fun RokhouWorldPage(
 }
 
 @Composable
-private fun WorldChannelRow(channel: TvChannel, accent: Color, isFavorite: Boolean = false, onFavorite: () -> Unit = {}, onPlay: () -> Unit) {
+private fun WorldChannelRow(channel: TvChannel, accent: Color, isFavorite: Boolean = false, onFavorite: () -> Unit = {}, onRemoveRecent: (() -> Unit)? = null, onPlay: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
         .background(Color(0x6613192A)).clickable(onClick = onPlay).focusable()
         .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -184,6 +195,7 @@ private fun WorldChannelRow(channel: TvChannel, accent: Color, isFavorite: Boole
             Text(channel.category.ifBlank { channel.groupName.orEmpty() }, color = Color(0xFF9DA6C8), fontSize = 9.sp, maxLines = 1)
         }
         IconButton(onClick = onFavorite) { Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favori", tint = if (isFavorite) Color(0xFFFF7E9D) else accent) }
+        onRemoveRecent?.let { remove -> IconButton(onClick = remove) { Icon(Icons.Default.DeleteOutline, "Retirer de l'historique", tint = Color(0xFFFF9A9A)) } }
         IconButton(onClick = onPlay) { Icon(Icons.Default.PlayCircle, "Lire", tint = accent) }
     }
 }
