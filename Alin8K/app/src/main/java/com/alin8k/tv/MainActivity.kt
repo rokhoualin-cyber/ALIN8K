@@ -1320,6 +1320,9 @@ fun Alin8KApp() {
                         onToggleFavorite = { channel ->
                             favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url } else listOf(channel) + favoriteChannels
                         },
+                        onRemoveRecent = { channel ->
+                            recentChannels = recentChannels.filterNot { it.url == channel.url }
+                        },
                         onPlay = { channel, queue ->
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, queue, activeProfile)
