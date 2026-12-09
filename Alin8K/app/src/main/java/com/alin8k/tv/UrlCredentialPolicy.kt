@@ -2,7 +2,7 @@ package com.alin8k.tv
 
 import java.net.URL
 import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 /** Rejects authentication material embedded in user-supplied public source URLs. */
 object UrlCredentialPolicy {
@@ -16,7 +16,7 @@ object UrlCredentialPolicy {
         if (!parsed.userInfo.isNullOrBlank()) return true
         return parsed.query.orEmpty().split('&').any { pair ->
             val key = pair.substringBefore('=')
-            URLDecoder.decode(key, StandardCharsets.UTF_8).lowercase() in credentialKeys
+            URLDecoder.decode(key, "UTF-8").lowercase(Locale.ROOT) in credentialKeys
         }
     }
 }
