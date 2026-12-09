@@ -15,10 +15,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -250,9 +252,27 @@ class PlaybackActivity : ComponentActivity() {
                 BackHandler(enabled = true) { finish() }
             }
             var playingTitle by remember { mutableStateOf(if (queueTitles.isNotEmpty()) queueTitles[queueIndex] else title) }
+            var currentQueueIndex by remember { mutableIntStateOf(queueIndex) }
             var expandedTile by remember { mutableIntStateOf(-1) }
             var quadOrder by remember { mutableStateOf(listOf(0, 1, 2, 3)) }
             var playbackSpeed by remember { mutableFloatStateOf(initialPlaybackSpeed) }
+            var showChannelStrip by remember { mutableStateOf(!movieMode && queueUrls.size > 1) }
+            fun switchQueueChannel(targetIndex: Int) {
+                if (targetIndex !in queueUrls.indices || targetIndex == currentQueueIndex) return
+                queueIndex = targetIndex
+                currentQueueIndex = targetIndex
+                retryAttempts[players.first()] = 0
+                playbackError = null
+                httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                    mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                        queueHeaders.getOrNull(targetIndex).orEmpty()
+                )
+                players.first().setMediaItem(MediaItem.fromUri(queueUrls[targetIndex]))
+                players.first().prepare()
+                players.first().playWhenReady = true
+                playingTitle = queueTitles.getOrNull(targetIndex) ?: "Chaîne ${targetIndex + 1}"
+                showChannelStrip = true
+            }
             MaterialTheme(colorScheme = darkColorScheme()) {
                 if (streams.size == 1) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -280,6 +300,47 @@ class PlaybackActivity : ComponentActivity() {
                                 .background(Color(0x99000000), RoundedCornerShape(22.dp))
                         ) {
                             Text("رجوع", color = Color.White)
+                        }
+                        if (!movieMode && queueUrls.size > 1 && showChannelStrip) {
+                            Row(
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 14.dp)
+                                    .background(Color(0xCC101722), RoundedCornerShape(18.dp))
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                TextButton(
+                                    onClick = { switchQueueChannel(currentQueueIndex - 1) },
+                                    enabled = currentQueueIndex > 0
+                                ) { Text("‹ السابق", color = Color.White) }
+                                Row(
+                                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    queueUrls.indices.forEach { index ->
+                                        val selectedChannel = index == currentQueueIndex
+                                        TextButton(
+                                            onClick = { switchQueueChannel(index) },
+                                            modifier = Modifier.background(
+                                                if (selectedChannel) Color(0xAA1769AA) else Color.Transparent,
+                                                RoundedCornerShape(12.dp)
+                                            )
+                                        ) {
+                                            Text(
+                                                queueTitles.getOrNull(index)?.ifBlank { "قناة ${index + 1}" } ?: "قناة ${index + 1}",
+                                                color = if (selectedChannel) Color(0xFF9ED5FF) else Color.White,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                                TextButton(
+                                    onClick = { switchQueueChannel(currentQueueIndex + 1) },
+                                    enabled = currentQueueIndex < queueUrls.lastIndex
+                                ) { Text("التالي ›", color = Color.White) }
+                            }
                         }
                         TextButton(
                             onClick = { showSleepTimerDialog = true },
