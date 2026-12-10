@@ -22,9 +22,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -135,6 +137,25 @@ class PlaybackActivity : ComponentActivity() {
             return (0 until array.length()).map { array.optString(it) }
         }
         val mediaKind = payloadString("media_kind", intent.getStringExtra("media_kind")).orEmpty()
+        val subtitleUrl = payloadString("subtitle_url")?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
+        val subtitleLanguage = payloadString("subtitle_language", "und") ?: "und"
+        fun buildMediaItem(url: String, includeSubtitle: Boolean = false): MediaItem {
+            val builder = MediaItem.Builder().setUri(url)
+            if (includeSubtitle && subtitleUrl != null) {
+                val mimeType = when {
+                    subtitleUrl.substringBefore('?').endsWith(".vtt", true) -> MimeTypes.TEXT_VTT
+                    subtitleUrl.substringBefore('?').endsWith(".ttml", true) -> MimeTypes.APPLICATION_TTML
+                    else -> MimeTypes.APPLICATION_SUBRIP
+                }
+                val subtitle = MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitleUrl))
+                    .setMimeType(mimeType)
+                    .setLanguage(subtitleLanguage)
+                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    .build()
+                builder.setSubtitleConfigurations(listOf(subtitle))
+            }
+            return builder.build()
+        }
         fun readHeaders(headerJson: org.json.JSONObject?): Map<String, String> = buildMap {
             if (headerJson != null) {
                 val keys = headerJson.keys()
@@ -238,7 +259,7 @@ class PlaybackActivity : ComponentActivity() {
                         }
                     }
                 })
-                player.setMediaItem(MediaItem.fromUri(url))
+                player.setMediaItem(buildMediaItem(url, includeSubtitle = true))
                 player.prepare()
                 player.playWhenReady = autoStart
             })
@@ -308,6 +329,48 @@ class PlaybackActivity : ComponentActivity() {
                                 .padding(top = 62.dp, end = 10.dp)
                                 .background(Color(0x99000000), RoundedCornerShape(22.dp))
                         ) { Text("Mini Player", color = Color.White) }
+                        if (queueUrls.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                    .padding(14.dp)
+                                    .background(Color(0xCC10131D), RoundedCornerShape(24.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TextButton(onClick = {
+                                    if (queueIndex > 0) {
+                                        queueIndex--
+                                        retryAttempts[players.first()] = 0
+                                        playbackError = null
+                                        httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                                            mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                                                queueHeaders.getOrNull(queueIndex).orEmpty()
+                                        )
+                                        players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
+                                        players.first().prepare()
+                                        players.first().playWhenReady = true
+                                        playingTitle = queueTitles.getOrNull(queueIndex) ?: "Contenu précédent"
+                                    }
+                                }, enabled = queueIndex > 0) { Text("⏮ Précédent", color = Color.White) }
+                                Text(playingTitle, color = Color(0xFFE9BE68), fontSize = 10.sp, maxLines = 1)
+                                TextButton(onClick = {
+                                    if (queueIndex < queueUrls.lastIndex) {
+                                        queueIndex++
+                                        retryAttempts[players.first()] = 0
+                                        playbackError = null
+                                        httpFactories.firstOrNull()?.setDefaultRequestProperties(
+                                            mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
+                                                queueHeaders.getOrNull(queueIndex).orEmpty()
+                                        )
+                                        players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
+                                        players.first().prepare()
+                                        players.first().playWhenReady = true
+                                        playingTitle = queueTitles.getOrNull(queueIndex) ?: "Contenu suivant"
+                                    }
+                                }, enabled = queueIndex < queueUrls.lastIndex) { Text("Suivant ⏭", color = Color.White) }
+                            }
+                        }
                         PlaybackSpeedControl(
                             player = players.first(),
                             playbackSpeed = playbackSpeed,
@@ -447,7 +510,7 @@ class PlaybackActivity : ComponentActivity() {
                             }
                         }
                     }
-                    if (streams.size == 1 && !movieMode) {
+                    if (streams.size == 1 && queueUrls.size > 1) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly) {
                             OutlinedButton(onClick = {
@@ -459,7 +522,7 @@ class PlaybackActivity : ComponentActivity() {
                                         mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
                                             queueHeaders.getOrNull(queueIndex).orEmpty()
                                     )
-                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
                                     playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne précédente"
@@ -474,7 +537,7 @@ class PlaybackActivity : ComponentActivity() {
                                         mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
                                             queueHeaders.getOrNull(queueIndex).orEmpty()
                                     )
-                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
                                     playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne suivante"

@@ -377,6 +377,17 @@ object IptvRepository {
         )
     }
 
+    /** Loads a public M3U playlist URL supplied by the user for the FREE IPTV section. */
+    suspend fun loadAuthorizedPublicPlaylist(address: String): List<TvChannel> = withContext(Dispatchers.IO) {
+        val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()
+            ?: throw IllegalArgumentException("Lien M3U invalide.")
+        require(uri.scheme in setOf("http", "https")) { "Le lien doit commencer par http:// ou https://." }
+        require(!UrlCredentialPolicy.hasEmbeddedCredentials(address)) {
+            "Les identifiants intégrés dans le lien ne sont pas acceptés dans FREE IPTV."
+        }
+        loadM3uUrl(address.trim())
+    }
+
     private fun loadM3uUrl(address: String): List<TvChannel> {
         if (address.isBlank()) throw IllegalArgumentException("رابط M3U فارغ.")
         val uri = runCatching { android.net.Uri.parse(address.trim()) }.getOrNull()

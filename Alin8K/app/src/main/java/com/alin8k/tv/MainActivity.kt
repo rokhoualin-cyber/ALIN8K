@@ -174,7 +174,7 @@ internal fun channelCountry(channel: TvChannel): String {
 
 private data class CinemaBackground(val name: String, val url: String)
 // 20 curated cinematic backgrounds. Moderate image dimensions reduce bandwidth and memory pressure.
-private val cinemaBackgrounds = listOf(
+private val sectionBackgroundLibrary = listOf(
     CinemaBackground("CINEMA CLASSIC", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("GOLDEN SCREEN", "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("MIDNIGHT PREMIERE", "https://images.unsplash.com/photo-1478720568477-152d9b164e27?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
@@ -196,6 +196,7 @@ private val cinemaBackgrounds = listOf(
     CinemaBackground("COSMIC NEBULA", "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp"),
     CinemaBackground("FANTASY CASTLE", "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&h=1080&q=80&fm=webp")
 )
+private val cinemaBackgrounds = NatureBackgroundLibrary.all.map { CinemaBackground(it.title, it.url) }
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
     "GOLDEN CINEMA" -> Color(0xFFE9BE68)
@@ -465,6 +466,7 @@ private fun localizedSectionName(name: String, language: String): String {
         "Ramadan" to ("رمضان" to "Ramadan"),
         "Coran" to ("القرآن الكريم" to "Quran"),
         "Explorer" to ("استكشف" to "Explore"),
+        "ROKHOU WORLD" to ("عالم روخو" to "ROKHOU WORLD"),
         "AI CINEMA" to ("سينما الذكاء الاصطناعي" to "AI CINEMA"),
         "Jeux & Divertissement" to ("الألعاب والترفيه" to "Games & Fun"),
         "Ma Bibliothèque" to ("مكتبتي" to "My Library"),
@@ -483,7 +485,7 @@ private val sections = listOf(
     "Sport" to Icons.Default.SportsSoccer, "Musique" to Icons.Default.Headphones, "Documentaires" to Icons.Default.Article,
     "Jeunesse" to Icons.Default.ChildCare,
     "Ramadan" to Icons.Default.Mosque, "Coran" to Icons.Default.MenuBook,
-    "Explorer" to Icons.Default.Explore, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
+    "Explorer" to Icons.Default.Explore, "ROKHOU WORLD" to Icons.Default.Public, "AI CINEMA" to Icons.Default.AutoAwesome, "Jeux & Divertissement" to Icons.Default.SportsEsports,
     "Ma Bibliothèque" to Icons.Default.VideoLibrary, "Recherche" to Icons.Default.Search,
     "Alertes sportives" to Icons.Default.Notifications, "Watch Party" to Icons.Default.Groups, "Paramètres" to Icons.Default.Settings
 )
@@ -586,7 +588,7 @@ fun Alin8KApp() {
     val selectedBackgroundUrl = cinemaBackgrounds[selectedBackgroundIndex].url
     // Every section rotates through its own image group; the Home layout stays unchanged.
     val sectionPosition = (sectionBackgroundPositions[selected] ?: 0) % sectionBackgroundIndices.size
-    val sectionBackgroundUrl = cinemaBackgrounds[sectionBackgroundIndices[sectionPosition]].url
+    val sectionBackgroundUrl = sectionBackgroundLibrary[sectionBackgroundIndices[sectionPosition]].url
     LaunchedEffect(screensaverEnabled, screensaverTimeoutMinutes, lastUserInteractionAt, appInForeground, selected, isTelevisionDevice) {
         if (screensaverEnabled && isTelevisionDevice && appInForeground && selected != "Paramètres") {
             delay(screensaverTimeoutMinutes * 60_000L)
@@ -1309,6 +1311,28 @@ fun Alin8KApp() {
                             recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
                             playChannel(appContext, channel, queue, activeProfile)
                         }
+                    )
+                    "ROKHOU WORLD" -> RokhouWorldPage(
+                        channels = activeChannels,
+                        subscriptions = subscriptions,
+                        favorites = favoriteChannels,
+                        recent = recentChannels,
+                        onToggleFavorite = { channel ->
+                            favoriteChannels = if (favoriteChannels.any { it.url == channel.url }) favoriteChannels.filterNot { it.url == channel.url } else listOf(channel) + favoriteChannels
+                        },
+                        onRemoveRecent = { channel ->
+                            recentChannels = recentChannels.filterNot { it.url == channel.url }
+                        },
+                        onPlay = { channel, queue ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, queue, activeProfile)
+                        },
+                        onPlayWithSubtitle = { channel, queue, subtitle ->
+                            recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
+                            playChannel(appContext, channel, queue, activeProfile,
+                                subtitle?.url, subtitle?.language ?: "und")
+                        },
+                        onOpenSettings = { openSection("Paramètres") }
                     )
                     "Sport" -> SportsPage(channels = activeChannels, onRefreshChannels = loadChannels, onPlay = { channel ->
                         recentChannels = listOf(channel) + recentChannels.filterNot { it.url == channel.url }.take(49)
@@ -2214,7 +2238,7 @@ private fun playQuadChannels(context: android.content.Context, channels: List<Tv
 
 // Keep large channel queues in the app cache; Android Intents carry only a short token.
 @androidx.media3.common.util.UnstableApi
-fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal") {
+fun playChannel(context: android.content.Context, channel: TvChannel, playlist: List<TvChannel> = listOf(channel), profileName: String = "Principal", subtitleUrl: String? = null, subtitleLanguage: String = "und") {
     runCatching {
         PlaybackActivity.stopExistingPlayback()
         val queue = playlist.ifEmpty { listOf(channel) }
@@ -2223,6 +2247,8 @@ fun playChannel(context: android.content.Context, channel: TvChannel, playlist: 
             .put("stream_url", channel.url)
             .put("stream_title", channel.name)
             .put("media_kind", channel.mediaKind)
+            .put("subtitle_url", subtitleUrl.orEmpty())
+            .put("subtitle_language", subtitleLanguage)
             .put("request_headers", JSONObject(channel.requestHeaders))
             .put("queue_urls", org.json.JSONArray(queue.map { it.url }))
             .put("queue_titles", org.json.JSONArray(queue.map { it.name }))
@@ -2782,7 +2808,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     }
                 }
             }
-            Text("20 ARRIÈRE-PLANS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("50 ARRIÈRE-PLANS NATURELS CINÉMATOGRAPHIQUES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(cinemaBackgrounds.indices.toList()) { index ->
                     val background = cinemaBackgrounds[index]
@@ -4614,6 +4640,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
     subscriptions: List<Subscription> = emptyList()) {
     var query by rememberSaveable(title) { mutableStateOf("") }
     var selectedItem by remember { mutableStateOf<TvChannel?>(null) }
+    var selectedSeason by rememberSaveable(title) { mutableStateOf("Toutes") }
     var detailsChannel by remember { mutableStateOf<TvChannel?>(null) }
     var details by remember { mutableStateOf<MediaMetadata?>(null) }
     var detailsLoading by remember { mutableStateOf(false) }
@@ -4809,6 +4836,14 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     }
                 }.distinctBy { it.url }.sortedWith(
                     compareBy<TvChannel>({ it.seasonNumber?.toIntOrNull() ?: 9999 }, { it.name }))
+                val seasonNumbers = episodes.mapNotNull { it.seasonNumber?.trim()?.takeIf { value -> value.isNotBlank() } }
+                    .distinct().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+                val seasonOptions = listOf("Toutes") + seasonNumbers.map { "Saison $it" }
+                LaunchedEffect(activeSeries?.sourceId, activeSeries?.groupId, activeSeries?.groupName) { selectedSeason = "Toutes" }
+                val visibleEpisodes = if (selectedSeason == "Toutes") episodes else {
+                    val season = selectedSeason.substringAfterLast(" ").trim()
+                    episodes.filter { it.seasonNumber == season }
+                }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (!activeSeries?.logo.isNullOrBlank()) {
                         AsyncImage(model = activeSeries?.logo, contentDescription = null,
@@ -4840,8 +4875,8 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     if (activeSeries.category.isNotBlank())
                                         Text(activeSeries.category, color = Color(0xFFD4D9E5), fontSize = 11.sp, maxLines = 1)
                                     Spacer(Modifier.weight(1f))
-                                    Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
-                                        enabled = episodes.isNotEmpty()) {
+                                    Button(onClick = { visibleEpisodes.firstOrNull()?.let { onPlay(it, matching) } },
+                                        enabled = visibleEpisodes.isNotEmpty()) {
                                         Icon(Icons.Default.PlayArrow, null)
                                         Spacer(Modifier.width(6.dp))
                                         Text("REGARDER")
@@ -4875,14 +4910,22 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                     }
                                 }
                             }
+                            if (seasonOptions.size > 1) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    seasonOptions.forEach { option ->
+                                        FilterChip(selected = selectedSeason == option, onClick = { selectedSeason = option },
+                                            label = { Text(option, fontSize = 9.sp) })
+                                    }
+                                }
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("ÉPISODES • ${episodes.size}", color = accent, fontSize = 10.sp,
+                                Text("ÉPISODES • ${visibleEpisodes.size}", color = accent, fontSize = 10.sp,
                                     letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
                                 Text("Lecture directe", color = Muted, fontSize = 10.sp)
                             }
                             LazyRow(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(episodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
+                                items(visibleEpisodes, key = { "episode:${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { episode ->
                                     Row(Modifier.width(220.dp).fillMaxHeight()
                                         .clickable { onPlay(episode, matching) }.focusable()
                                         .padding(horizontal = 10.dp, vertical = 7.dp),

@@ -1,25 +1,24 @@
 # ROKHOU CINEMA
 
-Android IPTV application source and automated signed release APK build.
+ROKHOU CINEMA is maintained as **one Android project and one authoritative project record**.
 
-The official product name and Android launcher label are **ROKHOU CINEMA**.
+## The only source of truth
 
-## One unified project
+- **Project master / status / repairs / next steps:** [ROKHOU_MASTER_TRACKER.md](ROKHOU_MASTER_TRACKER.md)
+- **Only Android Gradle project:** `Alin8K/`
+- **Only Android app module:** `Alin8K/app/`
+- **Cloudflare QR Worker:** `cloudflare/rokhou-cinema-pairing/`
+- **Product requirements:** `docs/ENTERTAINMENT_PLATFORM_SPEC.md`
+- **Platform roadmap:** `docs/PLATFORM_ROADMAP.md`
 
-- The complete Android application and its Gradle build are in `Alin8K/`. This is the only active Android build root.
-- The Cloudflare pairing Worker is in `cloudflare/rokhou-cinema-pairing/`.
-- Project requirements, status, and audit records are kept at the repository root and in `docs/`.
-- The root-level `app/` directory is an older, incomplete source snapshot. It is preserved only as reference material and is not compiled or merged into the active application.
+There is no second root-level Android `app/` source tree. Do not create or copy another Android project.
 
-The feature-branch validation workflow creates one ZIP named **ROKHOU-CINEMA-FULL-PROJECT.zip** containing the active Android project, Worker, documentation, workflow files, and the separately labelled legacy reference folder. It is a source package, not an installable APK.
+## Build and delivery
 
-See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for the project identity, compatibility notes, and preservation rules. See the Actions tab for validation results and downloadable artifacts.
+The GitHub Actions workflow is `.github/workflows/android-apk.yml`. A feature-branch validation APK is a **debug validation build**, not a signed release. A release APK is not ready until the workflow succeeds on the exact current commit and its artifact, version, package ID, and signing certificate have been checked.
 
+See the [GitHub Actions run list](https://github.com/rokhoualin-cyber/ALIN8K/actions) and the [current development PR](https://github.com/rokhoualin-cyber/ALIN8K/pull/9).
 
-## Latest integrated audit update
+## Important limitations
 
-- Adult-channel protection is limited to channels classified as adult content; it is separate from Kids Mode.
-- Adult-channel filtering is applied to home/catalog surfaces, favorites, history, recommendations, and library counts.
-- Cloudflare phone-pairing Worker includes session expiry, one-time phone submission tokens, and response security headers with regression tests.
-- The Android QR flow still uses the local-network receiver; online Worker polling is not yet integrated into the Android app.
-- The signed release workflow verifies the permanent keystore before producing the release APK.
+A feature is not considered complete merely because a button, tab, Kotlin class, or backend endpoint exists. The master file distinguishes source presence, CI verification, and real-device/provider testing. QR internet transfer, ROKHOU WORLD completeness, section-specific backgrounds, and FREE IPTV public-source discovery must not be described as fully working until their stated tests pass.
