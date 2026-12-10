@@ -48,6 +48,7 @@ fun WorldAddonManager(
     var selectedContentAddon by remember { mutableStateOf<WorldAddonManifest?>(null) }
     var selectedCatalog by remember { mutableStateOf<WorldAddonCatalog?>(null) }
     var metas by remember { mutableStateOf<List<WorldAddonMeta>>(emptyList()) }
+    var catalogMetas by remember { mutableStateOf<List<WorldAddonMeta>>(emptyList()) }
     var selectedMeta by remember { mutableStateOf<WorldAddonMeta?>(null) }
     var streams by remember { mutableStateOf<List<WorldAddonStream>>(emptyList()) }
     var detail by remember { mutableStateOf<WorldAddonDetail?>(null) }
@@ -74,6 +75,7 @@ fun WorldAddonManager(
                 selectedContentAddon = manifest
                 selectedCatalog = null
                 metas = emptyList()
+                catalogMetas = emptyList()
                 selectedMeta = null
                 streams = emptyList()
                 detail = null
@@ -96,7 +98,11 @@ fun WorldAddonManager(
     }
 
     LaunchedEffect(searchQuery, manifest, savedUrls.toList()) {
-        if (searchQuery.isBlank()) return@LaunchedEffect
+        if (searchQuery.isBlank()) {
+            // Restore the selected catalog after a cross-add-on search is cleared.
+            metas = catalogMetas
+            return@LaunchedEffect
+        }
         val activeAddon = manifest
         val sourceUrls = (savedUrls.toList() + listOfNotNull(activeAddon?.baseUrl)).distinct()
         if (sourceUrls.isEmpty()) {
@@ -197,6 +203,7 @@ fun WorldAddonManager(
                         selectedCatalog = catalog
                         selectedContentAddon = addon
                         selectedMeta = null
+                        catalogMetas = emptyList()
                         streams = emptyList()
                         detail = null
                         availableSubtitles = emptyList()
@@ -204,9 +211,15 @@ fun WorldAddonManager(
                         scope.launch {
                             loading = true
                             error = null
-                            try { metas = WorldAddonRepository.loadCatalog(addon, catalog) }
-                            catch (failure: Exception) { error = failure.message ?: "Catalogue indisponible." }
-                            finally { loading = false }
+                            try {
+                                val loadedCatalog = WorldAddonRepository.loadCatalog(addon, catalog)
+                                catalogMetas = loadedCatalog
+                                metas = loadedCatalog
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "Catalogue indisponible."
+                            } finally { loading = false }
                         }
                     }, label = { Text(catalog.name, fontSize = 9.sp) })
                 }
@@ -246,6 +259,8 @@ fun WorldAddonManager(
                                     val declaredSubtitles = loadOptionalWorldSubtitles(episodeAddon, episodeMeta)
                                     availableSubtitles = (declaredSubtitles + streams.flatMap { it.subtitles }).distinctBy { it.url }
                                     selectedSubtitle = null
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
                                 } catch (failure: Exception) {
                                     error = failure.message ?: "Flux de l'épisode indisponibles."
                                 } finally { loading = false }
