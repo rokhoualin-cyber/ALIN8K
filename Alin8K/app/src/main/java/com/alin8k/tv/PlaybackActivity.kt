@@ -363,7 +363,7 @@ class PlaybackActivity : ComponentActivity() {
                                             mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
                                                 queueHeaders.getOrNull(queueIndex).orEmpty()
                                         )
-                                        players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                        players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
                                         players.first().prepare()
                                         players.first().playWhenReady = true
                                         playingTitle = queueTitles.getOrNull(queueIndex) ?: "Contenu suivant"
@@ -522,7 +522,7 @@ class PlaybackActivity : ComponentActivity() {
                                         mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
                                             queueHeaders.getOrNull(queueIndex).orEmpty()
                                     )
-                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
                                     playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne précédente"
@@ -537,7 +537,7 @@ class PlaybackActivity : ComponentActivity() {
                                         mapOf("Accept" to "*/*", "Icy-MetaData" to "1") +
                                             queueHeaders.getOrNull(queueIndex).orEmpty()
                                     )
-                                    players.first().setMediaItem(MediaItem.fromUri(queueUrls[queueIndex]))
+                                    players.first().setMediaItem(buildMediaItem(queueUrls[queueIndex], includeSubtitle = true))
                                     players.first().prepare()
                                     players.first().playWhenReady = true
                                     playingTitle = queueTitles.getOrNull(queueIndex) ?: "Chaîne suivante"
