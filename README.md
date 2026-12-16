@@ -21,5 +21,5 @@ See [ROKHOU_PROJECT.md](ROKHOU_PROJECT.md) for the project identity, compatibili
 - Adult-channel protection is limited to channels classified as adult content; it is separate from Kids Mode.
 - Adult-channel filtering is applied to home/catalog surfaces, favorites, history, recommendations, and library counts.
 - Cloudflare phone-pairing Worker includes session expiry, one-time phone submission tokens, and response security headers with regression tests.
-- The Android QR flow still uses the local-network receiver; online Worker polling is not yet integrated into the Android app.
+- **Online QR transfer is integrated in the Android app** through `RemotePairingClient` and the Cloudflare Worker: the TV creates a short-lived session, polls securely for the phone submission, then saves the received subscription. The older local-network receiver file is legacy code and is not the active flow.
 - The signed release workflow verifies the permanent keystore before producing the release APK.
