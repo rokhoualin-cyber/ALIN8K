@@ -4370,6 +4370,10 @@ fun GamesCenterPage() {
     var memoryMoves by rememberSaveable { mutableIntStateOf(0) }
     var memoryBusy by rememberSaveable { mutableStateOf(false) }
     var matchedCards by rememberSaveable { mutableStateOf(setOf<Int>()) }
+    val gamePrefs = LocalContext.current.getSharedPreferences("rokhou_cinema_game_records", android.content.Context.MODE_PRIVATE)
+    var millionBest by rememberSaveable { mutableIntStateOf(gamePrefs.getInt("million_best", 0)) }
+    var brainBest by rememberSaveable { mutableIntStateOf(gamePrefs.getInt("brain_best", 0)) }
+    var memoryBest by rememberSaveable { mutableIntStateOf(gamePrefs.getInt("memory_best", Int.MAX_VALUE)) }
     val memoryCards = remember(memorySeed) { listOf("🎬", "⚽", "🎵", "🧠", "🎬", "⚽", "🎵", "🧠").shuffled() }
     val scope = rememberCoroutineScope()
     val questions = questionSets[mode] ?: questionSets.getValue("million")
@@ -4399,6 +4403,7 @@ fun GamesCenterPage() {
             "memory" -> {
                 Text("اعثر على الأزواج المتشابهة بأقل عدد من المحاولات.", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text("المحاولات: $memoryMoves • الأزواج: ${matchedCards.size / 2} / 4", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                Text(if (memoryBest == Int.MAX_VALUE) "أفضل نتيجة: لم تسجل بعد" else "أفضل نتيجة: $memoryBest محاولات", color = Muted, fontSize = 11.sp)
                 memoryCards.chunked(4).forEachIndexed { rowIndex, row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEachIndexed { columnIndex, symbol ->
@@ -4433,6 +4438,10 @@ fun GamesCenterPage() {
                     }
                 }
                 if (matchedCards.size == 8) {
+                    if (memoryMoves < memoryBest) {
+                        memoryBest = memoryMoves
+                        gamePrefs.edit().putInt("memory_best", memoryMoves).apply()
+                    }
                     Text("أحسنت! أكملت التحدي في $memoryMoves محاولات.", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
                     Button(onClick = { restart("memory") }) { Text("إعادة اللعب") }
                 }
@@ -4442,7 +4451,9 @@ fun GamesCenterPage() {
                     color = Muted, fontSize = 11.sp)
                 if (index >= questions.size) {
                     Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(48.dp))
+                    val bestScore = if (mode == "million") millionBest else brainBest
                     Text("نتيجتك: $score من ${questions.size}", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("أفضل نتيجة: $bestScore من ${questions.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.SemiBold)
                     Text(if (score == questions.size) "ممتاز! نتيجة كاملة." else "واصل التدريب وحاول تحسين نتيجتك.", color = Muted)
                     Button(onClick = { restart() }) { Text("إعادة اللعب") }
                 } else {
@@ -4471,7 +4482,20 @@ fun GamesCenterPage() {
                     if (answer >= 0) {
                         Text(if (answer == questions[index].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[index].second[questions[index].third]}",
                             color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                        Button(onClick = { index++; answer = -1; fiftyFiftyUsed = false }) {
+                        Button(onClick = {
+                            if (index == questions.lastIndex) {
+                                if (mode == "million" && score > millionBest) {
+                                    millionBest = score
+                                    gamePrefs.edit().putInt("million_best", score).apply()
+                                } else if (mode == "brain" && score > brainBest) {
+                                    brainBest = score
+                                    gamePrefs.edit().putInt("brain_best", score).apply()
+                                }
+                            }
+                            index++
+                            answer = -1
+                            fiftyFiftyUsed = false
+                        }) {
                             Text(if (index == questions.lastIndex) "عرض النتيجة" else "السؤال التالي")
                         }
                     }
