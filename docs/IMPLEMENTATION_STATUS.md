@@ -40,3 +40,14 @@ Last updated: 2026-12-06 — release build #396
 The GitHub Actions workflow runs on pushes to main and can also be started manually. A release APK is published only after Android lint and signed assembly succeed; unit tests run when test sources are present.
 
 A successful CI build does not prove installation, launch stability, provider playback, remote navigation or certification on every TV/box/phone. Those require real-device testing. The current #396 release includes the Arabic catalogue search fix, streaming Xtream movie catalogue loading, and five passing catalogue regression tests. Source review also confirms per-profile encrypted subscription stores and a live ESPN-backed football Sport Center; these had been incorrectly listed as pending in earlier status notes. A user-reported app-closing issue remains open until reproduced and validated on the affected device. Lint currently reports non-blocking compatibility/deprecation and dependency-update warnings; these were not treated as build errors.
+
+
+## Independent expansion branch — validation pending
+
+The branch `feature/rokhou-cinema-expansion` contains the following source changes, kept inside the active `Alin8K/` Android project:
+
+- Sport Center now uses sport-specific ESPN endpoint paths and adds NBA, WNBA, MLB, NFL and NHL alongside the existing seven football competitions. Availability depends on the public ESPN endpoints and each competition's returned data.
+- Games & Entertainment now includes a 10-question Millionaire-style quiz with a 50/50 helper, a separate logic-riddle quiz, and a local memory-pairs game. All are offline/local and remote-friendly.
+- No other repository's source files, package IDs, subscription data, credentials or databases were copied.
+
+These changes are **not yet marked release-ready**. The feature branch must pass Android lint, unit tests and debug APK assembly; TV/remote and phone behavior still require real-device validation. Do not treat the main-branch release APK as containing these changes until the branch is reviewed and merged.
