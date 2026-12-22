@@ -4335,39 +4335,174 @@ fun LibraryHubPage(favoritesCount: Int, recentCount: Int, onOpenFavorites: () ->
 
 @Composable
 fun GamesCenterPage() {
-    val questions = listOf(
-        Triple("ما هو الكوكب الأحمر؟", listOf("الزهرة", "المريخ", "المشتري"), 1),
-        Triple("كم عدد ألوان قوس قزح؟", listOf("خمسة", "ستة", "سبعة"), 2),
-        Triple("ما عاصمة الجزائر؟", listOf("وهران", "قسنطينة", "الجزائر"), 2),
-        Triple("ما الحيوان المعروف بسفينة الصحراء؟", listOf("الحصان", "الجمل", "الغزال"), 1),
-        Triple("كم دقيقة في الساعة؟", listOf("30", "60", "90"), 1)
-    )
+    val questionSets = remember {
+        mapOf(
+            "million" to listOf(
+                Triple("ما عاصمة الجزائر؟", listOf("وهران", "قسنطينة", "الجزائر", "عنابة"), 2),
+                Triple("ما هو الكوكب الأحمر؟", listOf("الزهرة", "المريخ", "المشتري", "زحل"), 1),
+                Triple("كم عدد ألوان قوس قزح؟", listOf("خمسة", "ستة", "سبعة", "ثمانية"), 2),
+                Triple("ما أكبر محيط في العالم؟", listOf("الأطلسي", "الهندي", "المتجمد", "الهادئ"), 3),
+                Triple("كم ضلعاً للمثلث؟", listOf("ثلاثة", "أربعة", "خمسة", "ستة"), 0),
+                Triple("ما اللغة الرسمية في البرازيل؟", listOf("الإسبانية", "البرتغالية", "الفرنسية", "الإنجليزية"), 1),
+                Triple("ما العنصر الذي رمزه O؟", listOf("الذهب", "الهيدروجين", "الأكسجين", "الحديد"), 2),
+                Triple("في أي قارة تقع مصر؟", listOf("آسيا فقط", "أوروبا", "أفريقيا", "أمريكا"), 2),
+                Triple("كم دقيقة في ساعتين؟", listOf("60", "90", "100", "120"), 3),
+                Triple("من كتب رواية البؤساء؟", listOf("فيكتور هوغو", "شكسبير", "نجيب محفوظ", "تولستوي"), 0)
+            ),
+            "brain" to listOf(
+                Triple("ما العدد التالي: 2، 4، 8، 16، ؟", listOf("18", "24", "32", "30"), 2),
+                Triple("شيء كلما أخذت منه كبر، ما هو؟", listOf("الحفرة", "العمر", "الظل", "البحر"), 0),
+                Triple("أيهما أثقل: كيلو حديد أم كيلو قطن؟", listOf("الحديد", "القطن", "متساويان", "حسب الحجم"), 2),
+                Triple("إذا كان اليوم الاثنين، فما اليوم بعد 10 أيام؟", listOf("الأربعاء", "الخميس", "الجمعة", "السبت"), 1),
+                Triple("لدى أحمد 3 إخوة، ولكل أخ أخت واحدة. كم عدد الأبناء؟", listOf("4", "5", "6", "7"), 1),
+                Triple("ما العدد الناقص: 1، 1، 2، 3، 5، ؟", listOf("6", "7", "8", "10"), 2)
+            )
+        )
+    }
+    var mode by rememberSaveable { mutableStateOf("million") }
     var index by rememberSaveable { mutableIntStateOf(0) }
     var score by rememberSaveable { mutableIntStateOf(0) }
     var answer by rememberSaveable { mutableIntStateOf(-1) }
+    var fiftyFiftyUsed by rememberSaveable { mutableStateOf(false) }
+    var memorySeed by rememberSaveable { mutableIntStateOf(0) }
+    var memoryFirst by rememberSaveable { mutableIntStateOf(-1) }
+    var memorySecond by rememberSaveable { mutableIntStateOf(-1) }
+    var memoryMoves by rememberSaveable { mutableIntStateOf(0) }
+    var memoryBusy by rememberSaveable { mutableStateOf(false) }
+    var matchedCards by rememberSaveable { mutableStateOf(setOf<Int>()) }
+    val gamePrefs = LocalContext.current.getSharedPreferences("rokhou_cinema_game_records", android.content.Context.MODE_PRIVATE)
+    var millionBest by rememberSaveable { mutableIntStateOf(gamePrefs.getInt("million_best", 0)) }
+    var brainBest by rememberSaveable { mutableIntStateOf(gamePrefs.getInt("brain_best", 0)) }
+    var memoryBest by rememberSaveable { mutableIntStateOf(gamePrefs.getInt("memory_best", Int.MAX_VALUE)) }
+    val memoryCards = remember(memorySeed) { listOf("🎬", "⚽", "🎵", "🧠", "🎬", "⚽", "🎵", "🧠").shuffled() }
+    val scope = rememberCoroutineScope()
+    val questions = questionSets[mode] ?: questionSets.getValue("million")
+    fun restart(nextMode: String = mode) {
+        mode = nextMode
+        index = 0
+        score = 0
+        answer = -1
+        fiftyFiftyUsed = false
+        memoryFirst = -1
+        memorySecond = -1
+        memoryMoves = 0
+        memoryBusy = false
+        matchedCards = emptySet()
+        memorySeed++
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Text("JEUX & DIVERTISSEMENT", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text("تحدّي المعلومات", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text("مسابقة ثقافية خفيفة تعمل محلياً ويمكن لعبها بالريموت.", color = Muted, fontSize = 12.sp)
-        if (index >= questions.size) {
-            Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(48.dp))
-            Text("نتيجتك: $score من ${questions.size}", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Button(onClick = { index = 0; score = 0; answer = -1 }) { Text("إعادة اللعب") }
-        } else {
-            Text("السؤال ${index + 1} من ${questions.size} • النقاط: $score", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-            Text(questions[index].first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            questions[index].second.forEachIndexed { i, option ->
-                val correct = questions[index].third == i
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (answer >= 0 && correct) Color(0xFF174B3A) else if (answer == i) Color(0xFF4B2631) else Panel).clickable(enabled = answer < 0) { answer = i; if (correct) score++ }.focusable().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(option, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    if (answer >= 0 && correct) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF7EE0B0))
+        Text("ألعاب وتحديات ذهنية", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("ألعاب محلية تعمل دون حساب أو اتصال، ومناسبة للتحكم بالريموت.", color = Muted, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FilterChip(selected = mode == "million", onClick = { restart("million") }, label = { Text("من سيربح المليون") })
+            FilterChip(selected = mode == "brain", onClick = { restart("brain") }, label = { Text("ألغاز الذكاء") })
+            FilterChip(selected = mode == "memory", onClick = { restart("memory") }, label = { Text("لعبة الذاكرة") })
+        }
+        when (mode) {
+            "memory" -> {
+                Text("اعثر على الأزواج المتشابهة بأقل عدد من المحاولات.", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("المحاولات: $memoryMoves • الأزواج: ${matchedCards.size / 2} / 4", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                Text(if (memoryBest == Int.MAX_VALUE) "أفضل نتيجة: لم تسجل بعد" else "أفضل نتيجة: $memoryBest محاولات", color = Muted, fontSize = 11.sp)
+                memoryCards.chunked(4).forEachIndexed { rowIndex, row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEachIndexed { columnIndex, symbol ->
+                            val cardIndex = rowIndex * 4 + columnIndex
+                            val revealed = cardIndex in matchedCards || cardIndex == memoryFirst || cardIndex == memorySecond
+                            Button(
+                                onClick = {
+                                    if (!memoryBusy && cardIndex !in matchedCards && cardIndex != memoryFirst && matchedCards.size < 8) {
+                                        if (memoryFirst < 0) memoryFirst = cardIndex
+                                        else {
+                                            memorySecond = cardIndex
+                                            memoryMoves++
+                                            memoryBusy = true
+                                            scope.launch {
+                                                delay(650)
+                                                if (memoryCards[memoryFirst] == memoryCards[memorySecond]) {
+                                                    matchedCards = matchedCards + memoryFirst + memorySecond
+                                                }
+                                                memoryFirst = -1
+                                                memorySecond = -1
+                                                memoryBusy = false
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).height(66.dp),
+                                enabled = cardIndex !in matchedCards && !memoryBusy
+                            ) {
+                                Text(if (revealed) symbol else "؟", fontSize = 23.sp)
+                            }
+                        }
+                    }
+                }
+                if (matchedCards.size == 8) {
+                    if (memoryMoves < memoryBest) {
+                        memoryBest = memoryMoves
+                        gamePrefs.edit().putInt("memory_best", memoryMoves).apply()
+                    }
+                    Text("أحسنت! أكملت التحدي في $memoryMoves محاولات.", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                    Button(onClick = { restart("memory") }) { Text("إعادة اللعب") }
                 }
             }
-            if (answer >= 0) {
-                Text(if (answer == questions[index].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[index].second[questions[index].third]}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
-                Button(onClick = { index++; answer = -1 }) { Text(if (index == questions.lastIndex) "عرض النتيجة" else "السؤال التالي") }
+            else -> {
+                Text(if (mode == "million") "تدرّج في 10 أسئلة واربح نقاطاً أكثر مع كل إجابة صحيحة." else "اختبر سرعة التفكير والمنطق في ألغاز قصيرة.",
+                    color = Muted, fontSize = 11.sp)
+                if (index >= questions.size) {
+                    Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(48.dp))
+                    val bestScore = if (mode == "million") millionBest else brainBest
+                    Text("نتيجتك: $score من ${questions.size}", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("أفضل نتيجة: $bestScore من ${questions.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.SemiBold)
+                    Text(if (score == questions.size) "ممتاز! نتيجة كاملة." else "واصل التدريب وحاول تحسين نتيجتك.", color = Muted)
+                    Button(onClick = { restart() }) { Text("إعادة اللعب") }
+                } else {
+                    Text("السؤال ${index + 1} من ${questions.size} • النقاط: $score", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                    if (mode == "million" && !fiftyFiftyUsed && answer < 0) {
+                        OutlinedButton(onClick = { fiftyFiftyUsed = true }) { Text("مساعدة 50 / 50") }
+                    }
+                    Text(questions[index].first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    val visibleOptions = if (mode == "million" && fiftyFiftyUsed && answer < 0)
+                        questions[index].second.indices.filter { it == questions[index].third || it == (questions[index].third + 1) % 4 }
+                    else questions[index].second.indices.toList()
+                    visibleOptions.forEach { optionIndex ->
+                        val option = questions[index].second[optionIndex]
+                        val correct = questions[index].third == optionIndex
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .background(if (answer >= 0 && correct) Color(0xFF174B3A) else if (answer == optionIndex) Color(0xFF4B2631) else Panel)
+                                .clickable(enabled = answer < 0) { answer = optionIndex; if (correct) score++ }
+                                .focusable().padding(15.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("${'A' + optionIndex}.  $option", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            if (answer >= 0 && correct) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF7EE0B0))
+                        }
+                    }
+                    if (answer >= 0) {
+                        Text(if (answer == questions[index].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[index].second[questions[index].third]}",
+                            color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                        Button(onClick = {
+                            if (index == questions.lastIndex) {
+                                if (mode == "million" && score > millionBest) {
+                                    millionBest = score
+                                    gamePrefs.edit().putInt("million_best", score).apply()
+                                } else if (mode == "brain" && score > brainBest) {
+                                    brainBest = score
+                                    gamePrefs.edit().putInt("brain_best", score).apply()
+                                }
+                            }
+                            index++
+                            answer = -1
+                            fiftyFiftyUsed = false
+                        }) {
+                            Text(if (index == questions.lastIndex) "عرض النتيجة" else "السؤال التالي")
+                        }
+                    }
+                }
             }
         }
+        Text("الألعاب تعمل محلياً ولا تستخدم رهانات أو مشتريات أو نقاطاً مدفوعة.", color = Muted, fontSize = 10.sp)
     }
 }
 
