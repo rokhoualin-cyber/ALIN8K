@@ -36,7 +36,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class SportsLeague(val name: String, val country: String, val code: String, val logo: String, val hero: String)
+data class SportsLeague(val name: String, val country: String, val code: String, val logo: String, val hero: String, val sportPath: String = "soccer")
 data class SportsMatch(
     val id: String, val home: String, val away: String, val homeLogo: String?, val awayLogo: String?,
     val homeScore: String?, val awayScore: String?, val kickoff: String, val status: String, val state: String
@@ -45,7 +45,7 @@ data class SportsStanding(val position: String, val team: String, val logo: Stri
 
 object SportsRepository {
     suspend fun matches(league: SportsLeague): List<SportsMatch> = withContext(Dispatchers.IO) {
-        val root = request("https://site.api.espn.com/apis/site/v2/sports/soccer/${league.code}/scoreboard")
+        val root = request("https://site.api.espn.com/apis/site/v2/sports/${league.sportPath}/${league.code}/scoreboard")
         val events = root.optJSONArray("events") ?: return@withContext emptyList()
         buildList {
             for (i in 0 until events.length()) {
@@ -78,7 +78,7 @@ object SportsRepository {
     }
 
     suspend fun standings(league: SportsLeague): List<SportsStanding> = withContext(Dispatchers.IO) {
-        val root = request("https://site.api.espn.com/apis/v2/sports/soccer/${league.code}/standings")
+        val root = request("https://site.api.espn.com/apis/v2/sports/${league.sportPath}/${league.code}/standings")
         val result = mutableListOf<SportsStanding>()
         fun collect(node: JSONObject) {
             val entries = node.optJSONObject("standings")?.optJSONArray("entries")
@@ -133,7 +133,12 @@ private val sportLeagues = listOf(
     SportsLeague("Bundesliga", "Germany", "ger.1", "https://a.espncdn.com/i/leaguelogos/soccer/500/10.png", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1800&q=85"),
     SportsLeague("Ligue 1", "France", "fra.1", "https://a.espncdn.com/i/leaguelogos/soccer/500/9.png", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1800&q=85"),
     SportsLeague("UEFA Champions League", "Europe", "uefa.champions", "https://a.espncdn.com/i/leaguelogos/soccer/500/2.png", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1800&q=85"),
-    SportsLeague("Saudi Pro League", "Saudi Arabia", "ksa.1", "https://a.espncdn.com/i/leaguelogos/soccer/500/4505.png", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1800&q=85")
+    SportsLeague("Saudi Pro League", "Saudi Arabia", "ksa.1", "https://a.espncdn.com/i/leaguelogos/soccer/500/4505.png", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1800&q=85"),
+    SportsLeague("NBA", "United States", "nba", "", "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=1800&q=85", "basketball"),
+    SportsLeague("WNBA", "United States", "wnba", "", "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=1800&q=85", "basketball"),
+    SportsLeague("MLB", "United States", "mlb", "", "https://images.unsplash.com/photo-1508344928928-7165b0d6f5f2?auto=format&fit=crop&w=1800&q=85", "baseball"),
+    SportsLeague("NFL", "United States", "nfl", "", "https://images.unsplash.com/photo-1504016798967-59a258e9386d?auto=format&fit=crop&w=1800&q=85", "football"),
+    SportsLeague("NHL", "North America", "nhl", "", "https://images.unsplash.com/photo-1580748141549-71748dbe0c58?auto=format&fit=crop&w=1800&q=85", "hockey")
 )
 
 @Composable
@@ -211,7 +216,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                 }
             }
             item {
-                Text("Football  •  ${sportLeagues.size} compétitions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Sports • ${sportLeagues.size} compétitions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(sportLeagues, key = { it.code }) { league ->
