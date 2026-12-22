@@ -18,8 +18,8 @@ Last updated: 2026-12-06 — release build #396
 | Profiles and Kids Mode | Up to five profiles; separate encrypted subscriptions, favorites, history, VOD progress, appearance and profile-specific content locks; PIN protection, adult-content filtering and daily app-foreground-use counter with parent-PIN override | Release CI build #396 passed; five catalogue regression tests pass; device tests pending; counter is app-foreground time, not device-wide screen time |
 | Library and discovery | Profile-aware favorites/history, local catalogue search and history-based recommendations | Release CI build #395 passed; catalogue/profile tests pending |
 | Music and documentaries | Catalogue-driven destinations and M3U audio/radio classification | Release CI build #395 passed; provider playlist tests pending |
-| Games | Local remote-friendly quiz with scoring and replay | Release CI build #395 passed; TV remote test pending |
-| Sports Center | Live football fixtures, scores, match states and standings from ESPN public scoreboard/standings endpoints; seven league selections; automatic refresh every 60 seconds for matches and every five minutes for standings; separate local channel/EPG reminders | Release CI build #396 passed; live provider availability and TV/device notification tests pending |
+| Games | Millionaire-style 10-question quiz with 50/50 help, logic-riddle quiz and memory-pairs game; local/offline and remote-friendly | Feature branch CI run #728 passed; TV remote test pending |
+| Sports Center | ESPN scoreboard/standings integration for seven football competitions plus NBA, WNBA, MLB, NFL and NHL; automatic refresh every 60 seconds for matches and every five minutes for standings; separate local channel/EPG reminders | Release CI build #396 passed; live provider availability and TV/device notification tests pending |
 | Build checks | Android lint, five focused JUnit regression tests and signed release assembly | Build #396: lintRelease passed, testReleaseUnitTest executed successfully, assembleRelease passed, signed APK artifact uploaded and GitHub Release asset published. |
 
 ## Not yet complete — do not advertise as working
