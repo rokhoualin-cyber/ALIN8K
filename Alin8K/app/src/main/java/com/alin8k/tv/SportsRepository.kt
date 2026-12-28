@@ -143,7 +143,7 @@ private val sportLeagues = listOf(
 
 @Composable
 fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay: (TvChannel) -> Unit) {
-    val accent = Color(0xFF35C9F4)
+    val accent = Color(0xFF50D9D0)
     var selectedLeague by remember { mutableStateOf(sportLeagues.first()) }
     var selectedTab by remember { mutableStateOf("Matchs") }
     var matches by remember(selectedLeague) { mutableStateOf<List<SportsMatch>>(emptyList()) }
@@ -185,11 +185,11 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
             delay(if (selectedTab == "Classement") 300_000L else 60_000L)
         }
     }
-    Box(Modifier.fillMaxSize().background(Color(0xFF061525))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF122E35))) {
         AsyncImage(model = selectedLeague.hero, contentDescription = null,
             modifier = Modifier.fillMaxWidth().height(310.dp), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to Color(0xAA061525), .35f to Color(0xDD061525), 1f to Color(0xFF061525))))
+            0f to Color(0xAA122E35), .35f to Color(0xDD122E35), 1f to Color(0xFF122E35))))
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 26.dp, end = 26.dp, top = 12.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(19.dp)) {
             item {
@@ -203,7 +203,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.width(112.dp).clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xAA0C2940)).padding(13.dp)) {
+                            .background(Color(0xAA14353D)).padding(13.dp)) {
                         AsyncImage(model = selectedLeague.logo, contentDescription = selectedLeague.name,
                             modifier = Modifier.size(64.dp), contentScale = ContentScale.Fit)
                         Text("LEAGUE", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -222,7 +222,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                     items(sportLeagues, key = { it.code }) { league ->
                         var focused by remember(league.code) { mutableStateOf(false) }
                         Row(Modifier.width(224.dp).height(88.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (selectedLeague.code == league.code) Color(0xCC16476A) else Color(0xAA102B42))
+                            .background(if (selectedLeague.code == league.code) Color(0xCC2F616A) else Color(0xAA2F616A))
                             .border(if (focused || selectedLeague.code == league.code) 2.dp else 1.dp,
                                 if (focused || selectedLeague.code == league.code) accent else Color.White.copy(alpha = .22f),
                                 RoundedCornerShape(14.dp))
@@ -250,7 +250,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
             }
             if (selectedTab != "Classement") {
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = accent) }
-                error?.let { message -> item { Text("Données indisponibles : $message", color = Color(0xFFFFB4AB), fontSize = 12.sp) } }
+                error?.let { message -> item { Text("Données indisponibles : $message", color = Color(0xFFF29F92), fontSize = 12.sp) } }
                 if (!loading && error == null && visibleMatches.isEmpty()) item {
                     val emptyMessage = when (selectedTab) {
                         "En direct" -> "لا توجد مباريات مباشرة في هذه اللحظة لهذه المنافسة."
@@ -262,8 +262,8 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                 items(visibleMatches, key = { it.id }) { match ->
                     val live = match.state == "in"
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-                        .background(Color(0xCC10283D)).border(1.dp,
-                            if (live) Color(0xFFFF626C) else Color.White.copy(alpha = .16f), RoundedCornerShape(15.dp))
+                        .background(Color(0xCC2F616A)).border(1.dp,
+                            if (live) Color(0xFFEE8879) else Color.White.copy(alpha = .16f), RoundedCornerShape(15.dp))
                         .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -276,7 +276,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                                 Text("${match.homeScore}  -  ${match.awayScore}", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
                             else Text(match.kickoff, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text(if (live) "● EN DIRECT  ${match.status}" else match.status,
-                                color = if (live) Color(0xFFFF737B) else Color.White.copy(alpha = .65f),
+                                color = if (live) Color(0xFFF09587) else Color.White.copy(alpha = .65f),
                                 fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -292,7 +292,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                     Text("Le classement n’est pas disponible pour cette compétition actuellement.", color = Color.White.copy(alpha = .7f), fontSize = 12.sp)
                 }
                 items(standings, key = { it.position + it.team }) { row ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC10283D))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xCC2F616A))
                         .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.position, color = accent, modifier = Modifier.width(28.dp), fontWeight = FontWeight.Bold)
                         AsyncImage(model = row.logo, contentDescription = null, modifier = Modifier.size(25.dp))
@@ -307,7 +307,7 @@ fun SportsPage(channels: List<TvChannel>, onRefreshChannels: () -> Unit, onPlay:
                     Text("Chaînes sportives de votre abonnement", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(sportChannels, key = { it.url }) { channel ->
-                            Column(Modifier.width(125.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC10283D))
+                            Column(Modifier.width(125.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC2F616A))
                                 .clickable { onPlay(channel) }.focusable().padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 AsyncImage(model = channel.logo, contentDescription = null, modifier = Modifier.size(44.dp))

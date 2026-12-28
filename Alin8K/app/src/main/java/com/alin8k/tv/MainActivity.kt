@@ -84,12 +84,17 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
-private val Background = Color(0xFF070817)
-private val Panel = Color(0xFF11132A)
-private val Blue = Color(0xFF16C8FF)
-private val Purple = Color(0xFF9A4DFF)
-private val Pink = Color(0xFFFF3D9A)
-private val Muted = Color(0xFF9DA6C8)
+private val Background = Color(0xFF06131A)
+private val Panel = Color(0xFF0B2A30)
+private val Blue = Color(0xFF5FE3D4)
+private val Purple = Color(0xFFFF9D86)
+private val Pink = Color(0xFFF2705B)
+private val Muted = Color(0xFF9FB8BC)
+private val Panel = Color(0xFF14353D)
+private val Blue = Color(0xFF3BDCD2)
+private val Purple = Color(0xFF6AD5DC)
+private val Pink = Color(0xFFE47766)
+private val Muted = Color(0xFF86C6CB)
 
 internal fun normalizeCountryText(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
@@ -197,40 +202,40 @@ private val cinemaBackgrounds = listOf(
 )
 private val themeNames = listOf("GOLDEN CINEMA", "OCEAN BLUE", "ROYAL PURPLE", "EMERALD", "RUBY RED")
 private fun themeAccent(theme: String) = when (theme) {
-    "GOLDEN CINEMA" -> Color(0xFFE9BE68)
-    "OCEAN BLUE" -> Color(0xFF35C8F2)
-    "ROYAL PURPLE" -> Color(0xFFC19AFF)
-    "EMERALD" -> Color(0xFF55D6A0)
-    "RUBY RED" -> Color(0xFFFF7185)
-    "PLATINUM" -> Color(0xFFD7E0EA)
-    else -> Color(0xFFE9BE68)
+    "GOLDEN CINEMA" -> Color(0xFF5FE3D4)
+    "OCEAN BLUE" -> Color(0xFF8FE3C8)
+    "ROYAL PURPLE" -> Color(0xFFFF9D86)
+    "EMERALD" -> Color(0xFF3FC9B0)
+    "RUBY RED" -> Color(0xFFF2705B)
+    "PLATINUM" -> Color(0xFFF2EBDD)
+    else -> Color(0xFF5FE3D4)
 }
 private fun themeSecondary(theme: String) = when (theme) {
-    "GOLDEN CINEMA" -> Color(0xFFB87936)
-    "OCEAN BLUE" -> Color(0xFF176D9A)
-    "ROYAL PURPLE" -> Color(0xFF7044B5)
-    "EMERALD" -> Color(0xFF176D59)
-    "RUBY RED" -> Color(0xFF9C294B)
-    "PLATINUM" -> Color(0xFF68788C)
-    else -> Color(0xFFB87936)
+    "GOLDEN CINEMA" -> Color(0xFF14616A)
+    "OCEAN BLUE" -> Color(0xFF0E5A66)
+    "ROYAL PURPLE" -> Color(0xFFB24A38)
+    "EMERALD" -> Color(0xFF1C8E76)
+    "RUBY RED" -> Color(0xFF9E3F36)
+    "PLATINUM" -> Color(0xFF6E858C)
+    else -> Color(0xFF14616A)
 }
 private fun themeBackground(theme: String) = when (theme) {
-    "GOLDEN CINEMA" -> listOf(Color(0xFF100D0A), Color(0xFF352316), Color(0xFF17121B), Color(0xFF07080D))
-    "OCEAN BLUE" -> listOf(Color(0xFF041522), Color(0xFF07506A), Color(0xFF102E4D), Color(0xFF030B15))
-    "ROYAL PURPLE" -> listOf(Color(0xFF10091F), Color(0xFF39205F), Color(0xFF21143C), Color(0xFF080711))
-    "EMERALD" -> listOf(Color(0xFF061711), Color(0xFF124B3C), Color(0xFF102B27), Color(0xFF050D0B))
-    "RUBY RED" -> listOf(Color(0xFF1A080D), Color(0xFF5A1C2B), Color(0xFF2B111E), Color(0xFF0B070C))
-    "PLATINUM" -> listOf(Color(0xFF0D131B), Color(0xFF354354), Color(0xFF202B39), Color(0xFF080B10))
-    else -> listOf(Color(0xFF100D0A), Color(0xFF352316), Color(0xFF17121B), Color(0xFF07080D))
+    "GOLDEN CINEMA" -> listOf(Color(0xFF06131A), Color(0xFF0E3A44), Color(0xFF082028), Color(0xFF040B10))
+    "OCEAN BLUE" -> listOf(Color(0xFF04141C), Color(0xFF0B3A48), Color(0xFF0B2430), Color(0xFF030C12))
+    "ROYAL PURPLE" -> listOf(Color(0xFF0B1520), Color(0xFF3A1E22), Color(0xFF1E1218), Color(0xFF050A10))
+    "EMERALD" -> listOf(Color(0xFF061714), Color(0xFF12443E), Color(0xFF0C2624), Color(0xFF040C0C))
+    "RUBY RED" -> listOf(Color(0xFF180B0D), Color(0xFF4A1C1A), Color(0xFF24100F), Color(0xFF080404))
+    "PLATINUM" -> listOf(Color(0xFF0D151B), Color(0xFF2E3B42), Color(0xFF1B262C), Color(0xFF070B0F))
+    else -> listOf(Color(0xFF06131A), Color(0xFF0E3A44), Color(0xFF082028), Color(0xFF040B10))
 }
 private fun themeSurface(theme: String) = when (theme) {
-    "GOLDEN CINEMA" -> Color(0xFF211A15)
-    "OCEAN BLUE" -> Color(0xFF0B2635)
-    "ROYAL PURPLE" -> Color(0xFF211735)
-    "EMERALD" -> Color(0xFF102A23)
-    "RUBY RED" -> Color(0xFF30141E)
-    "PLATINUM" -> Color(0xFF1B2531)
-    else -> Color(0xFF211A15)
+    "GOLDEN CINEMA" -> Color(0xFF0B252C)
+    "OCEAN BLUE" -> Color(0xFF0A2A33)
+    "ROYAL PURPLE" -> Color(0xFF2A1B1E)
+    "EMERALD" -> Color(0xFF0C2C28)
+    "RUBY RED" -> Color(0xFF2A1513)
+    "PLATINUM" -> Color(0xFF1A242A)
+    else -> Color(0xFF0B252C)
 }
 
 private data class HomeCatalog(
@@ -285,46 +290,60 @@ private fun ROKHOUSplash(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         content()
         if (visible) {
-            Box(Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color(0xFF07121E), Color(0xFF101B28), Color(0xFF070D16)))
-            ), contentAlignment = Alignment.Center) {
-                // A refined private-theatre atmosphere behind the animated identity.
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Box(Modifier.fillMaxHeight().width(34.dp).background(
-                        Brush.horizontalGradient(listOf(Color(0xFF5A4328), Color(0xFF17202A), Color.Transparent))
-                    ))
-                    Box(Modifier.fillMaxHeight().width(34.dp).background(
-                        Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF17202A), Color(0xFF5A4328)))
-                    ))
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally,
+            Box(Modifier.fillMaxSize().background(Color(0xFF06131A))) {
+                // Perle du Nil: the lotus-pearl emblem floats over a moonlit Nile scene.
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.nile_splash),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(listOf(Color(0x2606131A), Color(0x7306131A), Color(0xF206131A)))
+                ))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.graphicsLayer {
-                        alpha = if (entered) 1f else 0f
-                        scaleX = if (entered) 1f else 0.82f
-                        scaleY = if (entered) 1f else 0.82f
-                    }) {
-                    Image(
-                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = "Emblème ROKHOU CINEMA",
-                        modifier = Modifier.size(142.dp).graphicsLayer {
-                            rotationZ = orbit
-                            alpha = shimmer
-                            shadowElevation = 18.dp.toPx()
-                        },
-                        contentScale = ContentScale.Fit
-                    )
-                    Text("ROKHOU", color = Color(0xFFE7D2A6),
-                        fontSize = 30.sp, fontWeight = FontWeight.Light,
-                        letterSpacing = 5.sp,
-                        modifier = Modifier.graphicsLayer { alpha = shimmer })
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(34.dp).height(1.dp).background(Color(0xFFB99A68)))
-                        Text("C I N E M A", color = Color(0xFFC5B18E),
-                            fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp)
-                        Box(Modifier.width(34.dp).height(1.dp).background(Color(0xFFB99A68)))
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
+                        .graphicsLayer {
+                            alpha = if (entered) 1f else 0f
+                            scaleX = if (entered) 1f else 0.82f
+                            scaleY = if (entered) 1f else 0.82f
+                        }
+                ) {
+                    Box(
+                        Modifier.size(156.dp).clip(CircleShape).background(Color(0xCC06131A))
+                            .border(1.dp, Color(0x665FE3D4), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+                            contentDescription = "Emblème ROKHOU PERLE DU NIL",
+                            modifier = Modifier.size(142.dp).graphicsLayer {
+                                rotationZ = orbit
+                                alpha = shimmer
+                                shadowElevation = 18.dp.toPx()
+                            },
+                            contentScale = ContentScale.Fit
+                        )
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(34.dp).height(1.dp).background(Color(0xFF5FE3D4)))
+                        Text("ROKHOU", color = Color(0xFFFCF8F0),
+                            fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = 5.sp,
+                            modifier = Modifier.graphicsLayer { alpha = shimmer })
+                        Box(Modifier.width(34.dp).height(1.dp).background(Color(0xFF5FE3D4)))
+                    }
+                    Text("P E R L E   D U   N I L", color = Color(0xFF5FE3D4),
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(30.dp).height(1.dp).background(Color(0xFFF2705B)))
+                        Text("C I N E M A  •  8 K  S T R E A M I N G", color = Color(0xFFF2EBDD),
+                            fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.6.sp)
+                        Box(Modifier.width(30.dp).height(1.dp).background(Color(0xFFF2705B)))
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text("لؤلؤة النيل • سينما فاخرة", color = Color(0xFFF4C7A1), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -1043,7 +1062,7 @@ fun Alin8KApp() {
                 Spacer(Modifier.width(12.dp))
                 Button(
                     onClick = { openSection("Paramètres"); showAdd = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeAccent(selectedTheme), contentColor = Color(0xFF111111)),
+                    colors = ButtonDefaults.buttonColors(containerColor = themeAccent(selectedTheme), contentColor = Color(0xFF0A181D)),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -1055,7 +1074,7 @@ fun Alin8KApp() {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val visualSection = if (selected == "Coran" && quranSection != null) quranSection!! else selected
                 Column(Modifier.fillMaxSize().then(if (selected == "Accueil") Modifier else Modifier.background(
-                    Brush.verticalGradient(listOf(Color(0x55050A16), Color(0x22050A16), Color(0x66050A16)))
+                    Brush.verticalGradient(listOf(Color(0x5509181E), Color(0x2209181E), Color(0x6609181E)))
                 )).then(when (selected) {
                     "Accueil" -> Modifier
                     "TV en direct" -> Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -1352,19 +1371,19 @@ fun Alin8KApp() {
                         val active = selected == name
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                                .background(if (active) Color(0x3338BDF8) else Color.Transparent)
+                                .background(if (active) Color(0x3353DDD4) else Color.Transparent)
                                 .clickable { navigateToSection(name) }.focusable()
                                 .padding(horizontal = 3.dp, vertical = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
                             Text(localizedSectionName(name, selectedLanguage),
-                                color = if (active) Color(0xFF55CCFF) else Color.White.copy(alpha = .82f),
+                                color = if (active) Color(0xFF6CE5DD) else Color.White.copy(alpha = .82f),
                                 fontSize = 8.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1)
                             if (active) {
                                 Box(Modifier.width(24.dp).height(2.dp)
-                                    .background(Color(0xFF38BDF8), RoundedCornerShape(2.dp)))
+                                    .background(Color(0xFF53DDD4), RoundedCornerShape(2.dp)))
                             }
                         }
                     }
@@ -1391,18 +1410,18 @@ fun Alin8KApp() {
                 AsyncImage(model = cinemaBackgrounds[screensaverBackgroundIndex].url, contentDescription = null,
                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    listOf(Color(0xAA020611), Color(0x33020611), Color(0xCC020611))
+                    listOf(Color(0xAA09181E), Color(0x3309181E), Color(0xCC09181E))
                 )))
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("ROKHOU CINEMA", color = Color(0xFFE9BE68), fontSize = 15.sp,
+                    Text("ROKHOU CINEMA", color = Color(0xFF7CDFD0), fontSize = 15.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                     Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(screensaverNow)),
                         color = Color.White, fontSize = 104.sp, fontWeight = FontWeight.Black,
                         letterSpacing = 2.sp)
                     Text(SimpleDateFormat("EEEE  •  dd MMMM yyyy", Locale.getDefault()).format(Date(screensaverNow)),
                         color = Color.White.copy(alpha = .85f), fontSize = 17.sp)
-                    Text("اضغط أي زر للعودة", color = Color(0xFFE9BE68), fontSize = 12.sp)
+                    Text("اضغط أي زر للعودة", color = Color(0xFF7CDFD0), fontSize = 12.sp)
                 }
             }
         }
@@ -1437,7 +1456,7 @@ fun Alin8KApp() {
                             Column(
                                 Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Brush.linearGradient(listOf(Color(0x88485B70), Color(0x66404B60), Color(0x55404B60))))
+                                    .background(Brush.linearGradient(listOf(Color(0x885A797C), Color(0x665A797C), Color(0x555A797C))))
                                     .border(1.dp, themeAccent(selectedTheme).copy(alpha = .22f), RoundedCornerShape(14.dp))
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -1474,7 +1493,7 @@ fun Alin8KApp() {
             confirmButton = {
                 TextButton(onClick = { showSectionDirectory = false }) { Text("FERMER", color = themeAccent(selectedTheme)) }
             },
-            containerColor = Color(0xFF090E18),
+            containerColor = Color(0xFF09181E),
             titleContentColor = Color.White,
             textContentColor = Color.White
         )
@@ -1509,7 +1528,7 @@ fun Alin8KApp() {
                     }
                 }) { Text("فتح بواسطة الوالدين") }
             },
-            containerColor = Color(0xFF111A27)
+            containerColor = Color(0xFF14353D)
         )
     }
 
@@ -1519,7 +1538,7 @@ fun Alin8KApp() {
         text = { Text("هل أنت متأكد أنك تريد الخروج من التطبيق؟") },
         confirmButton = {
             TextButton(onClick = { showExitConfirmation = false; activity?.finish() }) {
-                Text("موافق", color = Color(0xFFE9BE68))
+                Text("موافق", color = Color(0xFF7CDFD0))
             }
         },
         dismissButton = {
@@ -1597,7 +1616,7 @@ fun Alin8KApp() {
     availableUpdate?.takeIf { !updatePromptDismissed }?.let { update ->
         AlertDialog(
             onDismissRequest = { updatePromptDismissed = true },
-            title = { Text("تحديث جديد متوفر", color = Color(0xFFE9BE68), fontWeight = FontWeight.Black) },
+            title = { Text("تحديث جديد متوفر", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Black) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("ROKHOU CINEMA ${update.versionName}", color = Color.White, fontWeight = FontWeight.Bold)
@@ -1610,12 +1629,12 @@ fun Alin8KApp() {
                     runCatching {
                         appContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
-                }) { Text("تحديث الآن", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold) }
+                }) { Text("تحديث الآن", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { updatePromptDismissed = true }) { Text("لاحقاً", color = Color.White) }
             },
-            containerColor = Color(0xFF111A27),
+            containerColor = Color(0xFF14353D),
             titleContentColor = Color.White,
             textContentColor = Color.White
         )
@@ -1675,7 +1694,7 @@ fun PhonePairingDialog(url: String?, onDismiss: () -> Unit) {
                     Text("تعذر إنشاء صورة QR. أغلق النافذة وأنشئ رمزاً جديداً.", color = Pink)
                 }
                 Text("3. افتح الصفحة وابعث بيانات اشتراكك؛ ستصل تلقائياً إلى التلفاز.", color = Muted)
-                Text("لا تشارك رمز QR مع أشخاص آخرين.", color = Color(0xFFE7C66A), fontSize = 11.sp)
+                Text("لا تشارك رمز QR مع أشخاص آخرين.", color = Color(0xFF7EDECF), fontSize = 11.sp)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
@@ -1721,17 +1740,17 @@ fun HomePage(
             delay(1000)
         }
     }
-    Box(Modifier.fillMaxSize().background(Color(0xFF050608))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF08171C))) {
         AsyncImage(model = backgroundUrl, contentDescription = null,
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xD9000000), Color(0x55000000), Color(0xF2050608)))
+            Brush.verticalGradient(listOf(Color(0xD9050D0F), Color(0x55050D0F), Color(0xF208171C)))
         ))
         Row(Modifier.fillMaxSize()) {
             // Slim icon rail inspired by the supplied VIZIO reference.
             Column(
                 Modifier.width(if (compact) 48.dp else 64.dp).fillMaxHeight()
-                    .background(Color(0xCC050608)).padding(top = 18.dp, bottom = 16.dp),
+                    .background(Color(0xCC08171C)).padding(top = 18.dp, bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (compact) 13.dp else 17.dp)
             ) {
@@ -1742,16 +1761,16 @@ fun HomePage(
                     Column(
                         Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
                             .clip(RoundedCornerShape(13.dp))
-                            .background(if (focused) Color(0x4438BDF8) else Color.Transparent)
+                            .background(if (focused) Color(0x4453DDD4) else Color.Transparent)
                             .clickable { onSelect(destination) }.focusable()
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Icon(icon, contentDescription = destination,
-                            tint = if (focused) Color(0xFF42C8FF) else Color.White.copy(alpha = .82f),
+                            tint = if (focused) Color(0xFF5DE2DA) else Color.White.copy(alpha = .82f),
                             modifier = Modifier.size(if (compact) 19.dp else 22.dp))
-                        if (focused) Text(destination, color = Color(0xFF42C8FF),
+                        if (focused) Text(destination, color = Color(0xFF5DE2DA),
                             fontSize = 7.sp, maxLines = 1)
                     }
                 }
@@ -1776,15 +1795,15 @@ fun HomePage(
                             }
                             Text(tab, modifier = Modifier.padding(horizontal = if (compact) 5.dp else 10.dp, vertical = 8.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (activeTab == tab) Color(0x332FC4FF) else Color.Transparent)
+                                .background(if (activeTab == tab) Color(0x334FE0D6) else Color.Transparent)
                                 .clickable { activeTab = tab; if (tab != "For You") onSelect(destination) }
                                 .padding(horizontal = 5.dp),
-                                color = if (activeTab == tab) Color(0xFF55CCFF) else Color.White.copy(alpha = .76f),
+                                color = if (activeTab == tab) Color(0xFF6CE5DD) else Color.White.copy(alpha = .76f),
                                 fontSize = if (compact) 9.sp else 12.sp, fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium)
                         }
                         Spacer(Modifier.weight(1f))
                         Icon(if (wifiConnected) Icons.Default.Wifi else Icons.Default.WifiOff, null,
-                            tint = if (wifiConnected) Color(0xFF70E2A5) else Color.White.copy(alpha = .65f),
+                            tint = if (wifiConnected) Color(0xFF81D3BA) else Color.White.copy(alpha = .65f),
                             modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(7.dp))
                         Text(digitalTime, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -1798,10 +1817,10 @@ fun HomePage(
                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
                         Box(Modifier.fillMaxSize().background(
-                            Brush.horizontalGradient(listOf(Color(0xF5050608), Color(0xA8050608), Color(0x12050608)))
+                            Brush.horizontalGradient(listOf(Color(0xF508171C), Color(0xA808171C), Color(0x1208171C)))
                         ))
                         Box(Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xDD050608)))
+                            Brush.verticalGradient(listOf(Color.Transparent, Color(0x22050D0F), Color(0xDD08171C)))
                         ))
                         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1843,7 +1862,7 @@ fun HomePage(
                         else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(live.take(18), key = { "home-live:${it.sourceId}:${it.url}" }) { channel ->
                                 Column(Modifier.width(if (compact) 78.dp else 104.dp).height(if (compact) 72.dp else 86.dp)
-                                    .clip(RoundedCornerShape(10.dp)).background(Color(0xCC101216))
+                                    .clip(RoundedCornerShape(10.dp)).background(Color(0xCC12262B))
                                     .clickable { onPlay(channel) }.focusable().padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                     if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
@@ -1863,7 +1882,7 @@ fun HomePage(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(sports.take(24), key = { "sport:${it.sourceId}:${it.url}" }) { channel ->
                                 Row(Modifier.width(190.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xAA101216)).clickable { onPlay(channel) }.focusable().padding(10.dp),
+                                    .background(Color(0xAA12262B)).clickable { onPlay(channel) }.focusable().padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                                         modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
@@ -2005,23 +2024,23 @@ fun PlatformPage(platform: String, channels: List<TvChannel>, loading: Boolean, 
 }
 
 private fun sectionAccent(section: String): Color = when (section) {
-    "TV en direct" -> Color(0xFF55D9F2)
-    "Films" -> Color(0xFFFFC66D)
-    "Séries" -> Color(0xFFC7A2FF)
-    "Sport" -> Color(0xFF63C9E8)
-    "AI CINEMA" -> Color(0xFFE9BE68)
-    "Ma Bibliothèque" -> Color(0xFFB8C6FF)
-    "Jeux & Divertissement" -> Color(0xFF7ED9C3)
-    "Musique" -> Color(0xFF7ED9C3)
-    "Documentaires" -> Color(0xFFB8C6FF)
-    "Jeunesse" -> Color(0xFFFF91C8)
-    "Paramètres" -> Color(0xFF9DBBFF)
-    "Favoris" -> Color(0xFFFF7E9D)
-    "Récemment vus" -> Color(0xFFE9BE68)
-    "Coran", "قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار" -> Color(0xFFE9BE68)
-    "Explorer" -> Color(0xFFB5C7FF)
-    "Ramadan" -> Color(0xFFE7C66A)
-    else -> if (section.startsWith("Plateforme:")) platformAccent(section.removePrefix("Plateforme:").trim()) else Color(0xFFE7C66A)
+    "TV en direct" -> Color(0xFF5FE3D4)
+    "Films" -> Color(0xFFF4C7A1)
+    "S?ries" -> Color(0xFFFF9D86)
+    "Sport" -> Color(0xFF8FE3C8)
+    "AI CINEMA" -> Color(0xFF5FE3D4)
+    "Ma Biblioth?que" -> Color(0xFFF2EBDD)
+    "Jeux & Divertissement" -> Color(0xFF8FE3C8)
+    "Musique" -> Color(0xFFF4C7A1)
+    "Documentaires" -> Color(0xFFF2EBDD)
+    "Jeunesse" -> Color(0xFFFF9D86)
+    "Param?tres" -> Color(0xFF8FE3C8)
+    "Favoris" -> Color(0xFFF2705B)
+    "R?cemment vus" -> Color(0xFFF4C7A1)
+    "Coran", "???? ?????? ??????", "?????? ??????", "?????? ??????", "???????" -> Color(0xFFF4C7A1)
+    "Explorer" -> Color(0xFF8FE3C8)
+    "Ramadan" -> Color(0xFF5FE3D4)
+    else -> if (section.startsWith("Plateforme:")) platformAccent(section.removePrefix("Plateforme:").trim()) else Color(0xFF5FE3D4)
 }
 
 private fun platformAccent(platform: String): Color = when (platform) {
@@ -2099,19 +2118,19 @@ private fun SectionBackdrop(section: String, backgroundUrl: String) {
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0x88050914), Color(0x22050914), Color(0x99050914)))
+            Brush.verticalGradient(listOf(Color(0x8809181E), Color(0x2209181E), Color(0x9909181E)))
         ))
         Box(Modifier.fillMaxSize().background(
-            Brush.horizontalGradient(listOf(accent.copy(alpha = .12f), Color.Transparent, Color(0x33050914)))
+            Brush.horizontalGradient(listOf(accent.copy(alpha = .12f), Color.Transparent, Color(0x3309181E)))
         ))
         if (section == "Ramadan" || section == "Coran" ||
             section in setOf("قارئ القرآن الكريم", "المصحف الشريف", "مواقيت الصلاة", "الأذكار")) {
             Box(Modifier.fillMaxSize().padding(12.dp).border(
-                1.dp, Color(0x66D9B86C), RoundedCornerShape(22.dp)
+                1.dp, Color(0x667DD4C6), RoundedCornerShape(22.dp)
             ))
             Column(Modifier.fillMaxWidth().padding(top = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("۞   ❈   ۞   ❈   ۞", color = Color(0x88E7C66A),
+                Text("۞   ❈   ۞   ❈   ۞", color = Color(0x887EDECF),
                     fontSize = 18.sp, letterSpacing = 5.sp)
             }
         }
@@ -2261,7 +2280,7 @@ fun ChannelLibraryPage(title: String, channels: List<TvChannel>,
             }
         }
     }
-    val accent = if (title == "Favoris") Color(0xFFFF7E9D) else Color(0xFF80D8D0)
+    val accent = if (title == "Favoris") Color(0xFFF19D90) else Color(0xFF84D0CB)
     val context = LocalContext.current
     val visible = rememberOffMain(listOf(channels, query), emptyList()) {
         if (query.isBlank()) channels else channels.filter { it.name.contains(query, true) || it.category.contains(query, true) }
@@ -2380,9 +2399,9 @@ fun FeaturePage(title: String, items: List<String>, note: String) {
 @Composable
 private fun SubscriptionHealthPill(isWorking: Boolean?) {
     val color = when (isWorking) {
-        true -> Color(0xFFE9BE68)
-        false -> Color(0xFFFF5470)
-        null -> Color(0xFF9DA6C8)
+        true -> Color(0xFF7CDFD0)
+        false -> Color(0xFFED7E6D)
+        null -> Color(0xFF86C6CB)
     }
     val label = when (isWorking) {
         true -> "شغال"
@@ -2454,9 +2473,9 @@ private fun SettingsSectionHeader(title: String, subtitle: String, expanded: Boo
                 Text(subtitle, color = Muted, fontSize = 11.sp)
             }
             Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = if (expanded) "Réduire" else "Développer", tint = Color(0xFFE9BE68))
+                contentDescription = if (expanded) "Réduire" else "Développer", tint = Color(0xFF7CDFD0))
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x44E9BE68)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x447CDFD0)))
     }
 }
 
@@ -2486,8 +2505,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         context.getSharedPreferences("rokhou_profile_appearance", android.content.Context.MODE_PRIVATE)
     }
     val profileAvatars = listOf("🎬", "👨", "👩", "🧒", "👧", "🦸", "🐯", "🐼")
-    val profileColors = listOf(0xFFE9BE68.toInt(), 0xFF35C8F2.toInt(), 0xFFC19AFF.toInt(),
-        0xFF55D6A0.toInt(), 0xFFFF7185.toInt(), 0xFFD7E0EA.toInt())
+    val profileColors = listOf(0xFF7CDFD0.toInt(), 0xFF50D8CF.toInt(), 0xFFAAE6E4.toInt(),
+        0xFF6AC5AA.toInt(), 0xFFF09385.toInt(), 0xFFD0E6E5.toInt())
     var profileAvatar by remember(activeProfile) {
         mutableStateOf(profileAppearancePrefs.getString("avatar:$activeProfile", "🎬") ?: "🎬")
     }
@@ -2555,26 +2574,26 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
         "system" to "À propos"
     )
     val settingsBackdrop = when (expanded) {
-        "language" -> listOf(Color(0xFF30485E), Color(0xFF3B536A), Color(0xFF1B2D40))
-        "profiles" -> listOf(Color(0xFF46516A), Color(0xFF514766), Color(0xFF202B40))
-        "security" -> listOf(Color(0xFF58404C), Color(0xFF614653), Color(0xFF252B3B))
-        "themes" -> listOf(Color(0xFF46516A), Color(0xFF38536B), Color(0xFF1C3044))
-        "playback" -> listOf(Color(0xFF31565A), Color(0xFF3B6870), Color(0xFF1A3541))
-        "weather" -> listOf(Color(0xFF3B526B), Color(0xFF47617C), Color(0xFF1B3045))
-        "screensaver" -> listOf(Color(0xFF51436C), Color(0xFF5B4B7A), Color(0xFF252D45))
-        "subscriptions" -> listOf(Color(0xFF3B6258), Color(0xFF456E63), Color(0xFF1D3D3C))
-        "network" -> listOf(Color(0xFF3C5A6B), Color(0xFF486A7D), Color(0xFF1C3548))
-        "backup" -> listOf(Color(0xFF65573B), Color(0xFF756343), Color(0xFF302B24))
-        "notifications" -> listOf(Color(0xFF61465B), Color(0xFF704F68), Color(0xFF30263A))
-        "remote" -> listOf(Color(0xFF465B76), Color(0xFF536B87), Color(0xFF202F46))
-        "system" -> listOf(Color(0xFF4A5662), Color(0xFF5A6875), Color(0xFF252F3D))
-        else -> listOf(Color(0xFF243447), Color(0xFF34465A), Color(0xFF172435))
+        "language" -> listOf(Color(0xFF32666F), Color(0xFF39737E), Color(0xFF2F616A))
+        "profiles" -> listOf(Color(0xFF5A797C), Color(0xFF5A797C), Color(0xFF2F616A))
+        "security" -> listOf(Color(0xFFAD5E52), Color(0xFFAD5E52), Color(0xFF5A797C))
+        "themes" -> listOf(Color(0xFF5A797C), Color(0xFF38727D), Color(0xFF2F616A))
+        "playback" -> listOf(Color(0xFF2E656B), Color(0xFF377980), Color(0xFF2E656B))
+        "weather" -> listOf(Color(0xFF39747E), Color(0xFF418591), Color(0xFF2F616A))
+        "screensaver" -> listOf(Color(0xFF5A797C), Color(0xFF5A797C), Color(0xFF2F616A))
+        "subscriptions" -> listOf(Color(0xFF337077), Color(0xFF397E85), Color(0xFF2E656B))
+        "network" -> listOf(Color(0xFF39757F), Color(0xFF428692), Color(0xFF2F616A))
+        "backup" -> listOf(Color(0xFF419F96), Color(0xFF419F96), Color(0xFF518385))
+        "notifications" -> listOf(Color(0xFFAD5E52), Color(0xFFAD5E52), Color(0xFFAD5E52))
+        "remote" -> listOf(Color(0xFF5A797C), Color(0xFF5C7C7F), Color(0xFF2F616A))
+        "system" -> listOf(Color(0xFF5A797C), Color(0xFF5A797C), Color(0xFF5A797C))
+        else -> listOf(Color(0xFF2F616A), Color(0xFF32666F), Color(0xFF14353D))
     }
     Column(Modifier.fillMaxSize()
         .background(Brush.linearGradient(settingsBackdrop))
         .verticalScroll(settingsScrollState), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (expanded.isEmpty()) {
-            Text("VOTRE ESPACE", color = Color(0xFFE9BE68), fontSize = 10.sp,
+            Text("VOTRE ESPACE", color = Color(0xFF7CDFD0), fontSize = 10.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("Paramètres", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
             Text("Choisissez une rubrique pour gérer votre application.", color = Muted, fontSize = 12.sp)
@@ -2589,7 +2608,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Text(settingsTitles[expanded] ?: "Paramètres", color = Color.White,
                     fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x55E9BE68)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x557CDFD0)))
         }
 
         val settingsGroups = listOf(
@@ -2619,7 +2638,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 settingsGroups.forEach { (groupTitle, settingsTiles) ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(groupTitle, color = Color(0xFFE9BE68), fontSize = 11.sp,
+                        Text(groupTitle, color = Color(0xFF7CDFD0), fontSize = 11.sp,
                             fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                         settingsTiles.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2640,12 +2659,12 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                         else -> Icons.Default.Info
                                     }
                                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                        .background(Brush.linearGradient(listOf(Color(0x99576A80), Color(0x77414F63), Color(0x66505A70))))
-                                        .border(1.dp, Color(0x66E9BE68), RoundedCornerShape(14.dp))
+                                        .background(Brush.linearGradient(listOf(Color(0x995B7A7E), Color(0x775A797C), Color(0x665A797C))))
+                                        .border(1.dp, Color(0x667CDFD0), RoundedCornerShape(14.dp))
                                         .clickable { expanded = key; settingsScope.launch { settingsScrollState.animateScrollTo(0) } }
                                         .padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(tileIcon, contentDescription = null, tint = Color(0xFFE9BE68),
+                                            Icon(tileIcon, contentDescription = null, tint = Color(0xFF7CDFD0),
                                                 modifier = Modifier.size(22.dp))
                                             Spacer(Modifier.weight(1f))
                                             Icon(Icons.Default.ChevronRight, contentDescription = null,
@@ -2674,7 +2693,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     }
                     Column {
                         Text("Profil actif : $activeProfile", color = Color(profileColor), fontWeight = FontWeight.Bold)
-                        Text("Profils famille : ${profiles.size} / 5", color = Color(0xFFE9BE68), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Profils famille : ${profiles.size} / 5", color = Color(0xFF7CDFD0), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Text("صورة ورمز لون الملف الشخصي", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -2696,7 +2715,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("الحد اليومي للمشاهدة للأطفال", color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text(if (kidsDailyLimitMinutes == 0) "بدون حد زمني" else "$kidsDailyLimitMinutes دقيقة يومياً",
-                        color = Color(0xFFE9BE68), fontSize = 12.sp)
+                        color = Color(0xFF7CDFD0), fontSize = 12.sp)
                     Slider(
                         value = kidsDailyLimitMinutes.toFloat(),
                         onValueChange = { onKidsDailyLimitChange(it.toInt()) },
@@ -2709,7 +2728,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(profileAvatars) { avatar ->
                         Box(Modifier.size(42.dp).clip(RoundedCornerShape(50))
-                            .background(if (profileAvatar == avatar) Color(profileColor) else Color(0xFF25283B))
+                            .background(if (profileAvatar == avatar) Color(profileColor) else Color(0xFF5A797C))
                             .clickable {
                                 profileAvatar = avatar
                                 profileAppearancePrefs.edit().putString("avatar:$activeProfile", avatar).apply()
@@ -2793,10 +2812,10 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                             AsyncImage(model = background.url, contentDescription = background.name,
                                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             Box(Modifier.fillMaxSize().background(
-                                Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))))
+                                Brush.verticalGradient(listOf(Color.Transparent, Color(0x66050D0F)))))
                             if (backgroundIndex == index) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = "الخلفية المختارة",
-                                    tint = Color(0xFFE9BE68), modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+                                    tint = Color(0xFF7CDFD0), modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
                             }
                         }
                         Text(background.name, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
@@ -2817,7 +2836,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
 
 
         if (expanded == "language") {
-            Text("LANGUE DE L’APPLICATION", color = Color(0xFFE9BE68), fontSize = 11.sp,
+            Text("LANGUE DE L’APPLICATION", color = Color(0xFF7CDFD0), fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("Choisissez la langue. Votre choix est enregistré automatiquement.",
                 color = Muted, fontSize = 11.sp)
@@ -2829,19 +2848,19 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 ).forEach { (code, name, shortCode) ->
                     Row(
                         Modifier.fillMaxWidth()
-                            .background(if (selectedLanguage == code) Color(0x332F2618) else Color.Transparent)
+                            .background(if (selectedLanguage == code) Color(0x331E3940) else Color.Transparent)
                             .clickable { onLanguageChange(code) }
                             .padding(horizontal = 14.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(shortCode, color = Color(0xFFE9BE68), fontWeight = FontWeight.Black,
+                        Text(shortCode, color = Color(0xFF7CDFD0), fontWeight = FontWeight.Black,
                             fontSize = 12.sp, modifier = Modifier.width(28.dp))
                         Text(name, color = Color.White, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f))
                         if (selectedLanguage == code) {
                             Icon(Icons.Default.CheckCircle, contentDescription = "Selected",
-                                tint = Color(0xFFE9BE68))
+                                tint = Color(0xFF7CDFD0))
                         }
                     }
                 }
@@ -2892,7 +2911,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
             }
             Column(Modifier.fillMaxWidth().background(Color.Transparent).padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Horloge numérique et état de connexion", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("État réseau actuel : $networkLabel", color = if (capabilities == null) Pink else Color(0xFFE9BE68), fontSize = 12.sp)
+                Text("État réseau actuel : $networkLabel", color = if (capabilities == null) Pink else Color(0xFF7CDFD0), fontSize = 12.sp)
                 Text("L’horloge de l’accueil utilise l’heure locale de votre appareil.", color = Muted, fontSize = 11.sp)
             }
         }
@@ -2990,8 +3009,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 val pendingCount = subscriptions.size - workingCount - failedCount
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ACTIFS" to workingCount, "ERREURS" to failedCount, "À TESTER" to pendingCount).forEach { (label, count) ->
-                        Column(Modifier.weight(1f).background(Color(0xFF171B30), RoundedCornerShape(12.dp)).padding(12.dp)) {
-                            Text(count.toString(), color = if (label == "ERREURS") Pink else Color(0xFFE9BE68), fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        Column(Modifier.weight(1f).background(Color(0xFF14353D), RoundedCornerShape(12.dp)).padding(12.dp)) {
+                            Text(count.toString(), color = if (label == "ERREURS") Pink else Color(0xFF7CDFD0), fontSize = 21.sp, fontWeight = FontWeight.Black)
                             Text(label, color = Muted, fontSize = 9.sp, letterSpacing = .8.sp)
                         }
                     }
@@ -2999,7 +3018,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 val activeSource = subscriptions.firstOrNull { it.id == defaultSubscriptionId }
                 Text(
                     activeSource?.let { "الاشتراك المشغّل حالياً: ${it.name}" } ?: "اختر اشتراكاً لتشغيله",
-                    color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                    color = Color(0xFF7CDFD0), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     subscriptions.forEach { sub ->
@@ -3024,17 +3043,17 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                                         val expiryColor = when {
                                             remaining <= 0L -> Pink
                                             remaining <= 3L * 86400L -> Pink
-                                            remaining <= 7L * 86400L -> Color(0xFFFFC66D)
-                                            else -> Color(0xFFE9BE68)
+                                            remaining <= 7L * 86400L -> Color(0xFF89ECDD)
+                                            else -> Color(0xFF7CDFD0)
                                         }
                                         Text(expiryText, color = expiryColor, fontSize = 10.sp)
                                     } ?: Text("مدة الصلاحية: غير معروفة • Date inconnue", color = Muted, fontSize = 10.sp)
                                     if (sub.isWorking == false) Text(sub.status, color = Pink, fontSize = 10.sp, maxLines = 2)
-                                    if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFFFFC66D), fontSize = 10.sp)
+                                    if (sub.isOfficial) Text("Abonnement officiel • protégé", color = Color(0xFF89ECDD), fontSize = 10.sp)
                                 }
                                 TextButton(onClick = { onCheck(sub) }) { Text("Tester") }
                                 if (defaultSubscriptionId == sub.id) {
-                                    Text("قيد التشغيل", color = Color(0xFFE9BE68), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    Text("قيد التشغيل", color = Color(0xFF7CDFD0), fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 } else {
                                     TextButton(onClick = { onSetDefault(sub) }) { Text("تشغيل") }
                                 }
@@ -3080,7 +3099,7 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                 Text("نسخة احتياطية مشفّرة", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("تحفظ الاشتراكات وبيانات الدخول والمفضلة وسجل المشاهدة والقوائم المخصصة والثيم والخلفية وإعدادات التطبيق للملف الشخصي الحالي.",
                     color = Muted, fontSize = 11.sp)
-                Text("الحماية بكلمة مرور تختارها أنت؛ لا يتم حفظ بيانات الدخول كنص مكشوف.", color = Color(0xFFE9BE68), fontSize = 10.sp)
+                Text("الحماية بكلمة مرور تختارها أنت؛ لا يتم حفظ بيانات الدخول كنص مكشوف.", color = Color(0xFF7CDFD0), fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { backupMode = "export"; backupPassword = ""; backupError = null; backupDialogOpen = true },
                         modifier = Modifier.weight(1f), enabled = !backupBusy) {
@@ -3126,8 +3145,8 @@ fun SettingsPage(subscriptions: List<Subscription>, selectedTheme: String, backg
                     "F4" to "الرياضة"
                 ).forEach { (key, description) ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(76.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263247)).padding(8.dp),
-                            contentAlignment = Alignment.Center) { Text(key, color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold) }
+                        Box(Modifier.width(76.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF2F616A)).padding(8.dp),
+                            contentAlignment = Alignment.Center) { Text(key, color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.width(12.dp))
                         Text(description, color = Color.White, fontSize = 12.sp)
                     }
@@ -3406,7 +3425,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                     if (expiresAt != null) TextButton(onClick = { expiresAt = null }) { Text("Effacer") }
                 }
                 Text(expiresAt?.let { "Expiration : " + java.text.DateFormat.getDateInstance().format(java.util.Date(it * 1000L)) }
-                    ?: "Date d’expiration inconnue", color = if (expiresAt == null) Muted else Color(0xFFE9BE68), fontSize = 11.sp)
+                    ?: "Date d’expiration inconnue", color = if (expiresAt == null) Muted else Color(0xFF7CDFD0), fontSize = 11.sp)
                 if (type == "Xtream" || type == "Stalker") {
                     OutlinedTextField(
                         value = username, onValueChange = { username = it; validationError = null },
@@ -3512,11 +3531,11 @@ private fun LiveMiniPlayerPanel(
     onSelect: (TvChannel) -> Unit, onFullscreen: () -> Unit, onClose: () -> Unit
 ) {
     val index = previewIndex.coerceAtLeast(0)
-    val cyan = Color(0xFF56C8F5)
+    val cyan = Color(0xFF6ADED7)
     Column(
         modifier.clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF172B3B), Color(0xFF0A111A))))
-            .border(1.dp, Color(0xFF31536A), RoundedCornerShape(24.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF2F616A), Color(0xFF102A30))))
+            .border(1.dp, Color(0xFF366E78), RoundedCornerShape(24.dp))
             .padding(if (compact) 10.dp else 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -3529,19 +3548,19 @@ private fun LiveMiniPlayerPanel(
                     fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Row(
-                Modifier.clip(RoundedCornerShape(30.dp)).background(Color(0x33F04454))
+                Modifier.clip(RoundedCornerShape(30.dp)).background(Color(0x33DF705E))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Box(Modifier.size(7.dp).background(Color(0xFFFF5968), CircleShape))
-                Text("EN DIRECT", color = Color(0xFFFF8790), fontSize = 9.sp,
+                Box(Modifier.size(7.dp).background(Color(0xFFED8271), CircleShape))
+                Text("EN DIRECT", color = Color(0xFFF29F92), fontSize = 9.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             }
         }
         Box(
             Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp))
-                .background(Color.Black).border(1.dp, Color(0xFF29465A), RoundedCornerShape(18.dp)),
+                .background(Color.Black).border(1.dp, Color(0xFF2F616A), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (player != null) AndroidView(
@@ -3558,47 +3577,47 @@ private fun LiveMiniPlayerPanel(
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Box(Modifier.size(62.dp).clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFF245A78), Color(0xFF101E2B)))),
+                        .background(Brush.radialGradient(listOf(Color(0xFF366E78), Color(0xFF14353D)))),
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.LiveTv, contentDescription = null,
                             tint = cyan, modifier = Modifier.size(31.dp))
                     }
-                    Text("APERÇU EN DIRECT", color = Color(0xFF9EB8C9),
+                    Text("APERÇU EN DIRECT", color = Color(0xFFAFD4D3),
                         fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     Text("Choisissez une chaîne pour lancer l’aperçu",
-                        color = Color(0xFF6F899A), fontSize = 9.sp)
+                        color = Color(0xFF719498), fontSize = 9.sp)
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("LECTURE EN COURS", color = Color(0xFF7896AA), fontSize = 8.sp,
+                Text("LECTURE EN COURS", color = Color(0xFF7F9EA2), fontSize = 8.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Text(if (channel == null) "Aucune chaîne sélectionnée" else "Chaîne ${index + 1} / ${channels.size}",
                     color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
             IconButton(onClick = { if (index > 0) onSelect(channels[index - 1]) },
                 enabled = channel != null && index > 0,
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF1C3548))) {
+                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF2F616A))) {
                 Icon(Icons.Default.SkipPrevious, contentDescription = "Chaîne précédente",
-                    tint = if (channel != null && index > 0) Color.White else Color(0xFF536575))
+                    tint = if (channel != null && index > 0) Color.White else Color(0xFF5A797C))
             }
             IconButton(onClick = onFullscreen, enabled = channel != null,
                 modifier = Modifier.size(44.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFF168CC7), Color(0xFF175B91))))) {
+                    .background(Brush.linearGradient(listOf(Color(0xFF3C9FAB), Color(0xFF367884))))) {
                 Icon(Icons.Default.Fullscreen, contentDescription = "Plein écran",
                     tint = Color.White, modifier = Modifier.size(24.dp))
             }
             IconButton(onClick = { if (index < channels.lastIndex) onSelect(channels[index + 1]) },
                 enabled = channel != null && index < channels.lastIndex,
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF1C3548))) {
+                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF2F616A))) {
                 Icon(Icons.Default.SkipNext, contentDescription = "Chaîne suivante",
-                    tint = if (channel != null && index < channels.lastIndex) Color.White else Color(0xFF536575))
+                    tint = if (channel != null && index < channels.lastIndex) Color.White else Color(0xFF5A797C))
             }
             IconButton(onClick = onClose, enabled = channel != null, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Default.Close, contentDescription = "Fermer l'aperçu",
-                    tint = Color(0xFF8FA9BA), modifier = Modifier.size(18.dp))
+                    tint = Color(0xFF94AFB2), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -3639,13 +3658,13 @@ private fun LiveCountryPanel(
         }
     }
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101D29))
-            .border(1.dp, Color(0xFF263D50), RoundedCornerShape(18.dp))
+        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF14353D))
+            .border(1.dp, Color(0xFF2F616A), RoundedCornerShape(18.dp))
             .padding(if (compact) 8.dp else 11.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (!compact) {
-            Text("EXPLORER", color = Color(0xFF6BC8F1), fontSize = 9.sp,
+            Text("EXPLORER", color = Color(0xFF7ADDD7), fontSize = 9.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
             Text("Bibliothèque TV", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
@@ -3654,13 +3673,13 @@ private fun LiveCountryPanel(
                 val selected = browseMode == mode
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) Color(0xFF174A69) else Color(0xFF192A38))
+                        .background(if (selected) Color(0xFF2F616A) else Color(0xFF2F616A))
                         .clickable { onModeChange(mode) }
                         .padding(vertical = if (compact) 6.dp else 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(if (compact && mode == "SPÉCIALITÉS") "GENRES" else mode,
-                        color = if (selected) Color(0xFF8BD8FF) else Color(0xFF9AAEBC),
+                        color = if (selected) Color(0xFFA0E3E1) else Color(0xFF9CB4B7),
                         fontSize = if (compact) 8.sp else 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
@@ -3670,26 +3689,26 @@ private fun LiveCountryPanel(
                 "BOUQUETS" -> "BOUQUETS DISPONIBLES"
                 "SPÉCIALITÉS" -> "CATÉGORIES"
                 else -> "PAYS ET RÉGIONS"
-            }, color = Color(0xFF718DA1), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            }, color = Color(0xFF76989C), fontSize = 8.sp, fontWeight = FontWeight.Bold)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(entries, key = { "$browseMode:$it" }) { entry ->
                     val selected = activeEntry == entry
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) Color(0xFF19445F) else Color.Transparent)
-                            .then(if (selected) Modifier.border(1.dp, Color(0xFF367FA7), RoundedCornerShape(9.dp)) else Modifier)
+                            .background(if (selected) Color(0xFF2F616A) else Color.Transparent)
+                            .then(if (selected) Modifier.border(1.dp, Color(0xFF469EA4), RoundedCornerShape(9.dp)) else Modifier)
                             .clickable { choose(entry) }.padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(if (browseMode == "PAYS") {
                             if (entry == "Tous les pays") "🌍" else entry.substringBefore(" ")
                         } else if (browseMode == "BOUQUETS") "▤" else "•",
-                            color = Color(0xFF86CFF2), fontSize = 13.sp)
+                            color = Color(0xFF99EAE1), fontSize = 13.sp)
                         Spacer(Modifier.width(7.dp))
-                        Text(entry.substringBefore(" •"), color = if (selected) Color.White else Color(0xFFC1CFD9),
+                        Text(entry.substringBefore(" •"), color = if (selected) Color.White else Color(0xFFC1D1D2),
                             fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1, modifier = Modifier.weight(1f))
-                        if (browseMode != "SPÉCIALITÉS") Text(countFor(entry).toString(), color = Color(0xFF7897AA), fontSize = 8.sp)
+                        if (browseMode != "SPÉCIALITÉS") Text(countFor(entry).toString(), color = Color(0xFF7F9EA2), fontSize = 8.sp)
                     }
                 }
             }
@@ -3713,30 +3732,30 @@ private fun LiveChannelBrowserPanel(
     onEpg: (TvChannel) -> Unit, onPlayQuad: () -> Unit, onClearQuad: () -> Unit
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101D29))
-            .border(1.dp, Color(0xFF263D50), RoundedCornerShape(18.dp)).padding(10.dp),
+        modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF14353D))
+            .border(1.dp, Color(0xFF2F616A), RoundedCornerShape(18.dp)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("CHAÎNES DISPONIBLES", color = Color(0xFF6BC8F1), fontSize = 9.sp,
+                Text("CHAÎNES DISPONIBLES", color = Color(0xFF7ADDD7), fontSize = 9.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                 Text(if (country == "Tous les pays") "Toutes les chaînes" else country.substringBefore(" •"),
                     color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("${channels.size} résultats", color = Color(0xFF829AAA), fontSize = 9.sp)
+                Text("${channels.size} résultats", color = Color(0xFF84A3A6), fontSize = 9.sp)
             }
             if (quadSelection.isNotEmpty()) TextButton(onClick = onClearQuad) {
-                Text("Effacer", color = Color(0xFF9BB0BE), fontSize = 9.sp)
+                Text("Effacer", color = Color(0xFF9DB5B8), fontSize = 9.sp)
             }
             if (quadSelection.size == 4) TextButton(onClick = onPlayQuad) {
-                Text("MULTI-VUE", color = Color(0xFF72D0F5), fontSize = 9.sp)
+                Text("MULTI-VUE", color = Color(0xFF99EAE1), fontSize = 9.sp)
             } else if (quadSelection.isNotEmpty()) Text("${quadSelection.size}/4",
-                color = Color(0xFF72D0F5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                color = Color(0xFF99EAE1), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("CHAÎNE", color = Color(0xFF6F8B9D), fontSize = 8.sp, fontWeight = FontWeight.Bold,
+            Text("CHAÎNE", color = Color(0xFF729599), fontSize = 8.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            Text("ACTIONS", color = Color(0xFF6F8B9D), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            Text("ACTIONS", color = Color(0xFF729599), fontSize = 8.sp, fontWeight = FontWeight.Bold)
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             items(channels.size, key = { index ->
@@ -3747,47 +3766,47 @@ private fun LiveChannelBrowserPanel(
                 val quad = quadSelection.any { it.url == channel.url }
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(11.dp))
-                        .background(if (selected) Color(0xFF19445F) else Color(0xFF172735))
-                        .then(if (selected) Modifier.border(1.dp, Color(0xFF4BA9D7), RoundedCornerShape(11.dp)) else Modifier)
+                        .background(if (selected) Color(0xFF2F616A) else Color(0xFF14353D))
+                        .then(if (selected) Modifier.border(1.dp, Color(0xFF60C4BD), RoundedCornerShape(11.dp)) else Modifier)
                         .clickable { onSelect(channel) }.padding(horizontal = 7.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF263C4D)),
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2F616A)),
                         contentAlignment = Alignment.Center) {
                         if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo,
                             contentDescription = channel.name, modifier = Modifier.fillMaxSize().padding(4.dp),
                             contentScale = ContentScale.Fit)
                         else Icon(Icons.Default.LiveTv, contentDescription = null,
-                            tint = Color(0xFF78CFF3), modifier = Modifier.size(19.dp))
+                            tint = Color(0xFF99EAE1), modifier = Modifier.size(19.dp))
                     }
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(channel.name, color = Color.White, fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                         Text(if (selected) "APERÇU SÉLECTIONNÉ" else channel.category,
-                            color = if (selected) Color(0xFF76D0F5) else Color(0xFF849AAA),
+                            color = if (selected) Color(0xFF99EAE1) else Color(0xFF85A3A7),
                             fontSize = 8.sp, maxLines = 1)
                     }
                     IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(29.dp)) {
                         Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Favoris",
-                            tint = if (channel.url in favorites) Color(0xFFFF7185) else Color(0xFF8DA5B5),
+                            tint = if (channel.url in favorites) Color(0xFFF09385) else Color(0xFF90ACAF),
                             modifier = Modifier.size(15.dp))
                     }
                     IconButton(onClick = { onQuad(channel) }, enabled = quad || quadSelection.size < 4,
                         modifier = Modifier.size(29.dp)) {
                         Icon(if (quad) Icons.Default.CheckCircle else Icons.Default.GridView,
                             contentDescription = "Ajouter à la mosaïque",
-                            tint = if (quad) Color(0xFF69CDF5) else Color(0xFF8DA5B5),
+                            tint = if (quad) Color(0xFF79E1DA) else Color(0xFF90ACAF),
                             modifier = Modifier.size(15.dp))
                     }
                     TextButton(onClick = { onEpg(channel) },
                         contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text("EPG", color = Color(0xFF8EB8D0), fontSize = 8.sp)
+                        Text("EPG", color = Color(0xFF86C6CB), fontSize = 8.sp)
                     }
                     TextButton(onClick = { onOrganize(channel) },
                         contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text("⋯", color = Color(0xFF8EB8D0), fontSize = 14.sp)
+                        Text("⋯", color = Color(0xFF86C6CB), fontSize = 14.sp)
                     }
                 }
             }
@@ -3938,25 +3957,25 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
         // ROKHOU Live TV: dedicated browse, channel and preview areas.
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF17364D), Color(0xFF0C1924))))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF2F616A), Color(0xFF133139))))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF205477)),
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF356B75)),
                 contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color(0xFF9ADFFF),
+                Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color(0xFFA4ECE4),
                     modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("ROKHOU CINEMA  /  LIVE TV", color = Color(0xFF8DD8FF),
+                Text("ROKHOU CINEMA  /  LIVE TV", color = Color(0xFFA1E4E1),
                     fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                 Text("Guide des chaînes", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(if (loading) "CHARGEMENT" else "EN DIRECT", color = Color(0xFF67DDA8),
+                Text(if (loading) "CHARGEMENT" else "EN DIRECT", color = Color(0xFF7ACDB4),
                     fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Text("${channels.size} chaînes", color = Color(0xFFB3C5D1), fontSize = 9.sp)
+                Text("${channels.size} chaînes", color = Color(0xFFB5C7CA), fontSize = 9.sp)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -3975,7 +3994,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                 leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(14.dp)) })
             if (!loading && subscriptions.isNotEmpty()) {
                 IconButton(onClick = onLoad, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = Color(0xFF82C8F5))
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualiser", tint = Color(0xFFA5DEDD))
                 }
             }
         }
@@ -4019,7 +4038,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Icon(Icons.Default.LiveTv, contentDescription = null,
-                            tint = Color(0xFF82C8F5), modifier = Modifier.size(42.dp))
+                            tint = Color(0xFFA5DEDD), modifier = Modifier.size(42.dp))
                         Text("Votre espace TV est prêt", color = Color.White,
                             fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Text("Ajoutez une source puis chargez vos chaînes.", color = Muted, fontSize = 12.sp)
@@ -4164,7 +4183,7 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("البرامج الحالية والقادمة", color = Color(0xFFE7C66A), fontSize = 12.sp)
+                    Text("البرامج الحالية والقادمة", color = Color(0xFF7EDECF), fontSize = 12.sp)
                     if (epgLoading) CircularProgressIndicator()
                     if (epgError != null) Text(epgError!!, color = Pink, fontSize = 12.sp)
                     if (!epgLoading && epgError == null && epgPrograms.isEmpty()) Text("لا توجد برامج متاحة حالياً من المزوّد.", color = Muted)
@@ -4181,13 +4200,13 @@ fun ChannelsPage(channels: List<TvChannel>, subscriptions: List<Subscription>, l
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(program.title, color = Color.White, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f))
-                                if (isCurrent) Text("الآن", color = Color(0xFF55D6A0), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                else if (isUpcoming) Text("قادم", color = Color(0xFFE7C66A), fontSize = 10.sp)
+                                if (isCurrent) Text("الآن", color = Color(0xFF6AC5AA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                else if (isUpcoming) Text("قادم", color = Color(0xFF7EDECF), fontSize = 10.sp)
                             }
-                            Text("${program.startLabel}  —  ${program.endLabel}", color = Color(0xFFE7C66A), fontSize = 11.sp)
+                            Text("${program.startLabel}  —  ${program.endLabel}", color = Color(0xFF7EDECF), fontSize = 11.sp)
                             if (isCurrent) {
                                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
-                                    color = Color(0xFF55D6A0), trackColor = Color.White.copy(alpha = .12f))
+                                    color = Color(0xFF6AC5AA), trackColor = Color.White.copy(alpha = .12f))
                             }
                             if (program.description.isNotBlank()) Text(program.description, color = Muted, fontSize = 11.sp)
                             if (isUpcoming) TextButton(onClick = { requestProgramReminder(channel, program) }) {
@@ -4275,26 +4294,26 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
         }.take(30)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("AI CINEMA", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("AI CINEMA", color = Color(0xFF7CDFD0), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Text("اكتشف ما يستحق المشاهدة", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text("ابحث باسم الفيلم أو بوصف القصة أو النوع داخل مكتبتك.", color = Muted, fontSize = 12.sp)
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("مثلاً: مغامرة في الفضاء، كوميديا…") }, leadingIcon = { Icon(Icons.Default.Search, null) })
         if (query.isNotBlank()) {
-            Text("النتائج: ${results.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+            Text("النتائج: ${results.size}", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold)
             results.forEach { item ->
                 Row(Modifier.fillMaxWidth().clickable { onPlay(item) }.focusable().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!item.logo.isNullOrBlank()) AsyncImage(model = item.logo, contentDescription = item.name, modifier = Modifier.size(56.dp, 72.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) { Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold); Text(item.category, color = Muted, fontSize = 10.sp) }
-                    Icon(Icons.Default.PlayCircle, null, tint = Color(0xFFE9BE68))
+                    Icon(Icons.Default.PlayCircle, null, tint = Color(0xFF7CDFD0))
                 }
             }
             if (results.isEmpty()) Text("لا توجد نتائج مطابقة في بيانات اشتراكك.", color = Muted)
         } else {
             Row(Modifier.fillMaxWidth().clickable(onClick = onOpenSearch).focusable().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ManageSearch, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("البحث في كامل المكتبة", color = Color.White, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.ManageSearch, null, tint = Color(0xFF7CDFD0)); Spacer(Modifier.width(10.dp)); Text("البحث في كامل المكتبة", color = Color.White, fontWeight = FontWeight.Bold)
             }
-            Text("اقتراحات تناسب ذوقك", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+            Text("اقتراحات تناسب ذوقك", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold)
         Text("نرتّبها حسب الأنواع والأعمال التي شاهدتها أو أضفتها للمفضلة.", color = Muted, fontSize = 10.sp)
             suggestions.forEach { item ->
                 Row(Modifier.fillMaxWidth().clickable { onPlay(item) }.focusable().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4303,9 +4322,9 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
                     Column(Modifier.weight(1f)) {
                         Text(item.groupName ?: item.name, color = Color.White, fontWeight = FontWeight.Bold)
                         Text(item.category, color = Muted, fontSize = 10.sp)
-                        Text("مقترح حسب سجلّك", color = Color(0xFFE9BE68), fontSize = 9.sp)
+                        Text("مقترح حسب سجلّك", color = Color(0xFF7CDFD0), fontSize = 9.sp)
                     }
-                    Icon(Icons.Default.PlayArrow, null, tint = Color(0xFFE9BE68))
+                    Icon(Icons.Default.PlayArrow, null, tint = Color(0xFF7CDFD0))
                 }
             }
         }
@@ -4316,7 +4335,7 @@ fun AiCinemaPage(channels: List<TvChannel>, recentChannels: List<TvChannel>,
 @Composable
 fun LibraryHubPage(favoritesCount: Int, recentCount: Int, onOpenFavorites: () -> Unit, onOpenRecent: () -> Unit, onOpenSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("MA BIBLIOTHÈQUE", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("MA BIBLIOTHÈQUE", color = Color(0xFF7CDFD0), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Text("مساحتك الشخصية للمشاهدة", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
         Text("المحتوى والمفضلة والسجل محفوظة حسب الملف الشخصي النشط.", color = Muted, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -4324,11 +4343,11 @@ fun LibraryHubPage(favoritesCount: Int, recentCount: Int, onOpenFavorites: () ->
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.Favorite, null, tint = Pink); Text("$favoritesCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("المفضلة", color = Muted) }
             }
             Card(Modifier.weight(1f).clickable(onClick = onOpenRecent), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.History, null, tint = Color(0xFFE9BE68)); Text("$recentCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("شاهدت مؤخراً", color = Muted) }
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.History, null, tint = Color(0xFF7CDFD0)); Text("$recentCount", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("شاهدت مؤخراً", color = Muted) }
             }
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable(onClick = onOpenSettings).focusable().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.ManageAccounts, null, tint = Color(0xFFE9BE68)); Spacer(Modifier.width(10.dp)); Text("إدارة الملفات الشخصية من الإعدادات", color = Color.White, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.ManageAccounts, null, tint = Color(0xFF7CDFD0)); Spacer(Modifier.width(10.dp)); Text("إدارة الملفات الشخصية من الإعدادات", color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -4391,7 +4410,7 @@ fun GamesCenterPage() {
         memorySeed++
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Text("JEUX & DIVERTISSEMENT", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("JEUX & DIVERTISSEMENT", color = Color(0xFF7CDFD0), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Text("ألعاب وتحديات ذهنية", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
         Text("ألعاب محلية تعمل دون حساب أو اتصال، ومناسبة للتحكم بالريموت.", color = Muted, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -4402,7 +4421,7 @@ fun GamesCenterPage() {
         when (mode) {
             "memory" -> {
                 Text("اعثر على الأزواج المتشابهة بأقل عدد من المحاولات.", color = Color.White, fontWeight = FontWeight.SemiBold)
-                Text("المحاولات: $memoryMoves • الأزواج: ${matchedCards.size / 2} / 4", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                Text("المحاولات: $memoryMoves • الأزواج: ${matchedCards.size / 2} / 4", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold)
                 Text(if (memoryBest == Int.MAX_VALUE) "أفضل نتيجة: لم تسجل بعد" else "أفضل نتيجة: $memoryBest محاولات", color = Muted, fontSize = 11.sp)
                 memoryCards.chunked(4).forEachIndexed { rowIndex, row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -4442,7 +4461,7 @@ fun GamesCenterPage() {
                         memoryBest = memoryMoves
                         gamePrefs.edit().putInt("memory_best", memoryMoves).apply()
                     }
-                    Text("أحسنت! أكملت التحدي في $memoryMoves محاولات.", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                    Text("أحسنت! أكملت التحدي في $memoryMoves محاولات.", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold)
                     Button(onClick = { restart("memory") }) { Text("إعادة اللعب") }
                 }
             }
@@ -4450,14 +4469,14 @@ fun GamesCenterPage() {
                 Text(if (mode == "million") "تدرّج في 10 أسئلة واربح نقاطاً أكثر مع كل إجابة صحيحة." else "اختبر سرعة التفكير والمنطق في ألغاز قصيرة.",
                     color = Muted, fontSize = 11.sp)
                 if (index >= questions.size) {
-                    Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(48.dp))
+                    Icon(Icons.Default.EmojiEvents, null, tint = Color(0xFF7CDFD0), modifier = Modifier.size(48.dp))
                     val bestScore = if (mode == "million") millionBest else brainBest
                     Text("نتيجتك: $score من ${questions.size}", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("أفضل نتيجة: $bestScore من ${questions.size}", color = Color(0xFFE9BE68), fontWeight = FontWeight.SemiBold)
+                    Text("أفضل نتيجة: $bestScore من ${questions.size}", color = Color(0xFF7CDFD0), fontWeight = FontWeight.SemiBold)
                     Text(if (score == questions.size) "ممتاز! نتيجة كاملة." else "واصل التدريب وحاول تحسين نتيجتك.", color = Muted)
                     Button(onClick = { restart() }) { Text("إعادة اللعب") }
                 } else {
-                    Text("السؤال ${index + 1} من ${questions.size} • النقاط: $score", color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                    Text("السؤال ${index + 1} من ${questions.size} • النقاط: $score", color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold)
                     if (mode == "million" && !fiftyFiftyUsed && answer < 0) {
                         OutlinedButton(onClick = { fiftyFiftyUsed = true }) { Text("مساعدة 50 / 50") }
                     }
@@ -4470,18 +4489,18 @@ fun GamesCenterPage() {
                         val correct = questions[index].third == optionIndex
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                .background(if (answer >= 0 && correct) Color(0xFF174B3A) else if (answer == optionIndex) Color(0xFF4B2631) else Panel)
+                                .background(if (answer >= 0 && correct) Color(0xFF2E656B) else if (answer == optionIndex) Color(0xFFAD5E52) else Panel)
                                 .clickable(enabled = answer < 0) { answer = optionIndex; if (correct) score++ }
                                 .focusable().padding(15.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("${'A' + optionIndex}.  $option", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                            if (answer >= 0 && correct) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF7EE0B0))
+                            if (answer >= 0 && correct) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF8CD3BE))
                         }
                     }
                     if (answer >= 0) {
                         Text(if (answer == questions[index].third) "إجابة صحيحة!" else "الإجابة الصحيحة: ${questions[index].second[questions[index].third]}",
-                            color = Color(0xFFE9BE68), fontWeight = FontWeight.Bold)
+                            color = Color(0xFF7CDFD0), fontWeight = FontWeight.Bold)
                         Button(onClick = {
                             if (index == questions.lastIndex) {
                                 if (mode == "million" && score > millionBest) {
@@ -4509,7 +4528,7 @@ fun GamesCenterPage() {
 @Composable
 fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("RAPPELS SPORTIFS", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Text("RAPPELS SPORTIFS", color = Color(0xFF7CDFD0), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Text("اختَر قناة رياضية واضبط تذكيراً محلياً بعد 15 دقيقة.", color = Muted, fontSize = 12.sp)
         if (channels.isEmpty()) {
             Text("لم نعثر على قنوات رياضية في الاشتراك الحالي. حمّل قائمة القنوات أو جرّب اشتراكاً آخر.", color = Muted)
@@ -4518,7 +4537,7 @@ fun SportsAlertsPage(channels: List<TvChannel>, onSchedule: (TvChannel) -> Unit)
                 items(channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                     Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.SportsSoccer, null, tint = Color(0xFFE9BE68), modifier = Modifier.size(28.dp))
+                        Icon(Icons.Default.SportsSoccer, null, tint = Color(0xFF7CDFD0), modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -4542,23 +4561,23 @@ fun WatchPartyPage(channels: List<TvChannel>) {
     val context = LocalContext.current
     var selected by remember(channels) { mutableStateOf(channels.firstOrNull()) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("ROKHOU WATCH PARTY", color = Color(0xFFE9BE68), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Text("ROKHOU WATCH PARTY", color = Color(0xFF7CDFD0), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Text("اختَر المحتوى وابعث دعوة لأصدقائك باش تشاهدوا نفس البرنامج.", color = Muted, fontSize = 12.sp)
         if (channels.isEmpty()) {
             Text("حمّل اشتراكاً يحتوي على قنوات أو أفلام أو مسلسلات أولاً.", color = Muted)
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(channels.distinctBy { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
-                    Row(Modifier.fillMaxWidth().background(if (selected?.url == channel.url) Color(0xFF26314A) else Panel, RoundedCornerShape(10.dp))
+                    Row(Modifier.fillMaxWidth().background(if (selected?.url == channel.url) Color(0xFF2F616A) else Panel, RoundedCornerShape(10.dp))
                         .clickable { selected = channel }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (channel.mediaKind == "live") Icons.Default.LiveTv else Icons.Default.Movie,
-                            null, tint = Color(0xFFE9BE68))
+                            null, tint = Color(0xFF7CDFD0))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(channel.groupName ?: channel.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(channel.category, color = Muted, fontSize = 10.sp)
                         }
-                        if (selected?.url == channel.url) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFFE9BE68))
+                        if (selected?.url == channel.url) Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF7CDFD0))
                     }
                 }
             }
@@ -4612,7 +4631,7 @@ fun GlobalSearchPage(
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("ROKHOU AI • ASSISTANT DE DÉCOUVERTE", color = Color(0xFFE9BE68),
+                Text("ROKHOU AI • ASSISTANT DE DÉCOUVERTE", color = Color(0xFF7CDFD0),
                     fontSize = 10.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                 Text("Qu’avez-vous envie de regarder ?", color = Color.White,
                     fontSize = 23.sp, fontWeight = FontWeight.Black)
@@ -4620,7 +4639,7 @@ fun GlobalSearchPage(
             Box(Modifier.size(46.dp),
                 contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = "ROKHOU AI",
-                    tint = Color(0xFFE9BE68), modifier = Modifier.size(25.dp))
+                    tint = Color(0xFF7CDFD0), modifier = Modifier.size(25.dp))
             }
         }
         Text("بحث ذكي داخل مكتبة اشتراكاتك • عربي • Français • English",
@@ -4628,7 +4647,7 @@ fun GlobalSearchPage(
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
             singleLine = true, placeholder = { Text("مثلاً: أكشن، رعب، كوميديا، كرة القدم…") },
-            leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFE9BE68)) },
+            leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFF7CDFD0)) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = {
@@ -4639,7 +4658,7 @@ fun GlobalSearchPage(
                         }
                         runCatching { speechLauncher.launch(speechIntent) }
                             .onFailure { android.widget.Toast.makeText(context, "التعرّف الصوتي غير متاح على هذا الجهاز", android.widget.Toast.LENGTH_SHORT).show() }
-                    }) { Icon(Icons.Default.Mic, contentDescription = "البحث الصوتي", tint = Color(0xFFE9BE68)) }
+                    }) { Icon(Icons.Default.Mic, contentDescription = "البحث الصوتي", tint = Color(0xFF7CDFD0)) }
                     if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
                         Icon(Icons.Default.Close, contentDescription = "Effacer")
                     }
@@ -4678,16 +4697,16 @@ fun GlobalSearchPage(
                                 modifier = Modifier.size(52.dp),
                                 contentScale = ContentScale.Crop
                             ) else Icon(Icons.Default.Movie, contentDescription = null,
-                                tint = Color(0xFFE9BE68), modifier = Modifier.size(42.dp))
+                                tint = Color(0xFF7CDFD0), modifier = Modifier.size(42.dp))
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(channel.groupName ?: channel.name, color = Color.White,
                                     fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
-                                channel.rating?.let { Text("★ $it", color = Color(0xFFE9BE68), fontSize = 10.sp) }
+                                channel.rating?.let { Text("★ $it", color = Color(0xFF7CDFD0), fontSize = 10.sp) }
                             }
                             Icon(Icons.Default.PlayCircle, contentDescription = "Lire",
-                                tint = Color(0xFFE9BE68))
+                                tint = Color(0xFF7CDFD0))
                         }
                     }
                 }
@@ -4712,7 +4731,7 @@ fun GlobalSearchPage(
                                 "movie" -> Icons.Default.Movie
                                 "series_episode" -> Icons.Default.Theaters
                                 else -> Icons.Default.LiveTv
-                            }, contentDescription = null, tint = Color(0xFFE9BE68),
+                            }, contentDescription = null, tint = Color(0xFF7CDFD0),
                             modifier = Modifier.size(42.dp)
                         )
                         Spacer(Modifier.width(11.dp))
@@ -4722,7 +4741,7 @@ fun GlobalSearchPage(
                             Text(channel.category, color = Muted, fontSize = 10.sp, maxLines = 1)
                             if (channel.releaseYear != null || channel.rating != null)
                                 Text(listOfNotNull(channel.releaseYear, channel.rating?.let { "★ $it" }).joinToString(" • "),
-                                    color = Color(0xFFE9BE68), fontSize = 10.sp)
+                                    color = Color(0xFF7CDFD0), fontSize = 10.sp)
                         }
                         IconButton(onClick = { onToggleFavorite(channel) }) {
                             Icon(if (channel.url in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -4730,7 +4749,7 @@ fun GlobalSearchPage(
                                 tint = if (channel.url in favorites) Pink else Muted)
                         }
                         IconButton(onClick = { onPlay(channel) }) {
-                            Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Color(0xFFE9BE68))
+                            Icon(Icons.Default.PlayCircle, contentDescription = "تشغيل", tint = Color(0xFF7CDFD0))
                         }
                     }
                 }
@@ -4801,7 +4820,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
             singleLine = true, shape = RoundedCornerShape(0.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accent, unfocusedBorderColor = Color.White.copy(alpha = .16f),
-                focusedContainerColor = Color(0x44101827), unfocusedContainerColor = Color(0x22101827),
+                focusedContainerColor = Color(0x4414353D), unfocusedContainerColor = Color(0x2214353D),
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = Muted
             ),
@@ -4844,7 +4863,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                         if (!film.logo.isNullOrBlank()) AsyncImage(model = film.logo, contentDescription = film.name,
                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(
-                            Color(0xC5070B16), Color(0x9A070B16), Color(0x55070B16), Color(0x10070B16)
+                            Color(0xC509181E), Color(0x9A09181E), Color(0x5509181E), Color(0x1009181E)
                         ))))
                         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.Center) {
@@ -4860,7 +4879,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             }
                             if (film.synopsis.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text(film.synopsis, color = Color(0xFFE0E4EC), fontSize = 10.sp,
+                                Text(film.synopsis, color = Color(0xFFDDE6E7), fontSize = 10.sp,
                                     maxLines = 2, modifier = Modifier.fillMaxWidth(.68f))
                             }
                             Spacer(Modifier.height(16.dp))
@@ -4949,7 +4968,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-                        Color(0xD9070B16), Color(0xA8070B16), Color(0xF5070B16)
+                        Color(0xD909181E), Color(0xA809181E), Color(0xF509181E)
                     ))))
                     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -4972,7 +4991,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                                         color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 2)
                                     Text("${episodes.size} épisodes", color = Muted, fontSize = 11.sp)
                                     if (activeSeries.category.isNotBlank())
-                                        Text(activeSeries.category, color = Color(0xFFD4D9E5), fontSize = 11.sp, maxLines = 1)
+                                        Text(activeSeries.category, color = Color(0xFFD3DEDF), fontSize = 11.sp, maxLines = 1)
                                     Spacer(Modifier.weight(1f))
                                     Button(onClick = { episodes.firstOrNull()?.let { onPlay(it, matching) } },
                                         enabled = episodes.isNotEmpty()) {
@@ -5041,7 +5060,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(Modifier.fillMaxWidth().clickable { onPlay(channel, visible) }.focusable().padding(vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("LIVE", color = Color(0xFFFF6578), fontSize = 9.sp, fontWeight = FontWeight.Black,
+                            Text("LIVE", color = Color(0xFFEF8A7B), fontSize = 9.sp, fontWeight = FontWeight.Black,
                                 modifier = Modifier.width(45.dp))
                             if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name,
                                 modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
@@ -5088,23 +5107,23 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                     Text("PROGRAMMES DU RAMADAN", color = accent, fontSize = 10.sp,
                         letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text("☾  ۞  ✦", color = Color(0xFFE7C66A), fontSize = 17.sp)
+                    Text("☾  ۞  ✦", color = Color(0xFF7EDECF), fontSize = 17.sp)
                 }
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(visible, key = { "${it.sourceId}:${it.url}:${it.contentId ?: it.name}" }) { channel ->
                         Row(Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.horizontalGradient(listOf(Color(0xAA123B31), Color(0x66513C20))))
-                            .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
+                            .background(Brush.horizontalGradient(listOf(Color(0xAA163A41), Color(0x66419F96))))
+                            .border(1.dp, Color(0x557DD4C6), RoundedCornerShape(14.dp))
                             .clickable { onPlay(channel, visible) }.focusable()
                             .padding(horizontal = 14.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("۞", color = Color(0xFFE7C66A), fontSize = 25.sp, modifier = Modifier.width(42.dp))
+                            Text("۞", color = Color(0xFF7EDECF), fontSize = 25.sp, modifier = Modifier.width(42.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(channel.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(channel.category, color = Color(0xFFB9D0C1), fontSize = 10.sp)
+                                Text(channel.category, color = Color(0xFFB1D3CF), fontSize = 10.sp)
                             }
-                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Color(0xFFE7C66A))
+                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Color(0xFF7EDECF))
                         }
                     }
                 }
@@ -5161,7 +5180,7 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
                             if (info.genre.isNotBlank()) Text("النوع: ${info.genre}", color = Color.White, fontSize = 11.sp)
                             if (info.country.isNotBlank()) Text("البلد: ${info.country}", color = Muted, fontSize = 11.sp)
                             if (info.director.isNotBlank()) Text("المخرج: ${info.director}", color = Color.White, fontSize = 12.sp)
-                            if (info.synopsis.isNotBlank()) Text(info.synopsis, color = Color(0xFFD4D9E5), fontSize = 12.sp)
+                            if (info.synopsis.isNotBlank()) Text(info.synopsis, color = Color(0xFFD3DEDF), fontSize = 12.sp)
                             if (info.cast.isNotEmpty()) {
                                 Text("الممثلون", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 Text(info.cast.joinToString(" • "), color = Color.White, fontSize = 11.sp)
@@ -5236,15 +5255,15 @@ fun MediaCategoryPage(title: String, channels: List<TvChannel>, loading: Boolean
 @Composable
 private fun IslamicOrnamentBanner(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(20.dp))
-        .background(Brush.verticalGradient(listOf(Color(0xDD174638), Color(0xBB10291F), Color(0xAA3A2A19))))
-        .border(1.dp, Color(0x88D9B86C), RoundedCornerShape(20.dp))
+        .background(Brush.verticalGradient(listOf(Color(0xDD2E656B), Color(0xBB397F6A), Color(0xAA224048))))
+        .border(1.dp, Color(0x887DD4C6), RoundedCornerShape(20.dp))
         .padding(horizontal = 18.dp, vertical = 14.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("۞  ❈  ☾  ❈  ۞", color = Color(0xFFE7C66A), fontSize = 18.sp, letterSpacing = 4.sp)
-            Text(title, color = Color(0xFFFFE8B0), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color(0xFFD5E4D8), fontSize = 10.sp)
-            Text("✦  ━━━━━━━━━  ۞  ━━━━━━━━━  ✦", color = Color(0x99E7C66A), fontSize = 10.sp)
+            Text("۞  ❈  ☾  ❈  ۞", color = Color(0xFF7EDECF), fontSize = 18.sp, letterSpacing = 4.sp)
+            Text(title, color = Color(0xFFC8EFEA), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Color(0xFFCFE4E1), fontSize = 10.sp)
+            Text("✦  ━━━━━━━━━  ۞  ━━━━━━━━━  ✦", color = Color(0x997EDECF), fontSize = 10.sp)
         }
     }
 }
@@ -5266,24 +5285,24 @@ fun QuranHubPage(openSection: (String) -> Unit) {
             subtitle = "نورٌ وهداية • تلاوة • تدبّر • أذكار",
             modifier = Modifier.fillMaxWidth()
         )
-        Text("وَاذْكُر رَبَّكَ كَثِيرًا", color = Color(0xFFE7C66A), fontSize = 12.sp)
+        Text("وَاذْكُر رَبَّكَ كَثِيرًا", color = Color(0xFF7EDECF), fontSize = 12.sp)
         Text("القرآن الكريم والأذكار", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Text("التلاوة والمصحف ومواقيت الصلاة", color = Color(0xFFC5D8CB), fontSize = 12.sp)
+        Text("التلاوة والمصحف ومواقيت الصلاة", color = Color(0xFFBDDAD6), fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
         items.forEachIndexed { index, item ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xBB123B31), Color(0x77503A20))))
-                .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(15.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xBB163A41), Color(0x77419F96))))
+                .border(1.dp, Color(0x557DD4C6), RoundedCornerShape(15.dp))
                 .clickable { openSection(item.first) }.focusable().padding(horizontal = 15.dp, vertical = 15.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("۞", color = Color(0xFFE7C66A), fontSize = 23.sp, modifier = Modifier.width(38.dp))
-                Icon(item.third, contentDescription = item.first, tint = Color(0xFFE7C66A), modifier = Modifier.size(25.dp))
+                Text("۞", color = Color(0xFF7EDECF), fontSize = 23.sp, modifier = Modifier.width(38.dp))
+                Icon(item.third, contentDescription = item.first, tint = Color(0xFF7EDECF), modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.first, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(item.second, color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                    Text(item.second, color = Color(0xFFBDDAD6), fontSize = 10.sp)
                 }
-                Icon(Icons.Default.ArrowForward, contentDescription = "فتح", tint = Color(0xFFE7C66A))
+                Icon(Icons.Default.ArrowForward, contentDescription = "فتح", tint = Color(0xFF7EDECF))
             }
         }
     }
@@ -5325,8 +5344,8 @@ fun QuranDetailPage(
     val lastSurahNumber = quranPrefs.getInt("last_surah_number", 0)
     val lastAyahNumber = quranPrefs.getInt("last_ayah_number", 1)
     val scope = rememberCoroutineScope()
-    val accentGold = Color(0xFFE7C66A)
-    val emerald = Color(0xFF9ED6A5)
+    val accentGold = Color(0xFF7EDECF)
+    val emerald = Color(0xFF9FD4C4)
 
     fun toggleBookmark(surah: QuranSurah, ayah: QuranAyah) {
         val key = "${surah.number}:${ayah.number}"
@@ -5376,7 +5395,7 @@ fun QuranDetailPage(
                             "التفسير والترجمة" -> "اختر سورة لعرض التفسير الميسّر والترجمة الفرنسية"
                             else -> "المصحف الشريف • ابحث واحفظ موضع قراءتك"
                         },
-                        color = Color(0xFFD5E4D8), fontSize = 13.sp
+                        color = Color(0xFFCFE4E1), fontSize = 13.sp
                     )
                     OutlinedTextField(
                         value = searchQuery, onValueChange = { searchQuery = it },
@@ -5407,8 +5426,8 @@ fun QuranDetailPage(
                         items(filteredSurahs, key = { it.number }) { surah ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(Brush.horizontalGradient(listOf(Color(0xAA123B31), Color(0x66503C20))))
-                                    .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
+                                    .background(Brush.horizontalGradient(listOf(Color(0xAA163A41), Color(0x66419F96))))
+                                    .border(1.dp, Color(0x557DD4C6), RoundedCornerShape(14.dp))
                                     .clickable {
                                         if (section == "قارئ القرآن الكريم") onPlayAudio(surah)
                                         else if (section == "المصحف الشريف") openSurah(surah)
@@ -5428,7 +5447,7 @@ fun QuranDetailPage(
                                 Column(Modifier.weight(1f)) {
                                     Text(surah.name, color = Color.White, fontWeight = FontWeight.Bold)
                                     Text(surah.englishName + " • " + surah.ayahCount + " آية",
-                                        color = Color(0xFFC5D8CB), fontSize = 11.sp)
+                                        color = Color(0xFFBDDAD6), fontSize = 11.sp)
                                 }
                                 if (section == "المصحف الشريف") {
                                     IconButton(onClick = {
@@ -5455,26 +5474,26 @@ fun QuranDetailPage(
                         IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(18); quranPrefs.edit().putInt("mushaf_font_size", fontSize).apply() }) {
                             Icon(Icons.Default.TextDecrease, contentDescription = "تصغير الخط", tint = accentGold)
                         }
-                        Text("${fontSize}sp", color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                        Text("${fontSize}sp", color = Color(0xFFBDDAD6), fontSize = 10.sp)
                         IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(34); quranPrefs.edit().putInt("mushaf_font_size", fontSize).apply() }) {
                             Icon(Icons.Default.TextIncrease, contentDescription = "تكبير الخط", tint = accentGold)
                         }
                     }
-                    Text("اضغط على الآية لحفظها في العلامات المرجعية", color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                    Text("اضغط على الآية لحفظها في العلامات المرجعية", color = Color(0xFFBDDAD6), fontSize = 10.sp)
                     if (section == "التفسير والترجمة") {
                         if (loading) CircularProgressIndicator(color = accentGold)
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(studyAyahs, key = { it.number }) { item ->
                                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0x66133B30))
-                                    .border(1.dp, Color(0x55D9B86C), RoundedCornerShape(14.dp))
+                                    .background(Color(0x66163A41))
+                                    .border(1.dp, Color(0x557DD4C6), RoundedCornerShape(14.dp))
                                     .padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("الآية ${item.number}", color = accentGold, fontWeight = FontWeight.Bold)
                                     Text(item.arabic, color = Color.White, fontSize = 21.sp, lineHeight = 34.sp)
                                     Text("التفسير الميسّر", color = accentGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(item.tafsir, color = Color(0xFFE6E9DD), fontSize = 14.sp, lineHeight = 23.sp)
+                                    Text(item.tafsir, color = Color(0xFFD6E8E6), fontSize = 14.sp, lineHeight = 23.sp)
                                     Text("Traduction française", color = emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(item.translation, color = Color(0xFFD5E4D8), fontSize = 13.sp, lineHeight = 21.sp)
+                                    Text(item.translation, color = Color(0xFFCFE4E1), fontSize = 13.sp, lineHeight = 21.sp)
                                 }
                             }
                         }
@@ -5487,8 +5506,8 @@ fun QuranDetailPage(
                         items(ayahs, key = { it.number }) { ayah ->
                             val key = "${selectedSurah!!.number}:${ayah.number}"
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(Color(0x66133B30))
-                                .border(1.dp, if (key in bookmarkedAyahs) accentGold.copy(alpha = .8f) else Color(0x447DBA91),
+                                .background(Color(0x66163A41))
+                                .border(1.dp, if (key in bookmarkedAyahs) accentGold.copy(alpha = .8f) else Color(0x4478C2AC),
                                     RoundedCornerShape(14.dp))
                                 .clickable {
                                     toggleBookmark(selectedSurah!!, ayah)
@@ -5528,10 +5547,10 @@ fun QuranDetailPage(
                     dailyDone = 0
                     quranPrefs.edit().putString("daily_day_key", todayKey).putInt("daily_done_pages", 0).apply()
                 }, modifier = Modifier.fillMaxWidth()) { Text("إعادة ضبط الورد اليومي") }
-                Text("يُسجّل التقدّم عند الضغط على زر إتمام صفحة، ولا يُحتسب تلقائياً أثناء القراءة.", color = Color(0xFFC5D8CB), fontSize = 11.sp)
+                Text("يُسجّل التقدّم عند الضغط على زر إتمام صفحة، ولا يُحتسب تلقائياً أثناء القراءة.", color = Color(0xFFBDDAD6), fontSize = 11.sp)
             }
             "مواقيت الصلاة" -> {
-                Text("مواقيت الصلاة حسب المدينة (الجزائر)", color = Color(0xFFD5E4D8), fontSize = 13.sp)
+                Text("مواقيت الصلاة حسب المدينة (الجزائر)", color = Color(0xFFCFE4E1), fontSize = 13.sp)
                 OutlinedTextField(value = city, onValueChange = {
                     city = it
                     quranPrefs.edit().putString("prayer_city", it).apply()
@@ -5555,10 +5574,10 @@ fun QuranDetailPage(
                         Text(time, color = accentGold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }
                 }
-                Text("المواقيت عبر خدمة خارجية وقد تختلف حسب طريقة الحساب المحلية.", color = Color(0xFFC5D8CB), fontSize = 10.sp)
+                Text("المواقيت عبر خدمة خارجية وقد تختلف حسب طريقة الحساب المحلية.", color = Color(0xFFBDDAD6), fontSize = 10.sp)
             }
             else -> {
-                Text("عداد التسبيح", color = Color(0xFFD5E4D8), fontSize = 14.sp)
+                Text("عداد التسبيح", color = Color(0xFFCFE4E1), fontSize = 14.sp)
                 Text("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text(azkarCount.toString(), color = accentGold, fontSize = 42.sp, fontWeight = FontWeight.Black)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -5571,7 +5590,7 @@ fun QuranDetailPage(
                         quranPrefs.edit().putInt("tasbih_count", 0).apply()
                     }) { Text("تصفير") }
                 }
-                Text("اللهم صل وسلم على نبينا محمد", color = Color(0xFFC5D8CB), fontSize = 16.sp)
+                Text("اللهم صل وسلم على نبينا محمد", color = Color(0xFFBDDAD6), fontSize = 16.sp)
             }
         }
     }

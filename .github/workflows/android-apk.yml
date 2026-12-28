@@ -4,7 +4,7 @@ name: Build ROKHOU Release APK
 
 on:
   push:
-    branches: [ main, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit, repair/rokhou-cinema-cleanup-20261208, integration/rokhou-cinema-update-20261209, feature/rokhou-cinema-expansion ]
+    branches: [ main, redesign/premium-2026-12, refactor/rokhou-cinema-update, fix/five-ui-observations, fix/rokhou-master-audit, repair/rokhou-cinema-cleanup-20261208, integration/rokhou-cinema-update-20261209, feature/rokhou-cinema-expansion ]
     paths-ignore:
       - 'ROKHOU_MASTER_TRACKER.md'
   pull_request:
@@ -84,7 +84,7 @@ jobs:
           retention-days: 30
 
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/redesign/premium-2026-12'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -148,6 +148,7 @@ jobs:
           retention-days: 30
 
       - name: Publish direct APK download
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0

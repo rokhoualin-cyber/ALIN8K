@@ -46,7 +46,7 @@ private fun PlaybackSpeedControl(
     Box(modifier) {
         TextButton(
             onClick = { expanded = true },
-            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE9BE68))
+            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF7CDFD0))
         ) {
             Text("سرعة التشغيل: ${playbackSpeed}×")
             Spacer(Modifier.width(5.dp))
@@ -56,7 +56,7 @@ private fun PlaybackSpeedControl(
             listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
                 DropdownMenuItem(
                     text = { Text(if (speed == 1f) "1× • عادي" else "${speed}×",
-                        color = if (playbackSpeed == speed) Color(0xFFE9BE68) else Color.White) },
+                        color = if (playbackSpeed == speed) Color(0xFF7CDFD0) else Color.White) },
                     onClick = {
                         player.setPlaybackSpeed(speed)
                         onSpeedChange(speed)
@@ -277,7 +277,7 @@ class PlaybackActivity : ComponentActivity() {
                             onClick = { finish() },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
                                 .padding(12.dp)
-                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                                .background(Color(0x99050D0F), RoundedCornerShape(22.dp))
                         ) {
                             Text("رجوع", color = Color.White)
                         }
@@ -285,14 +285,14 @@ class PlaybackActivity : ComponentActivity() {
                             onClick = { showSleepTimerDialog = true },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
                                 .padding(12.dp)
-                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                                .background(Color(0x99050D0F), RoundedCornerShape(22.dp))
                         ) {
                             Text(sleepTimerStatus ?: "مؤقت النوم", color = Color.White)
                         }
                         Row(
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter)
                                 .padding(top = 12.dp)
-                                .background(Color(0x99000000), RoundedCornerShape(22.dp)),
+                                .background(Color(0x99050D0F), RoundedCornerShape(22.dp)),
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             TextButton(onClick = { showTrackSelection(C.TRACK_TYPE_AUDIO, "اختيار الصوت") }) {
@@ -306,7 +306,7 @@ class PlaybackActivity : ComponentActivity() {
                             onClick = { enterPip() },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
                                 .padding(top = 62.dp, end = 10.dp)
-                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                                .background(Color(0x99050D0F), RoundedCornerShape(22.dp))
                         ) { Text("Mini Player", color = Color.White) }
                         PlaybackSpeedControl(
                             player = players.first(),
@@ -317,17 +317,17 @@ class PlaybackActivity : ComponentActivity() {
                             },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd)
                                 .padding(top = 58.dp, end = 8.dp)
-                                .background(Color(0x99000000), RoundedCornerShape(22.dp))
+                                .background(Color(0x99050D0F), RoundedCornerShape(22.dp))
                         )
                         playbackError?.let { message ->
                             Row(
                                 Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
                                     .fillMaxWidth().padding(16.dp)
-                                    .background(Color(0xCC171717), RoundedCornerShape(12.dp))
+                                    .background(Color(0xCC0A181D), RoundedCornerShape(12.dp))
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(message, color = Color(0xFFFFB4AB), modifier = Modifier.weight(1f))
+                                Text(message, color = Color(0xFFF29F92), modifier = Modifier.weight(1f))
                                 TextButton(onClick = {
                                     retryAttempts[players.first()] = 0
                                     playbackError = null
@@ -343,7 +343,7 @@ class PlaybackActivity : ComponentActivity() {
                         Text(if (streams.size == 4) "ROKHOU • QUAD VIEW" else playingTitle, color = Color.White)
                         if (streams.size == 1) {
                             TextButton(onClick = { showSleepTimerDialog = true }) {
-                                Text(sleepTimerStatus ?: "مؤقت النوم", color = Color(0xFFE9BE68))
+                                Text(sleepTimerStatus ?: "مؤقت النوم", color = Color(0xFF7CDFD0))
                             }
                         }
                         if (streams.size == 1) {
@@ -372,7 +372,7 @@ class PlaybackActivity : ComponentActivity() {
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(message, color = Color(0xFFFFB4AB), modifier = Modifier.weight(1f))
+                                Text(message, color = Color(0xFFF29F92), modifier = Modifier.weight(1f))
                                 TextButton(onClick = {
                                     retryAttempts[players.first()] = 0
                                     playbackError = null
@@ -385,7 +385,7 @@ class PlaybackActivity : ComponentActivity() {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = androidx.compose.ui.Alignment.Center) {
                             Column(Modifier.fillMaxWidth(.94f).heightIn(max = 720.dp).fillMaxHeight(.92f)) {
                                 if (expandedTile >= 0) {
-                                    Box(Modifier.fillMaxSize().background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                                    Box(Modifier.fillMaxSize().background(Color(0xFF14353D), RoundedCornerShape(10.dp))
                                         .clickable { expandedTile = -1 }.focusable()) {
                                         val sourceIndex = quadOrder[expandedTile]
                                         AndroidView(factory = { context -> PlayerView(context).apply {
@@ -395,10 +395,10 @@ class PlaybackActivity : ComponentActivity() {
                                         } }, modifier = Modifier.fillMaxSize())
                                         Text(titles.getOrNull(sourceIndex) ?: "Chaîne ${sourceIndex + 1}",
                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
-                                                .padding(10.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(7.dp))
+                                                .padding(10.dp).background(Color(0x99050D0F), RoundedCornerShape(6.dp)).padding(7.dp))
                                         Row(
                                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-                                                .fillMaxWidth().background(Color(0xCC101522))
+                                                .fillMaxWidth().background(Color(0xCC14333B))
                                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                                             horizontalArrangement = Arrangement.SpaceEvenly
                                         ) {
@@ -411,7 +411,7 @@ class PlaybackActivity : ComponentActivity() {
                                                     quadOrder = updated
                                                     expandedTile = target
                                                 }) {
-                                                    Text("بدّل مع ${target + 1}", color = Color(0xFFE9BE68))
+                                                    Text("بدّل مع ${target + 1}", color = Color(0xFF7CDFD0))
                                                 }
                                             }
                                         }
@@ -424,7 +424,7 @@ class PlaybackActivity : ComponentActivity() {
                                                     val index = row * 2 + col
                                                     val sourceIndex = quadOrder[index]
                                                     Box(Modifier.weight(1f).fillMaxHeight()
-                                                        .background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                                                        .background(Color(0xFF14353D), RoundedCornerShape(10.dp))
                                                         .clickable { expandedTile = index }.focusable()) {
                                                         AndroidView(factory = { context -> PlayerView(context).apply {
                                                             player = players[sourceIndex]
@@ -433,7 +433,7 @@ class PlaybackActivity : ComponentActivity() {
                                                         } }, modifier = Modifier.fillMaxSize())
                                                         Text(titles.getOrNull(sourceIndex) ?: "Chaîne ${sourceIndex + 1}",
                                                             color = Color.White, modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart)
-                                                                .padding(8.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(6.dp))
+                                                                .padding(8.dp).background(Color(0x99050D0F), RoundedCornerShape(6.dp)).padding(6.dp))
                                                         TextButton(onClick = { expandedTile = index },
                                                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(4.dp)) {
                                                             Text("Agrandir", color = Color.White)
@@ -513,7 +513,7 @@ class PlaybackActivity : ComponentActivity() {
                         }
                     }
                     if (sleepTimerMinutes != null) {
-                        Text("المؤقت الحالي: $sleepTimerMinutes دقيقة", color = Color(0xFFE9BE68))
+                        Text("المؤقت الحالي: $sleepTimerMinutes دقيقة", color = Color(0xFF7CDFD0))
                     }
                 }
             },
@@ -528,7 +528,7 @@ class PlaybackActivity : ComponentActivity() {
                     }) { Text("إلغاء المؤقت") }
                 }
             },
-            containerColor = Color(0xFF111A27)
+            containerColor = Color(0xFF14353D)
         )
     }
         }
