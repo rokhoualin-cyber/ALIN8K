@@ -90,11 +90,6 @@ private val Blue = Color(0xFF5FE3D4)
 private val Purple = Color(0xFFFF9D86)
 private val Pink = Color(0xFFF2705B)
 private val Muted = Color(0xFF9FB8BC)
-private val Panel = Color(0xFF14353D)
-private val Blue = Color(0xFF3BDCD2)
-private val Purple = Color(0xFF6AD5DC)
-private val Pink = Color(0xFFE47766)
-private val Muted = Color(0xFF86C6CB)
 
 internal fun normalizeCountryText(value: String): String =
     java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
