@@ -3299,46 +3299,61 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
     // Parse a complete provider URL when it is pasted or scanned, instead of
     // leaving Xtream credentials hidden in the address field.
     val applyProviderLink: (String) -> Unit = { rawValue ->
-        val scanned = rawValue.trim().removeSurrounding("\"")
-        val uri = runCatching { Uri.parse(scanned) }.getOrNull()
-        val path = uri?.lastPathSegment.orEmpty().lowercase(Locale.ROOT)
-        val queryUser = runCatching { uri?.getQueryParameter("username") }.getOrNull().orEmpty()
-        val queryPassword = runCatching { uri?.getQueryParameter("password") }.getOrNull().orEmpty()
-        val queryMac = runCatching { uri?.getQueryParameter("mac") }.getOrNull().orEmpty()
-        val endpointHasXtreamCredentials = path in setOf("get.php", "player_api.php") &&
-            queryUser.isNotBlank() && queryPassword.isNotBlank()
-        when {
-            scanned.contains("|") && scanned.substringBefore("|").startsWith("http", true) -> {
-                address = scanned.substringBefore("|").trim()
-                username = scanned.substringAfter("|").trim()
-                type = "Stalker"
-                validationError = null
+        val text = rawValue.trim()
+        if (text.isEmpty()) {
+            validationError = "الرابط غير معروف. الصق رابط Xtream أو M3U/M3U8 أو بوابة Stalker مع MAC."
+        } else {
+            // Legacy ALIN8K payloads: portal|mac
+            val legacyStalker = text.contains("|") && text.substringBefore("|").trim().startsWith("http", true)
+            val parsed = if (legacyStalker) {
+                val portal = IptvRepository.stalkerPortalRoot(text.substringBefore("|"))
+                ParsedSubscription("stalker", "", portal, "", "", UniversalSubscriptionParser.normalizeMac(text.substringAfter("|")), "")
+            } else {
+                UniversalSubscriptionParser.parse(text)
             }
-            queryMac.isNotBlank() -> {
-                address = scanned.substringBefore("?")
-                username = queryMac
-                type = "Stalker"
-                validationError = null
+            if (parsed == null) {
+                validationError = "الرابط غير معروف. الصق رابط Xtream (get.php أو player_api.php أو xtream://) أو M3U/M3U8 أو نص الاشتراك الكامل."
+            } else {
+                when (parsed.type) {
+                    "xtream" -> {
+                        if (parsed.server.isNotBlank() && parsed.username.isNotBlank() && parsed.password.isNotBlank()) {
+                            address = parsed.server
+                            username = parsed.username
+                            password = parsed.password
+                            type = "Xtream"
+                            if (name.isBlank() && parsed.name.isNotBlank()) name = parsed.name
+                            validationError = null
+                        } else {
+                            if (parsed.server.isNotBlank()) address = parsed.server
+                            if (parsed.username.isNotBlank()) username = parsed.username
+                            if (parsed.password.isNotBlank()) password = parsed.password
+                            type = "Xtream"
+                            validationError = "رابط Xtream يحتاج اسم المستخدم وكلمة المرور. الصق رابط get.php الكامل أو أكمل الحقول."
+                        }
+                    }
+                    "m3u", "m3u8" -> {
+                        address = parsed.playlistUrl.ifBlank { parsed.server }
+                        type = "M3U"
+                        if (name.isBlank() && parsed.name.isNotBlank()) name = parsed.name
+                        validationError = null
+                    }
+                    "stalker" -> {
+                        if (parsed.server.isNotBlank() && parsed.mac.isNotBlank()) {
+                            address = IptvRepository.stalkerPortalRoot(parsed.server)
+                            username = parsed.mac
+                            type = "Stalker"
+                            if (name.isBlank() && parsed.name.isNotBlank()) name = parsed.name
+                            validationError = null
+                        } else {
+                            if (parsed.server.isNotBlank()) address = IptvRepository.stalkerPortalRoot(parsed.server)
+                            if (parsed.mac.isNotBlank()) username = parsed.mac
+                            type = "Stalker"
+                            validationError = if (parsed.mac.isBlank()) "بوابة Stalker تحتاج عنوان MAC. الصقه في حقل اسم المستخدم أو ألصق رسالة المزوّد كاملة." else "أدخل رابط بوابة Stalker."
+                        }
+                    }
+                    else -> validationError = "الرابط غير معروف. الصق رابط Xtream أو M3U/M3U8 أو بوابة Stalker مع MAC."
+                }
             }
-            endpointHasXtreamCredentials -> {
-                address = "${uri?.scheme}://${uri?.authority}"
-                username = queryUser
-                password = queryPassword
-                type = "Xtream"
-                validationError = null
-            }
-            scanned.startsWith("http", true) &&
-                (path.endsWith(".m3u") || path.endsWith(".m3u8") ||
-                    scanned.contains("type=m3u", true)) -> {
-                address = scanned
-                type = "M3U"
-                validationError = null
-            }
-            scanned.startsWith("http", true) -> {
-                address = scanned
-                validationError = "رابط السيرفر وحده لا يحتوي بيانات Xtream. الصق رابط get.php الكامل أو أدخل اسم المستخدم وكلمة المرور."
-            }
-            else -> validationError = "الرابط غير معروف. الصق رابط Xtream أو M3U/M3U8 صالحاً."
         }
     }
     val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
@@ -3375,7 +3390,7 @@ fun SubscriptionDialog(existing: Subscription?, onDismiss: () -> Unit, onSave: (
                 }) {
                     Icon(Icons.Default.ContentPaste, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Coller le lien")
+                    Text("Coller un abonnement (détection auto)")
                 }
                 OutlinedButton(onClick = {
                     qrLauncher.launch(ScanOptions().setPrompt("Scannez le QR de votre abonnement").setBeepEnabled(false).setOrientationLocked(false))

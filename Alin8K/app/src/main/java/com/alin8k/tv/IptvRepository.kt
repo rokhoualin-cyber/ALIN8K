@@ -21,6 +21,28 @@ object IptvRepository {
      * Converts legacy Xtream get.php links saved as M3U back to a normal Xtream source.
      * This also keeps credentials out of the displayed server address after migration.
      */
+    /**
+     * Reduces any Stalker portal link (host, /c/, /stalker_portal/c/, portal.php,
+     * server/load.php) to the portal root so "$root/server/load.php" always resolves.
+     */
+    fun stalkerPortalRoot(raw: String): String {
+        var value = raw.trim().trimEnd('/')
+        if (value.isEmpty()) return value
+        if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) value = "http://$value"
+        value = value.substringBefore('?').substringBefore('#').trimEnd('/')
+        val lower = value.lowercase()
+        return when {
+            lower.endsWith("/server/load.php") -> value.dropLast("/server/load.php".length).trimEnd('/')
+            lower.endsWith("/portal.php") -> {
+                val parent = value.dropLast("/portal.php".length).trimEnd('/')
+                if (parent.lowercase().endsWith("/stalker_portal")) parent else parent
+            }
+            lower.endsWith("/stalker_portal/c") -> value.dropLast("/c".length).trimEnd('/')
+            lower.endsWith("/c") -> value.dropLast("/c".length).trimEnd('/')
+            else -> value
+        }
+    }
+
     fun normalizeSubscription(subscription: Subscription): Subscription {
         val address = subscription.address.trim()
         val uri = runCatching { android.net.Uri.parse(address) }.getOrNull() ?: return subscription
@@ -205,7 +227,7 @@ object IptvRepository {
     }
 
     private fun checkStalkerConnection(subscription: Subscription): String {
-        val base = subscription.address.trimEnd('/')
+        val base = stalkerPortalRoot(subscription.address)
         val mac = subscription.username.trim().uppercase()
         require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) {
             "Adresse MAC Stalker invalide."
@@ -413,7 +435,7 @@ object IptvRepository {
 
     /** Loads an authorized Stalker/MAG portal and resolves each channel through create_link. */
     private fun loadStalker(subscription: Subscription): List<TvChannel> {
-        val base = subscription.address.trimEnd('/')
+        val base = stalkerPortalRoot(subscription.address)
         val mac = subscription.username.trim().uppercase()
         require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
         val cookie = "mac=$mac; stb_lang=en; timezone=UTC"
@@ -481,7 +503,7 @@ object IptvRepository {
     private fun loadStalkerExtras(
         subscription: Subscription, loadMovies: Boolean, loadSeries: Boolean
     ): List<TvChannel> {
-        val base = subscription.address.trimEnd('/')
+        val base = stalkerPortalRoot(subscription.address)
         val mac = subscription.username.trim().uppercase()
         require(mac.matches(Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}"))) { "Adresse MAC Stalker invalide." }
         val cookie = "mac=$mac; stb_lang=en; timezone=UTC"
