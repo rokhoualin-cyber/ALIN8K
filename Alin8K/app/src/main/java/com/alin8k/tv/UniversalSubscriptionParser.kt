@@ -1,7 +1,5 @@
 package com.alin8k.tv
 
-import org.json.JSONArray
-import org.json.JSONObject
 import java.net.URLDecoder
 import java.util.Locale
 
@@ -59,6 +57,22 @@ object UniversalSubscriptionParser {
 
     fun cleanCredential(raw: String): String =
         raw.replace(INVISIBLE_RE, "").replace(Regex("[\\r\\n\\t]+"), " ").trim()
+
+    /** Reduces any Stalker portal link (host, /c/, /stalker_portal/c/, portal.php, server/load.php) to the portal root. */
+    @JvmStatic
+    fun stalkerPortalBase(raw: String): String {
+        var value = cleanCredential(raw).substringBefore('?').substringBefore('#').trimEnd('/')
+        if (value.isEmpty()) return value
+        if (!Regex("^[a-z][a-z0-9+.-]*://", RegexOption.IGNORE_CASE).containsMatchIn(value)) value = "http://$value"
+        val lower = value.lowercase(Locale.ROOT)
+        return when {
+            lower.endsWith("/server/load.php") -> value.dropLast("/server/load.php".length).trimEnd('/')
+            lower.endsWith("/portal.php") -> value.dropLast("/portal.php".length).trimEnd('/')
+            lower.endsWith("/stalker_portal/c") -> value.dropLast("/c".length).trimEnd('/')
+            lower.endsWith("/c") -> value.dropLast("/c".length).trimEnd('/')
+            else -> value
+        }
+    }
 
     fun normalizeMac(raw: String): String {
         val value = cleanCredential(raw)
@@ -321,12 +335,113 @@ object UniversalSubscriptionParser {
         return "${m.groupValues[1].lowercase(Locale.ROOT)}://${m.groupValues[2]}$suffix"
     }
 
-    private fun parseJsonObject(obj: JSONObject, depth: Int = 0): ParsedSubscription? {
+    /** Minimal JSON reader so parsing works on pure JVM tests without org.json stubs. */
+    private class JsonReader(private val src: String) {
+        private var pos = 0
+
+        fun parse(): Any? {
+            skipWs()
+            if (pos >= src.length) return null
+            return when (val c = src[pos]) {
+                '{' -> readObject()
+                '[' -> readArray()
+                '"' -> readString()
+                't' -> { expect("true"); true }
+                'f' -> { expect("false"); false }
+                'n' -> { expect("null"); null }
+                else -> if (c == '-' || c == '+' || c.isDigit()) readNumber() else null
+            }
+        }
+
+        private fun skipWs() {
+            while (pos < src.length && src[pos].isWhitespace()) pos++
+        }
+
+        private fun expect(word: String) {
+            if (src.startsWith(word, pos)) pos += word.length
+        }
+
+        private fun readString(): String {
+            val sb = StringBuilder()
+            pos++
+            while (pos < src.length) {
+                val c = src[pos++]
+                when {
+                    c == '"' -> return sb.toString()
+                    c == '\\' && pos < src.length -> {
+                        when (val e = src[pos++]) {
+                            'n' -> sb.append('\n')
+                            't' -> sb.append('\t')
+                            'r' -> sb.append('\r')
+                            'b' -> sb.append('\b')
+                            'f' -> sb.append('\u000C')
+                            'u' -> {
+                                val hex = if (pos + 4 <= src.length) src.substring(pos, pos + 4) else ""
+                                val code = hex.toIntOrNull(16)
+                                if (code != null) { sb.append(code.toChar()); pos += 4 } else sb.append('u')
+                            }
+                            else -> sb.append(e)
+                        }
+                    }
+                    else -> sb.append(c)
+                }
+            }
+            return sb.toString()
+        }
+
+        private fun readNumber(): Number {
+            val start = pos
+            while (pos < src.length && (src[pos].isDigit() || src[pos] in "+-.eE")) pos++
+            val token = src.substring(start, pos)
+            return token.toLongOrNull() ?: token.toDoubleOrNull() ?: 0L
+        }
+
+        private fun readArray(): List<Any?> {
+            val list = ArrayList<Any?>()
+            pos++
+            skipWs()
+            if (pos < src.length && src[pos] == ']') { pos++; return list }
+            while (pos < src.length) {
+                skipWs()
+                val value = parse()
+                list.add(value)
+                skipWs()
+                if (pos < src.length && src[pos] == ',') { pos++; continue }
+                if (pos < src.length && src[pos] == ']') { pos++; return list }
+                break
+            }
+            return list
+        }
+
+        private fun readObject(): Map<String, Any?> {
+            val map = LinkedHashMap<String, Any?>()
+            pos++
+            skipWs()
+            if (pos < src.length && src[pos] == '}') { pos++; return map }
+            while (pos < src.length) {
+                skipWs()
+                if (pos >= src.length || src[pos] != '"') break
+                val key = readString()
+                skipWs()
+                if (pos < src.length && src[pos] == ':') pos++
+                skipWs()
+                map[key] = parse()
+                skipWs()
+                if (pos < src.length && src[pos] == ',') { pos++; continue }
+                if (pos < src.length && src[pos] == '}') { pos++; break }
+                break
+            }
+            return map
+        }
+    }
+
+    private fun parseJsonObject(obj: Map<*, *>, depth: Int = 0): ParsedSubscription? {
         if (depth > 2) return null
         val map = HashMap<String, Any?>()
-        obj.keys().forEach { key ->
+        for ((rawKey, value) in obj) {
+            val key = rawKey as? String ?: continue
             val normalized = key.lowercase(Locale.ROOT).replace("_", "").replace("-", "").replace(" ", "")
-            map[normalized] = if (obj.isNull(key)) null else obj.get(key)
+            map[normalized] = value
         }
         fun str(vararg keys: String): String {
             for (key in keys) {
@@ -338,7 +453,7 @@ object UniversalSubscriptionParser {
         }
         for (container in listOf("subscription", "data", "payload", "abonnement")) {
             val nested = map[container]
-            if (nested is JSONObject) {
+            if (nested is Map<*, *>) {
                 val inner = parseJsonObject(nested, depth + 1)
                 if (inner != null) return inner
             }
@@ -401,16 +516,19 @@ object UniversalSubscriptionParser {
         val trimmed = text.trim()
         if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return null
         return runCatching {
-            if (trimmed.startsWith("[")) {
-                val array = JSONArray(trimmed)
-                for (i in 0 until array.length()) {
-                    val item = array.optJSONObject(i) ?: continue
-                    val parsed = parseJsonObject(item)
-                    if (parsed != null) return parsed
+            when (val root = JsonReader(trimmed).parse()) {
+                is Map<*, *> -> parseJsonObject(root)
+                is List<*> -> {
+                    var found: ParsedSubscription? = null
+                    for (item in root) {
+                        if (item is Map<*, *>) {
+                            found = parseJsonObject(item)
+                            if (found != null) break
+                        }
+                    }
+                    found
                 }
-                null
-            } else {
-                parseJsonObject(JSONObject(trimmed))
+                else -> null
             }
         }.getOrNull()
     }
